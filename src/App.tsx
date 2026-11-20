@@ -309,13 +309,16 @@ export default function App() {
     }
   }, [activeFilter, filterCounts]);
 
-  const visibleItems = useMemo(
-    () =>
-      memberScopedEvaluated.filter((ev) =>
-        matchesUnifiedFilter(ev, activeFilter)
-      ),
-    [memberScopedEvaluated, activeFilter]
-  );
+  // "All" hides what Do this first already shows, so Home never repeats an item
+  const visibleItems = useMemo(() => {
+    const urgentIds = new Set(urgentItems.map((ev) => ev.item.id));
+    return memberScopedEvaluated.filter(
+      (ev) =>
+        matchesUnifiedFilter(ev, activeFilter) &&
+        !(activeFilter === 'all' && urgentIds.has(ev.item.id))
+    );
+  }, [memberScopedEvaluated, activeFilter, urgentItems]);
+  const [showAllItems, setShowAllItems] = useState(false);
 
   const activeMemberObj = memberFilterId
     ? members.find((m) => m.id === memberFilterId) ?? null
@@ -1042,8 +1045,12 @@ export default function App() {
                 <section className="flex flex-col gap-[var(--space-card-gap)]">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2.5">
-                      <h2 className="text-sm font-semibold text-[var(--color-text)]">
-                        {s.itemsHeading}
+                      <h2 className="text-[24px] font-semibold tracking-tight text-[var(--color-text)] md:text-[28px]">
+                        {activeFilter === 'all' && urgentItems.length > 0
+                          ? language === 'hi'
+                            ? 'बाकी सब'
+                            : 'Everything else'
+                          : s.itemsHeading}
                       </h2>
                       <span className="font-num text-xs text-[var(--color-muted)]">
                         {s.itemsCount(visibleItems.length)}
@@ -1076,8 +1083,9 @@ export default function App() {
                       </p>
                     </div>
                   ) : (
+                    <>
                     <div className="grid grid-cols-1 gap-[var(--space-card-gap)] lg:grid-cols-2">
-                      {visibleItems.map((ev) => (
+                      {(showAllItems ? visibleItems : visibleItems.slice(0, 4)).map((ev) => (
                         <MoneyCard
                           key={ev.item.id}
                           evaluated={ev}
@@ -1102,6 +1110,22 @@ export default function App() {
                         />
                       ))}
                     </div>
+                    {visibleItems.length > 4 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllItems((v) => !v)}
+                        className="self-center rounded-full px-5 py-2.5 text-[15px] font-semibold text-[var(--color-link)] ring-1 ring-inset ring-[var(--color-border)] hover:bg-[var(--color-elevated)] cursor-pointer"
+                      >
+                        {showAllItems
+                          ? language === 'hi'
+                            ? 'कम दिखाएं'
+                            : 'Show less'
+                          : language === 'hi'
+                          ? `सभी ${visibleItems.length} दिखाएं`
+                          : `Show all ${visibleItems.length}`}
+                      </button>
+                    )}
+                    </>
                   )}
                 </section>
               )}
