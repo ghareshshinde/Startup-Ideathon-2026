@@ -186,43 +186,16 @@ export function LandingPage({
 
         <div className="landing-rise relative lg:col-span-6" style={{ animationDelay: '120ms' }}>
           <div className="relative">
-            <BrainNetwork
-              members={members}
-              accounts={accounts}
-              evaluatedItems={mapItems}
-              language={language}
-            />
+            <BrainNetwork language={language} />
             <span className="pointer-events-none absolute left-2 top-0 inline-flex items-center gap-2 rounded-full bg-[var(--color-neural-glass-bg)] px-3 py-1.5 text-[14px] font-medium text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-md">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-safe)] opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-safe)]" />
               </span>
-              {L.mapCaption} · {members.length + accounts.length + mapItems.length}
+              {L.mapCaption}
             </span>
           </div>
 
-          {/* Floating live verdict card from the real engine */}
-          {totalItemCount > 0 && (
-            <button
-              type="button"
-              onClick={onOpenApp}
-              className="relative z-10 mx-auto -mt-4 block w-full max-w-[440px] rounded-[20px] bg-[var(--color-neural-glass-bg)] p-5 text-left ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer"
-            >
-              <p className={`text-[19px] font-semibold leading-snug tracking-tight ${verdictColor}`}>{verdict}</p>
-              {tightestLine && (
-                <p className="font-num mt-1.5 text-[14px] text-[var(--color-muted)]">{tightestLine}</p>
-              )}
-              {topRow && (
-                <p className="mt-3 text-[15px] font-medium leading-snug text-[var(--color-text)]">
-                  {topRow.actionLine}
-                </p>
-              )}
-              <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-[var(--color-link)]">
-                {L.previewOpenHint}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </button>
-          )}
         </div>
       </section>
 

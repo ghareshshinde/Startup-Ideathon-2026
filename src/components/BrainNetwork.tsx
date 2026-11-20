@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as d3 from 'd3';
-import { getAccountLabel } from '../config/strings';
-import type { EvaluatedMoneyItem, FamilyAccount, FamilyMember, Language } from '../types/money';
+import type { Language } from '../types/money';
 
 /**
  * Saarthi's "money brain": every person, account, item and source in the household,
@@ -11,9 +10,6 @@ import type { EvaluatedMoneyItem, FamilyAccount, FamilyMember, Language } from '
  */
 
 interface BrainNetworkProps {
-  members: FamilyMember[];
-  accounts: FamilyAccount[];
-  evaluatedItems: EvaluatedMoneyItem[];
   language: Language;
 }
 
@@ -50,64 +46,79 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback;
 }
 
-export function BrainNetwork({ members, accounts, evaluatedItems, language }: BrainNetworkProps) {
+const TAXONOMY: { group: string; groupHi: string; color: string; items: [string, string][] }[] = [
+  {
+    group: 'Money in',
+    groupHi: 'आमदनी',
+    color: '--color-safe',
+    items: [['Salary', 'सैलरी'], ['Pension', 'पेंशन'], ['Rent received', 'किराया आय'], ['FD interest', 'FD ब्याज'], ['Dividends', 'डिविडेंड'], ['Refunds', 'रिफंड']],
+  },
+  {
+    group: 'Bills',
+    groupHi: 'बिल',
+    color: '--color-voice-glow-saffron',
+    items: [['Electricity', 'बिजली'], ['Mobile', 'मोबाइल'], ['Broadband', 'ब्रॉडबैंड'], ['School fees', 'स्कूल फीस'], ['Rent', 'किराया'], ['Subscriptions', 'सब्सक्रिप्शन'], ['Society dues', 'सोसाइटी'], ['FASTag', 'FASTag']],
+  },
+  {
+    group: 'Loans & cards',
+    groupHi: 'लोन और कार्ड',
+    color: '--color-risk',
+    items: [['Home loan EMI', 'होम लोन EMI'], ['Education loan', 'शिक्षा लोन'], ['Car loan', 'कार लोन'], ['Gold loan', 'गोल्ड लोन'], ['Credit card bill', 'क्रेडिट कार्ड बिल'], ['Personal loan', 'पर्सनल लोन']],
+  },
+  {
+    group: 'Insurance',
+    groupHi: 'बीमा',
+    color: '--color-google-blue',
+    items: [['LIC premium', 'LIC प्रीमियम'], ['Health cover', 'हेल्थ बीमा'], ['Term cover', 'टर्म बीमा'], ['Car insurance', 'कार बीमा']],
+  },
+  {
+    group: 'Savings',
+    groupHi: 'बचत',
+    color: '--color-orb-soft-mint',
+    items: [['SIP', 'SIP'], ['Mutual funds', 'म्यूचुअल फंड'], ['Fixed deposits', 'FD'], ['EPF', 'EPF'], ['PPF', 'PPF'], ['NPS', 'NPS'], ['Gold', 'सोना']],
+  },
+  {
+    group: 'Taxes',
+    groupHi: 'टैक्स',
+    color: '--color-google-yellow',
+    items: [['Income tax', 'इनकम टैक्स'], ['Advance tax', 'एडवांस टैक्स'], ['Property tax', 'प्रॉपर्टी टैक्स']],
+  },
+];
+const SOURCES: [string, string][] = [['Gmail', 'Gmail'], ['SMS', 'SMS'], ['PDF statements', 'PDF स्टेटमेंट'], ['Voice', 'आवाज़']];
+
+export function BrainNetwork({ language }: BrainNetworkProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const graph = useMemo(() => {
-    const risk = cssVar('--color-risk', '#ff4d5e');
-    const safe = cssVar('--color-safe', '#22c55e');
-    const saffron = cssVar('--color-voice-glow-saffron', '#ff9933');
+    const hi = language === 'hi';
     const text = cssVar('--color-text', '#f5f5f5');
-    const blue = cssVar('--color-google-blue', '#4285f4');
-
     const nodes: BNode[] = [];
     const links: BLink[] = [];
     const add = (n: BNode) => {
       nodes.push(n);
       return n;
     };
-
-    for (const m of members) {
-      add({ id: `p:${m.id}`, kind: 'person', r: 7, color: text, label: m.name });
-    }
-    const riskyAccounts = new Set(
-      evaluatedItems.filter((e) => e.status === 'at_risk' && e.item.accountId).map((e) => e.item.accountId as string)
-    );
-    for (const a of accounts) {
-      const isRisk = riskyAccounts.has(a.id);
-      add({
-        id: `a:${a.id}`,
-        kind: 'account',
-        r: 6.5,
-        color: isRisk ? risk : saffron,
-        label: getAccountLabel(a, members, language),
-        risk: isRisk,
+    add({ id: 'core', kind: 'person', r: 9, color: text, label: hi ? 'सारथी' : 'Saarthi', risk: false });
+    for (const g of TAXONOMY) {
+      const color = cssVar(g.color, '#ff9933');
+      const gid = `g:${g.group}`;
+      add({ id: gid, kind: 'account', r: 7, color, label: hi ? g.groupHi : g.group });
+      links.push({ source: 'core', target: gid, strength: 0.25, kind: 'core' });
+      g.items.forEach(([en, hiLabel]) => {
+        const id = `t:${en}`;
+        add({ id, kind: 'item', r: 3.6, color, label: hi ? hiLabel : en, risk: g.group === 'Loans & cards' && en === 'Credit card bill' });
+        links.push({ source: gid, target: id, strength: 0.55, kind: 'core' });
       });
-      links.push({ source: `p:${a.holderId}`, target: `a:${a.id}`, strength: 0.6, kind: 'core' });
     }
-    const sources = [
-      { id: 's:gmail', label: 'Gmail' },
-      { id: 's:sms', label: 'SMS' },
-      { id: 's:upload', label: language === 'hi' ? 'अपलोड' : 'Uploads' },
-    ];
-    for (const s of sources) add({ id: s.id, kind: 'source', r: 5, color: blue, label: s.label });
-
-    evaluatedItems.forEach((ev, i) => {
-      const isRisk = ev.status === 'at_risk';
-      const color = isRisk ? risk : ev.item.category === 'Income' ? safe : saffron;
-      add({ id: `i:${ev.item.id}`, kind: 'item', r: isRisk ? 4.5 : 3.4, color, risk: isRisk });
-      const parent = ev.item.accountId ? `a:${ev.item.accountId}` : `p:${ev.item.ownerMemberId}`;
-      links.push({ source: parent, target: `i:${ev.item.id}`, strength: 0.5, kind: 'core' });
-      if (ev.item.ownerMemberId && ev.item.accountId) {
-        links.push({ source: `p:${ev.item.ownerMemberId}`, target: `i:${ev.item.id}`, strength: 0.12, kind: 'cross' });
-      }
-      const src = ev.item.source === 'gmail' ? 's:gmail' : i % 3 === 0 ? 's:sms' : i % 3 === 1 ? 's:gmail' : 's:upload';
-      links.push({ source: src, target: `i:${ev.item.id}`, strength: 0.03, kind: 'cross' });
+    const blue = cssVar('--color-google-blue', '#4285f4');
+    SOURCES.forEach(([en, hiLabel]) => {
+      const id = `s:${en}`;
+      add({ id, kind: 'source', r: 5, color: blue, label: hi ? hiLabel : en });
+      links.push({ source: id, target: 'core', strength: 0.08, kind: 'cross' });
     });
 
-    // Fact neurons: each real node carries a small cluster (dates, amounts, rules it was read with)
-    const ids = new Set(nodes.map((n) => n.id));
+    // Fact neurons around every node, plus a few long-range synapses
     const anchors = nodes.slice();
     let rand = 7;
     const rnd = () => {
@@ -115,20 +126,19 @@ export function BrainNetwork({ members, accounts, evaluatedItems, language }: Br
       return rand / 233280;
     };
     for (const anchor of anchors) {
-      const count = anchor.kind === 'person' ? 11 : anchor.kind === 'account' ? 14 : anchor.kind === 'source' ? 9 : 7;
+      const count = anchor.kind === 'person' ? 14 : anchor.kind === 'account' ? 10 : anchor.kind === 'source' ? 7 : 4;
       for (let k = 0; k < count; k++) {
         const id = `f:${anchor.id}:${k}`;
-        if (ids.has(id)) continue;
-        add({ id, kind: 'fact', r: 1.6 + rnd() * 1.2, color: anchor.color });
+        add({ id, kind: 'fact', r: 1.5 + rnd() * 1.1, color: anchor.color });
         links.push({ source: anchor.id, target: id, strength: 0.9, kind: 'fact' });
-        if (rnd() < 0.25) {
+        if (rnd() < 0.2) {
           const other = anchors[Math.floor(rnd() * anchors.length)];
-          links.push({ source: id, target: other.id, strength: 0.02, kind: 'cross' });
+          links.push({ source: id, target: other.id, strength: 0.015, kind: 'cross' });
         }
       }
     }
     return { nodes, links, realCount: anchors.length };
-  }, [members, accounts, evaluatedItems, language]);
+  }, [language]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -310,11 +320,13 @@ export function BrainNetwork({ members, accounts, evaluatedItems, language }: Br
       // Labels for people, accounts and sources
       ctx.globalAlpha = 0.92;
       ctx.fillStyle = textColor;
-      ctx.font = '600 9.5px system-ui, sans-serif';
       ctx.textAlign = 'center';
       for (const n of nodes) {
         if (!n.label || n.x === undefined || n.y === undefined) continue;
-        ctx.fillText(n.label, n.x, n.y - n.r - 4);
+        const big = n.kind !== 'item';
+        ctx.font = big ? '700 10.5px system-ui, sans-serif' : '500 8px system-ui, sans-serif';
+        ctx.globalAlpha = big ? 0.95 : 0.7;
+        ctx.fillText(n.label, n.x, n.y - n.r - 3.5);
       }
       ctx.globalAlpha = 1;
 
