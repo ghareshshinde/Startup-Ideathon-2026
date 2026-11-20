@@ -206,6 +206,83 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
     const pulses: { link: BLink; t: number; speed: number }[] = [];
     const coreLinks = links.filter((l) => l.kind !== 'fact');
 
+    // Neighbours for hover highlighting
+    const neighbours = new Map<string, Set<string>>();
+    for (const l of links) {
+      const sId = (l.source as BNode).id;
+      const tId = (l.target as BNode).id;
+      if (!neighbours.has(sId)) neighbours.set(sId, new Set());
+      if (!neighbours.has(tId)) neighbours.set(tId, new Set());
+      neighbours.get(sId)!.add(tId);
+      neighbours.get(tId)!.add(sId);
+    }
+    let hovered: BNode | null = null;
+    let dragged: BNode | null = null;
+    const floatOff = new Map<BNode, [number, number]>();
+    const view = { scale: 1, ox: 0, oy: 0 };
+    const toView = (ev: PointerEvent): [number, number] => {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        (ev.clientX - rect.left - view.ox) / view.scale,
+        (ev.clientY - rect.top - view.oy) / view.scale,
+      ];
+    };
+    const pick = (x: number, y: number): BNode | null => {
+      let best: BNode | null = null;
+      let bestD = 14;
+      for (const n of nodes) {
+        if (n.x === undefined || n.y === undefined || n.kind === 'fact') continue;
+        const off = floatOff.get(n) ?? [0, 0];
+        const d = Math.hypot(n.x + off[0] - x, n.y! + off[1] - y) - n.r;
+        if (d < bestD) {
+          bestD = d;
+          best = n;
+        }
+      }
+      return best;
+    };
+    const onMove = (ev: PointerEvent) => {
+      const [x, y] = toView(ev);
+      if (dragged) {
+        if (inside(x, y)) {
+          dragged.fx = x;
+          dragged.fy = y;
+        }
+        return;
+      }
+      hovered = pick(x, y);
+      canvas.style.cursor = hovered ? 'grab' : 'default';
+    };
+    const onDown = (ev: PointerEvent) => {
+      const [x, y] = toView(ev);
+      const n = pick(x, y);
+      if (!n) return;
+      dragged = n;
+      hovered = n;
+      n.fx = n.x;
+      n.fy = n.y;
+      sim.alphaTarget(0.35);
+      canvas.setPointerCapture(ev.pointerId);
+      canvas.style.cursor = 'grabbing';
+    };
+    const onUp = (ev: PointerEvent) => {
+      if (!dragged) return;
+      dragged.fx = null;
+      dragged.fy = null;
+      dragged = null;
+      sim.alphaTarget(0.05);
+      if (canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
+      canvas.style.cursor = 'grab';
+    };
+    const onLeave = () => {
+      if (!dragged) hovered = null;
+    };
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointerleave', onLeave);
+
     let raf = 0;
     let w = 0;
     let h = 0;
@@ -243,8 +320,16 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
           n.vx = (n.vx ?? 0) + Math.sin(tt * f + ph) * amp;
           n.vy = (n.vy ?? 0) + Math.cos(tt * f * 0.85 + ph * 1.3) * amp;
         }
-        sim.alphaTarget(0.05);
+        if (!dragged) sim.alphaTarget(0.05);
         sim.tick();
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const k = n.kind === 'person' ? 2 : n.kind === 'fact' ? 3 : 5;
+          floatOff.set(n, [
+            Math.sin(tt * (0.5 + (i % 7) * 0.07) + i) * k,
+            Math.cos(tt * (0.45 + (i % 5) * 0.08) + i * 1.3) * k,
+          ]);
+        }
         if (Math.random() < 0.18 && coreLinks.length) {
           pulses.push({ link: coreLinks[Math.floor(Math.random() * coreLinks.length)], t: 0, speed: 0.0009 + Math.random() * 0.0012 });
         }
@@ -253,19 +338,33 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
       const scale = Math.min(w / VB_W, h / VB_H);
       const ox = (w - VB_W * scale) / 2;
       const oy = (h - VB_H * scale) / 2;
+      view.scale = scale;
+      view.ox = ox;
+      view.oy = oy;
+      const P = (n: BNode): [number, number] => {
+        const off = floatOff.get(n) ?? [0, 0];
+        return [n.x! + off[0], n.y! + off[1]];
+      };
+      const focus = hovered ? neighbours.get(hovered.id) ?? new Set<string>() : null;
+      const lit = (n: BNode) => !focus || n === hovered || focus.has(n.id);
       ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
       ctx.clearRect(-ox / scale, -oy / scale, w / scale, h / scale);
 
       // Brain silhouette and folds
       ctx.save();
-      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      const glowA = 0.55 + (reduceMotion ? 0 : 0.15 * Math.sin(now / 1400));
+      ctx.fillStyle = 'rgba(120,170,255,0.045)';
       ctx.fill(brain);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = outline;
+      ctx.shadowColor = 'rgba(140,190,255,0.9)';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = `rgba(170,205,255,${glowA.toFixed(2)})`;
       ctx.stroke(brain);
-      ctx.lineWidth = 0.8;
-      ctx.globalAlpha = 0.5;
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(170,205,255,0.32)';
       for (const f of folds) ctx.stroke(f);
+      void outline;
       ctx.restore();
 
       // Links
@@ -274,11 +373,15 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
         const s = l.source as BNode;
         const t = l.target as BNode;
         if (s.x === undefined || t.x === undefined) continue;
-        ctx.globalAlpha = l.kind === 'fact' ? 0.4 : l.kind === 'core' ? 0.6 : 0.22;
-        ctx.strokeStyle = l.kind === 'core' && (t.risk || s.risk) ? (t.color || s.color) : strokeLine;
+        const on = !focus || s === hovered || t === hovered;
+        ctx.globalAlpha = (l.kind === 'fact' ? 0.4 : l.kind === 'core' ? 0.6 : 0.22) * (on ? 1 : 0.12);
+        ctx.strokeStyle = on && hovered ? (s === hovered ? t.color : s.color) : l.kind === 'core' && (t.risk || s.risk) ? (t.color || s.color) : strokeLine;
+        ctx.lineWidth = on && hovered ? 1.3 : 0.6;
+        const [sx, sy] = P(s);
+        const [tx, ty] = P(t);
         ctx.beginPath();
-        ctx.moveTo(s.x, s.y!);
-        ctx.lineTo(t.x, t.y!);
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(tx, ty);
         ctx.stroke();
       }
 
@@ -293,8 +396,10 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
         const s = p.link.source as BNode;
         const t = p.link.target as BNode;
         if (s.x === undefined || t.x === undefined) continue;
-        const x = s.x + (t.x - s.x) * p.t;
-        const y = s.y! + (t.y! - s.y!) * p.t;
+        const [sx, sy] = P(s);
+        const [tx, ty] = P(t);
+        const x = sx + (tx - sx) * p.t;
+        const y = sy + (ty - sy) * p.t;
         ctx.globalAlpha = 0.9;
         ctx.fillStyle = (t as BNode).color;
         ctx.shadowColor = (t as BNode).color;
@@ -308,12 +413,14 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
       for (const n of nodes) {
         if (n.x === undefined || n.y === undefined) continue;
         const beat = n.risk && !reduceMotion ? 1 + 0.18 * Math.sin(now / 260) : 1;
-        ctx.globalAlpha = n.kind === 'fact' ? 0.55 : 1;
+        const [nx, ny] = P(n);
+        const isHover = n === hovered;
+        ctx.globalAlpha = (n.kind === 'fact' ? 0.55 : 1) * (lit(n) ? 1 : 0.15);
         ctx.fillStyle = n.color;
         ctx.shadowColor = n.color;
-        ctx.shadowBlur = n.kind === 'fact' ? 2 : n.risk ? 14 : 8;
+        ctx.shadowBlur = isHover ? 22 : n.kind === 'fact' ? 2 : n.risk ? 14 : 8;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r * beat, 0, Math.PI * 2);
+        ctx.arc(nx, ny, n.r * beat * (isHover ? 1.5 : 1), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.shadowBlur = 0;
@@ -325,9 +432,11 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
       for (const n of nodes) {
         if (!n.label || n.x === undefined || n.y === undefined) continue;
         const big = n.kind !== 'item';
-        ctx.font = big ? '700 10.5px system-ui, sans-serif' : '500 8px system-ui, sans-serif';
-        ctx.globalAlpha = big ? 0.95 : 0.7;
-        ctx.fillText(n.label, n.x, n.y - n.r - 3.5);
+        const [lx, ly] = P(n);
+        const isHover = n === hovered;
+        ctx.font = isHover ? '700 12px system-ui, sans-serif' : big ? '700 10.5px system-ui, sans-serif' : '500 8px system-ui, sans-serif';
+        ctx.globalAlpha = (big || isHover ? 0.95 : 0.7) * (lit(n) ? 1 : 0.15);
+        ctx.fillText(n.label, lx, ly - n.r * (isHover ? 1.5 : 1) - 3.5);
       }
       ctx.globalAlpha = 1;
 
@@ -338,13 +447,18 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('pointerleave', onLeave);
       sim.stop();
     };
   }, [graph]);
 
   return (
     <div ref={wrapRef} className="relative h-[340px] w-full md:h-[500px]">
-      <canvas ref={canvasRef} className="absolute inset-0" aria-label="Saarthi money brain" role="img" />
+      <canvas ref={canvasRef} className="absolute inset-0 touch-none" aria-label="Saarthi money brain" role="img" />
     </div>
   );
 }

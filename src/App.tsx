@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
 import { checkNominees } from './engine/nomineeCheck';
+import { recordUsage } from './services/usage';
 import { FAMILY_MESSAGES } from './config/familyMessages';
 import {
   forgeRule,
@@ -813,6 +814,7 @@ export default function App() {
         return;
       }
 
+      recordUsage(ruleItem || payload?.readBy === 'rules' ? 'rules' : 'gemini');
       const rawExtracted = Array.isArray(payload?.items)
         ? (payload.items as MoneyItem[])
         : [];
@@ -925,6 +927,7 @@ export default function App() {
       };
     }
     if (fresh.length) setItems((prev) => [...fresh, ...prev]);
+    if (Object.keys(results).length) recordUsage('rules', Object.keys(results).length);
     setFamilyRead((prev) => ({ ...prev, ...results }));
   };
 
@@ -1007,6 +1010,8 @@ export default function App() {
           verified: payload?.verified !== false,
         };
 
+        recordUsage(payload?.engine === 'rules' ? 'rules' : 'adk');
+        if (payload?.usedGoogleSearch) recordUsage('search');
         setAskMessages((prev) => [...prev, assistantMsg]);
       } catch {
         setAskError(s.askErrorGeneric);

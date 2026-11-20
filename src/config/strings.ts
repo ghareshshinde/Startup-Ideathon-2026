@@ -606,7 +606,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       ask: 'Ask',
     },
     landing: {
-      heroHeadline: 'No missed EMI. No money lost.',
+      heroHeadline: 'No missed dues. No money lost.',
       heroSubline:
         "Saarthi reads your family's bills, loans and income, and tells you which account will fall short, days before it does.",
       openSaarthiCta: 'Get started',
@@ -1172,7 +1172,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       ask: 'पूछें',
     },
     landing: {
-      heroHeadline: 'कोई EMI नहीं छूटेगी। कोई पैसा नहीं डूबेगा।',
+      heroHeadline: 'कोई बकाया नहीं छूटेगा। कोई पैसा नहीं डूबेगा।',
       heroSubline:
         'सारथी आपके परिवार के बिल, लोन और आय पढ़ता है और दिन पहले बता देता है कि किस खाते में पैसे कम पड़ेंगे।',
       openSaarthiCta: 'शुरू करें',

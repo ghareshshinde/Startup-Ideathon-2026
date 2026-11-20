@@ -1,3 +1,4 @@
+import { recordUsage } from './usage';
 import { getApps, initializeApp } from 'firebase/app';
 import { GoogleAuthProvider, getAuth, signInWithPopup } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -25,6 +26,7 @@ async function getToken(): Promise<string> {
   SCOPES.forEach((s) => provider.addScope(s));
   provider.setCustomParameters({ prompt: 'consent', include_granted_scopes: 'true' });
   const result = await signInWithPopup(auth, provider);
+  recordUsage('firebase');
   const cred = GoogleAuthProvider.credentialFromResult(result);
   if (!cred?.accessToken) throw new Error('Google did not return access. Try again.');
   token = cred.accessToken;
@@ -33,6 +35,7 @@ async function getToken(): Promise<string> {
 
 async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
   const t = await getToken();
+  recordUsage(url.includes('calendar/v3') ? 'calendar' : 'sheets');
   const res = await fetch(url, {
     ...init,
     headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },

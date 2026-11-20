@@ -161,8 +161,12 @@ export function LandingPage({
             {L.eyebrow}
           </span>
 
-          <h1 className="mt-6 text-[clamp(44px,5.6vw,84px)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--color-text)] text-balance">
-            {L.heroHeadline}
+          <h1 className="mt-6 text-[clamp(40px,4.9vw,76px)] font-semibold leading-[1.04] tracking-[-0.035em] text-[var(--color-text)]">
+            {L.heroHeadline.split(/(?<=[.।])\s+/).map((line) => (
+              <span key={line} className="block sm:whitespace-nowrap">
+                {line}
+              </span>
+            ))}
           </h1>
 
           <p className="mt-6 max-w-[34ch] text-[20px] leading-[1.5] text-[var(--color-muted)] md:text-[22px]">

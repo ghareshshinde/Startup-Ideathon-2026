@@ -1,3 +1,4 @@
+import { recordUsage } from '../services/usage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mic,
@@ -441,6 +442,7 @@ export function LiveVoiceOverlay({
                 setLiveModelName(resolvedModel);
                 setTransport('ws_bridge');
                 setLiveStatus('connected');
+                recordUsage('live');
                 if (startMode === 'briefing') {
                   setActivity('thinking');
                 } else {

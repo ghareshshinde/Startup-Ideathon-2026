@@ -1,3 +1,4 @@
+import { recordUsage } from './usage';
 import { maskSensitiveData } from '../engine/masker';
 import { vaultSensitiveValues } from './piiVault';
 import { matchExtractedItemToFamily } from '../engine/moneyBrain';
@@ -213,6 +214,7 @@ export async function prepareGmailMoneyQueue(params: {
     GMAIL_RECENT_QUERY
   )}&maxResults=${MAX_GMAIL_MESSAGES}`;
 
+  recordUsage('gmail');
   const listRes = await fetch(listUrl, {
     headers: { Authorization: `Bearer ${accessToken}` },
     signal,
@@ -447,6 +449,7 @@ export async function readGmailMoneyBatches(params: {
         signal,
       });
 
+      if (readRes.ok) recordUsage(readRes.headers.get('x-saarthi-read-by') === 'rules' ? 'rules' : 'gemini');
       if (readRes.status === 429) {
         const payload = (await readRes.json().catch(() => ({}))) as {
           retryAfterSeconds?: unknown;

@@ -1,3 +1,4 @@
+import { recordUsage } from './usage';
 import { getApps, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
@@ -47,6 +48,7 @@ export async function connectGmailAccount(): Promise<{
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
+    recordUsage('firebase');
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('NO_ACCESS_TOKEN');

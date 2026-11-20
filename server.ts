@@ -450,7 +450,7 @@ function respondWithRuleReads(
       return { messageId: m.id.trim().slice(0, 80), items };
     });
   console.warn(`[Saarthi /api/read] Gemini unavailable, read ${results.length} message(s) with rules`);
-  res.json({ results, readBy: 'rules' });
+  res.setHeader('x-saarthi-read-by', 'rules'); res.json({ results, readBy: 'rules' });
 }
 
 async function startServer() {
@@ -486,7 +486,7 @@ async function startServer() {
         ...sanitizeExtractedItem(it as unknown as Record<string, unknown>, idx, refDate),
         readBy: 'rules',
       }));
-      res.json({ items, readBy: 'rules' });
+      res.setHeader('x-saarthi-read-by', 'rules'); res.json({ items, readBy: 'rules' });
       return;
     }
     if (now < readCircuitOpenUntilMs) {
@@ -723,7 +723,7 @@ async function startServer() {
         );
         if (ruleItems.length > 0) {
           console.warn(`[Saarthi /api/read] Gemini unavailable (${cleanMsg.slice(0, 60)}), read document with rules`);
-          res.json({ items: ruleItems, readBy: 'rules' });
+          res.setHeader('x-saarthi-read-by', 'rules'); res.json({ items: ruleItems, readBy: 'rules' });
           return;
         }
       }
