@@ -931,6 +931,7 @@ export default function App() {
           <LandingPage
             summary={summary}
             urgentItems={allUrgentItems}
+            evaluatedItems={evaluated}
             totalItemCount={items.length}
             members={members}
             accounts={accounts}

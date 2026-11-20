@@ -34,6 +34,8 @@ interface FamilyMapProps {
   todayISO: string;
   focusedItemId?: string | null;
   onClearFocusedItem?: () => void;
+  /** 'hero' renders only the living map (no header, filters, scrubber or legend) for the landing page. */
+  variant?: 'full' | 'hero';
 }
 
 type MapFilterMode =
@@ -192,7 +194,9 @@ export function FamilyMap({
   todayISO,
   focusedItemId = null,
   onClearFocusedItem,
+  variant = 'full',
 }: FamilyMapProps) {
+  const isHero = variant === 'hero';
   const s = STRINGS[language];
   const rawUid = useId();
   const svgPrefix = `bm-${rawUid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -1742,8 +1746,13 @@ export function FamilyMap({
     <section
       id="household-money-map"
       aria-label={s.familyMapTitle}
-      className="family-map-enter rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-card-pad)]"
+      className={
+        isHero
+          ? 'family-map-enter relative'
+          : 'family-map-enter rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-[var(--space-card-pad)]'
+      }
     >
+      {!isHero && (<>
       {/* Top header: Title + Fit to view / Clear controls */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
@@ -1841,10 +1850,15 @@ export function FamilyMap({
         </button>
       </div>
 
+      </>)}
       {/* Neural Canvas Stage: 460px on mobile (390px), 560px on desktop (1440px) */}
       <div
         ref={containerRef}
-        className="neural-stage-bg relative h-[460px] w-full overflow-hidden rounded-[var(--radius-input)] border border-[var(--color-border)] md:h-[560px]"
+        className={
+          isHero
+            ? 'neural-stage-bg relative h-[380px] w-full overflow-hidden rounded-[28px] md:h-[600px]'
+            : 'neural-stage-bg relative h-[460px] w-full overflow-hidden rounded-[var(--radius-input)] border border-[var(--color-border)] md:h-[560px]'
+        }
       >
         {computedGraph.nodes.length === 0 ? (
           <div className="flex h-full items-center justify-center p-6 text-center text-xs text-[var(--color-muted)]">
@@ -2124,7 +2138,7 @@ export function FamilyMap({
       </div>
 
       {/* Signature 30-day Time Scrubber directly under the map */}
-      {timeline.length > 0 && (
+      {!isHero && timeline.length > 0 && (
         <div className="mt-3 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-canvas)] px-3 py-2.5">
           <div className="flex items-center gap-3">
             <button
@@ -2209,7 +2223,7 @@ export function FamilyMap({
       )}
 
       {/* Quiet semantic legend below the scrubber */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] text-[var(--color-muted)]">
+      {!isHero && <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] text-[var(--color-muted)]">
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className="h-2 w-2 rounded-[var(--radius-full)] bg-[var(--color-safe)]" />
@@ -2236,7 +2250,7 @@ export function FamilyMap({
         <span className="hidden sm:inline text-[11px] text-[var(--color-muted)]">
           {s.familyMapHint}
         </span>
-      </div>
+      </div>}
     </section>
   );
 }

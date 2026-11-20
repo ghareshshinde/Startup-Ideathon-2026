@@ -58,6 +58,26 @@ export interface AppStrings {
     ];
     trustItems: [string, string, string];
     footerAttribution: string;
+    eyebrow: string;
+    seeHowLink: string;
+    mapCaption: string;
+    storiesTitle: string;
+    costTitle: string;
+    costRows: [
+      { label: string; detail: string; amount: string },
+      { label: string; detail: string; amount: string },
+      { label: string; detail: string; amount: string },
+    ];
+    costTotal: string;
+    costTotalLabel: string;
+    costSaarthiPrice: string;
+    costSaarthiLabel: string;
+    costFootnote: string;
+    stackTitle: string;
+    stackItems: { name: string; role: string }[];
+    trustTitle: string;
+    trustBodies: [string, string, string];
+    closeTitle: string;
   };
   // Member relations
   relations: Record<MemberRelationKey, string>;
@@ -586,7 +606,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       heroHeadline: "Your family's money, before it bounces.",
       heroSubline:
         "Saarthi reads your family's bills, loans and income, and tells you which account will fall short, days before it does.",
-      openSaarthiCta: 'Open Saarthi',
+      openSaarthiCta: 'Get started',
       howItWorksCta: 'How it works',
       previewLabel: 'Live household verdict',
       previewOpenHint: 'Open full view',
@@ -616,6 +636,37 @@ export const STRINGS: Record<Language, AppStrings> = {
         'Saarthi never moves money',
       ],
       footerAttribution: 'Built with Gemini on Google AI Studio',
+      eyebrow: 'AI money brain for Indian families',
+      seeHowLink: 'See how it works',
+      mapCaption: "Your family's money, live",
+      storiesTitle: 'It happens when money sits in the wrong account.',
+      costTitle: 'A year of missed payments costs 12x Saarthi.',
+      costRows: [
+        { label: 'Cheque or auto-debit return', detail: 'Bank charge + GST', amount: '₹590' },
+        { label: 'Missed home loan EMI', detail: 'Bank + lender charge + penal interest', amount: '₹1,458' },
+        { label: 'Credit card bill paid late', detail: 'Late fee + 3.75% a month interest + GST', amount: '₹3,968' },
+      ],
+      costTotal: '₹12,032',
+      costTotalLabel: 'lost in a year if this happens twice',
+      costSaarthiPrice: '₹999',
+      costSaarthiLabel: 'Saarthi, for the whole family, a year',
+      costFootnote: 'Typical bank and lender charges incl. 18% GST; they vary by bank.',
+      stackTitle: 'Built on Google AI',
+      stackItems: [
+        { name: 'Gemini', role: 'Reads bills, mail and statements' },
+        { name: 'Agent Development Kit', role: 'Answers from your own numbers' },
+        { name: 'Google Search grounding', role: 'Checks bank and RBI rules' },
+        { name: 'Gemini Live API', role: 'Talk in Hindi or English' },
+        { name: 'Gmail API', role: 'Read-only money mail' },
+        { name: 'Google AI Studio', role: 'Where Saarthi was built' },
+      ],
+      trustTitle: 'Built so a family can trust it.',
+      trustBodies: [
+        'PAN, Aadhaar, card and account numbers are hidden before any AI reads a word.',
+        'Every rupee you see is calculated by code. AI only explains it.',
+        'Saarthi prepares the move and the message. You decide and act.',
+      ],
+      closeTitle: "See your family's next 30 days.",
     },
     relations: {
       you: 'You',
@@ -1118,7 +1169,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       heroHeadline: 'परिवार का पैसा, बाउंस होने से पहले।',
       heroSubline:
         'सारथी आपके परिवार के बिल, लोन और आय पढ़ता है और दिन पहले बता देता है कि किस खाते में पैसे कम पड़ेंगे।',
-      openSaarthiCta: 'सारथी खोलें',
+      openSaarthiCta: 'शुरू करें',
       howItWorksCta: 'यह कैसे काम करता है',
       previewLabel: 'लाइव परिवार स्थिति',
       previewOpenHint: 'पूरा विवरण खोलें',
@@ -1148,6 +1199,37 @@ export const STRINGS: Record<Language, AppStrings> = {
         'सारथी कभी पैसा ट्रांसफर नहीं करता',
       ],
       footerAttribution: 'Built with Gemini on Google AI Studio',
+      eyebrow: 'भारतीय परिवारों के लिए AI मनी ब्रेन',
+      seeHowLink: 'देखें यह कैसे काम करता है',
+      mapCaption: 'आपके परिवार का पैसा, लाइव',
+      storiesTitle: 'ऐसा तब होता है जब पैसा गलत खाते में पड़ा हो।',
+      costTitle: 'एक साल की चूकें सारथी से 12 गुना महंगी।',
+      costRows: [
+        { label: 'चेक या ऑटो-डेबिट रिटर्न', detail: 'बैंक शुल्क + GST', amount: '₹590' },
+        { label: 'होम लोन EMI चूकी', detail: 'बैंक + लेंडर शुल्क + दंड ब्याज', amount: '₹1,458' },
+        { label: 'क्रेडिट कार्ड बिल देर से', detail: 'लेट फीस + 3.75% मासिक ब्याज + GST', amount: '₹3,968' },
+      ],
+      costTotal: '₹12,032',
+      costTotalLabel: 'साल में दो बार ऐसा हुआ तो नुकसान',
+      costSaarthiPrice: '₹999',
+      costSaarthiLabel: 'पूरे परिवार के लिए सारथी, एक साल',
+      costFootnote: 'सामान्य बैंक और लेंडर शुल्क, 18% GST सहित; बैंक के अनुसार अलग।',
+      stackTitle: 'Google AI पर बना',
+      stackItems: [
+        { name: 'Gemini', role: 'बिल, मेल और स्टेटमेंट पढ़ता है' },
+        { name: 'Agent Development Kit', role: 'आपके अपने आंकड़ों से जवाब' },
+        { name: 'Google Search grounding', role: 'बैंक और RBI नियम जांचता है' },
+        { name: 'Gemini Live API', role: 'हिंदी या अंग्रेज़ी में बात करें' },
+        { name: 'Gmail API', role: 'सिर्फ़ पढ़ने के लिए, पैसे वाले मेल' },
+        { name: 'Google AI Studio', role: 'जहां सारथी बना' },
+      ],
+      trustTitle: 'ऐसा बना कि परिवार भरोसा कर सके।',
+      trustBodies: [
+        'PAN, आधार, कार्ड और खाता नंबर AI के पढ़ने से पहले छिपा दिए जाते हैं।',
+        'हर रुपया कोड से गिना जाता है। AI सिर्फ़ समझाता है।',
+        'सारथी कदम और संदेश तैयार करता है। फ़ैसला आपका।',
+      ],
+      closeTitle: 'अपने परिवार के अगले 30 दिन देखें।',
     },
     relations: {
       you: 'आप',

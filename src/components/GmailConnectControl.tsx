@@ -11,8 +11,11 @@ interface GmailConnectControlProps {
   status: GmailSyncStatus;
   email: string | null;
   progress: GmailSyncProgress;
-  hasScanned: boolean;
-  retryAfterSeconds: number;
+  hasScanned?: boolean;
+  retryAfterSeconds?: number;
+  resumeInSeconds?: number;
+  hasResumeQueue?: boolean;
+  voiceOpen?: boolean;
   error: string | null;
   language: Language;
   onConnect: () => void;
@@ -55,8 +58,9 @@ export function GmailConnectControl({
   status,
   email,
   progress,
-  hasScanned,
-  retryAfterSeconds,
+  hasScanned: hasScannedProp,
+  retryAfterSeconds: retryAfterProp,
+  resumeInSeconds,
   error,
   language,
   onConnect,
@@ -65,6 +69,8 @@ export function GmailConnectControl({
   onDisconnect,
 }: GmailConnectControlProps) {
   const s = STRINGS[language];
+  const retryAfterSeconds = retryAfterProp ?? resumeInSeconds ?? 0;
+  const hasScanned = hasScannedProp ?? progress.scanned > 0;
   const isBusy = status === 'connecting' || status === 'syncing';
   const isPausedQuota = status === 'paused_quota';
   const isPausedVoice = status === 'paused_voice';

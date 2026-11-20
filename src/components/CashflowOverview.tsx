@@ -17,6 +17,7 @@ interface CashflowOverviewProps {
   accounts: FamilyAccount[];
   language: Language;
   onOpenFamily: () => void;
+  onOpenFamilyMap?: () => void;
 }
 
 export function CashflowOverview({

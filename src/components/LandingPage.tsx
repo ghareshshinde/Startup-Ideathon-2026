@@ -1,11 +1,20 @@
 import {
+  ArrowDown,
   ArrowRight,
+  AudioLines,
+  Bot,
   CalendarClock,
   Code2,
   Lock,
+  Mail,
   ScanText,
+  Search,
   Send,
   ShieldCheck,
+  Sparkles,
+  Wand2,
+  Landmark,
+  CreditCard,
 } from 'lucide-react';
 import {
   STRINGS,
@@ -15,7 +24,7 @@ import {
   getAccountLabel,
 } from '../config/strings';
 import { diffDaysISO } from '../engine/moneyBrain';
-import { GmailConnectControl } from './GmailConnectControl';
+import { FamilyMap } from './FamilyMap';
 import { SaarthiBrand } from './SaarthiBrand';
 import type {
   CashflowSummary,
@@ -30,6 +39,7 @@ import type {
 interface LandingPageProps {
   summary: CashflowSummary;
   urgentItems: EvaluatedMoneyItem[];
+  evaluatedItems?: EvaluatedMoneyItem[];
   totalItemCount: number;
   members: FamilyMember[];
   accounts: FamilyAccount[];
@@ -37,6 +47,7 @@ interface LandingPageProps {
   todayISO: string;
   onOpenApp: () => void;
   onHowItWorks: () => void;
+  // Gmail props are kept for API compatibility; Gmail lives in Inbox, not on the landing page.
   gmailStatus: GmailSyncStatus;
   gmailEmail: string | null;
   gmailProgress: GmailSyncProgress;
@@ -52,10 +63,25 @@ interface LandingPageProps {
 
 const STEP_ICONS = [ScanText, CalendarClock, Send] as const;
 const TRUST_ICONS = [ShieldCheck, Code2, Lock] as const;
+const STORY_ICONS = [Landmark, CreditCard] as const;
+const STACK_ICONS = [Sparkles, Bot, Search, AudioLines, Mail, Wand2] as const;
+const STACK_TINTS = [
+  'var(--color-google-blue)',
+  'var(--color-google-green)',
+  'var(--color-google-yellow)',
+  'var(--color-google-red)',
+  'var(--color-google-red)',
+  'var(--color-google-blue)',
+] as const;
+
+const SECTION = 'mx-auto w-full max-w-[1280px] px-5 md:px-12';
+const CARD =
+  'rounded-[20px] bg-[var(--color-surface)] ring-1 ring-inset ring-[var(--color-border)] transition-shadow duration-300 hover:shadow-[0_0_0_1px_var(--color-border),0_18px_60px_-20px_var(--color-voice-glow-saffron)]';
 
 export function LandingPage({
   summary,
   urgentItems,
+  evaluatedItems,
   totalItemCount,
   members,
   accounts,
@@ -63,30 +89,18 @@ export function LandingPage({
   todayISO,
   onOpenApp,
   onHowItWorks,
-  gmailStatus,
-  gmailEmail,
-  gmailProgress,
-  gmailResumeInSeconds,
-  gmailHasResumeQueue,
-  voiceOpen,
-  gmailError,
-  onConnectGmail,
-  onReadGmail,
-  onResumeGmail,
-  onDisconnectGmail,
 }: LandingPageProps) {
   const s = STRINGS[language];
+  const L = s.landing;
   const topRow = urgentItems[0] ?? null;
 
-  // Compute live verdict identical to Home HeroVerdict
   const hasUrgent = urgentItems.length > 0;
   const hasAtRisk = urgentItems.some((ev) => ev.status === 'at_risk');
-  let liveVerdictText = s.homeEmptyTitle;
-  let liveVerdictColor = 'text-[var(--color-text)]';
-
+  let verdict = s.homeEmptyTitle;
+  let verdictColor = 'text-[var(--color-text)]';
   if (totalItemCount > 0) {
     if (hasUrgent) {
-      const upcomingDates = urgentItems
+      const upcoming = urgentItems
         .map((e) =>
           e.transferSuggestion
             ? e.transferSuggestion.byDate
@@ -96,30 +110,21 @@ export function LandingPage({
         )
         .filter((d) => diffDaysISO(todayISO, d) > 0)
         .sort((a, b) => a.localeCompare(b));
-      const deadline =
-        upcomingDates.length > 0
-          ? upcomingDates[upcomingDates.length - 1]
-          : todayISO;
-      liveVerdictText =
+      const deadline = upcoming.length > 0 ? upcoming[upcoming.length - 1] : todayISO;
+      verdict =
         deadline === todayISO
           ? s.heroNeedsYouToday(urgentItems.length)
-          : s.heroNeedsYouBefore(
-              urgentItems.length,
-              formatWeekdayShort(deadline, language)
-            );
-      liveVerdictColor = hasAtRisk
-        ? 'text-[var(--color-risk)]'
-        : 'text-[var(--color-soon)]';
+          : s.heroNeedsYouBefore(urgentItems.length, formatWeekdayShort(deadline, language));
+      verdictColor = hasAtRisk ? 'text-[var(--color-risk)]' : 'text-[var(--color-soon)]';
     } else if (summary.allAccountsNonNegative30d) {
-      liveVerdictText = s.heroAllCovered;
-      liveVerdictColor = 'text-[var(--color-safe)]';
+      verdict = s.heroAllCovered;
+      verdictColor = 'text-[var(--color-safe)]';
     }
   }
 
   const tightestAccount = summary.tightestAccountId
     ? accounts.find((a) => a.id === summary.tightestAccountId)
     : undefined;
-
   const tightestLine = tightestAccount
     ? s.tightestAccountLine(
         getAccountLabel(tightestAccount, members, language),
@@ -129,232 +134,242 @@ export function LandingPage({
       )
     : null;
 
-  const tightestColor =
-    summary.tightestAccountBalance30d < 0
-      ? 'text-[var(--color-risk)]'
-      : summary.tightestAccountNext7dDues > 0 &&
-        summary.tightestAccountBalance30d < summary.tightestAccountNext7dDues
-      ? 'text-[var(--color-soon)]'
-      : 'text-[var(--color-text)]';
+  const mapItems = evaluatedItems ?? urgentItems;
+
+  const primaryBtn =
+    'group inline-flex items-center justify-center gap-2 rounded-full bg-[var(--color-btn-primary-bg)] font-semibold text-[var(--color-btn-primary-ink)] transition-transform duration-200 hover:scale-[1.02] active:scale-[0.99] cursor-pointer';
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-[var(--space-page-x)]">
-      {/* 1. Hero: Asymmetric 2-column split */}
-      <section className="grid grid-cols-1 items-center gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
-        <div className="flex flex-col items-start lg:col-span-7">
-          <SaarthiBrand language={language} size="lg" />
+    <div className="landing-root relative overflow-hidden">
+      {/* Ambient glow behind the hero */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 right-[-10%] h-[720px] w-[720px] rounded-full opacity-[0.16] blur-[120px]"
+        style={{ background: 'radial-gradient(circle, var(--color-voice-glow-saffron), transparent 65%)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[380px] left-[-15%] h-[560px] w-[560px] rounded-full opacity-[0.10] blur-[120px]"
+        style={{ background: 'radial-gradient(circle, var(--color-voice-glow-green), transparent 65%)' }}
+      />
 
-          <h1 className="mt-6 text-[34px] font-semibold leading-[1.12] tracking-tight text-[var(--color-text)] text-balance sm:text-[44px]">
-            {s.landing.heroHeadline}
+      {/* 1. Hero */}
+      <section className={`${SECTION} relative grid lg:min-h-[min(calc(100vh-64px),880px)] grid-cols-1 items-center gap-10 py-12 lg:grid-cols-12 lg:gap-8 lg:py-16`}>
+        <div className="landing-rise flex flex-col items-start lg:col-span-6">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--color-accent-tint)] px-3.5 py-1.5 text-[14px] font-semibold tracking-wide text-[var(--color-voice-glow-saffron)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-voice-glow-saffron)]" />
+            {L.eyebrow}
+          </span>
+
+          <h1 className="mt-6 text-[clamp(44px,5.6vw,84px)] font-semibold leading-[1.02] tracking-[-0.035em] text-[var(--color-text)] text-balance">
+            {L.heroHeadline}
           </h1>
 
-          <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-[var(--color-muted)] sm:text-lg">
-            {s.landing.heroSubline}
+          <p className="mt-6 max-w-[34ch] text-[20px] leading-[1.5] text-[var(--color-muted)] md:text-[22px]">
+            {L.heroSubline}
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={onOpenApp} className={`${primaryBtn} mt-9 h-[58px] px-8 text-[17px]`}>
+            <span>{L.openSaarthiCta}</span>
+            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onHowItWorks}
+            className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] cursor-pointer"
+          >
+            {L.seeHowLink}
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="landing-rise relative lg:col-span-6" style={{ animationDelay: '120ms' }}>
+          <div className="relative rounded-[28px] ring-1 ring-inset ring-[var(--color-border)] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
+            <FamilyMap
+              variant="hero"
+              members={members}
+              accounts={accounts}
+              evaluatedItems={mapItems}
+              summary={summary}
+              language={language}
+              todayISO={todayISO}
+            />
+            <span className="pointer-events-none absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-[var(--color-neural-glass-bg)] px-3 py-1.5 text-[14px] font-medium text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-md">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-safe)] opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-safe)]" />
+              </span>
+              {L.mapCaption}
+            </span>
+          </div>
+
+          {/* Floating live verdict card from the real engine */}
+          {totalItemCount > 0 && (
             <button
               type="button"
               onClick={onOpenApp}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--color-btn-primary-ink)] transition-opacity hover:opacity-90 active:scale-[0.99] whitespace-nowrap cursor-pointer"
+              className="absolute -bottom-6 left-4 right-4 z-10 rounded-[20px] bg-[var(--color-neural-glass-bg)] p-5 text-left ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer md:left-auto md:right-6 md:w-[360px]"
             >
-              <span>{s.landing.openSaarthiCta}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onHowItWorks}
-              className="inline-flex min-h-[46px] items-center rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] whitespace-nowrap cursor-pointer"
-            >
-              {s.landing.howItWorksCta}
-            </button>
-          </div>
-
-          <div className="mt-5 w-full max-w-md">
-            <GmailConnectControl
-              variant="hero"
-              status={gmailStatus}
-              email={gmailEmail}
-              progress={gmailProgress}
-              resumeInSeconds={gmailResumeInSeconds}
-              hasResumeQueue={gmailHasResumeQueue}
-              voiceOpen={voiceOpen}
-              error={gmailError}
-              language={language}
-              onConnect={onConnectGmail}
-              onReadGmail={onReadGmail}
-              onResumeGmail={onResumeGmail}
-              onDisconnect={onDisconnectGmail}
-            />
-          </div>
-        </div>
-
-        {/* Right: Live mini preview of real Home verdict + top Do this first row */}
-        <div className="lg:col-span-5">
-          <button
-            type="button"
-            onClick={onOpenApp}
-            className="group block w-full rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-left transition-colors hover:border-[var(--color-accent)] cursor-pointer"
-          >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--color-border)]">
-              <span className="text-xs font-medium text-[var(--color-muted)]">
-                {s.householdName}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-link)] group-hover:underline">
-                <span>{s.landing.previewOpenHint}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-            </div>
-
-            <div className="pt-4">
-              <p className="text-[11px] font-medium text-[var(--color-muted)]">
-                {s.landing.previewLabel}
-              </p>
-              <p
-                className={`mt-1.5 text-xl font-semibold leading-snug tracking-tight ${liveVerdictColor}`}
-              >
-                {liveVerdictText}
-              </p>
-
-              {tightestLine && totalItemCount > 0 && (
-                <p className={`font-num mt-2 text-xs font-medium ${tightestColor}`}>
-                  {s.lowestPointLabel} {s.metaSeparator} {tightestLine}
-                </p>
+              <p className={`text-[19px] font-semibold leading-snug tracking-tight ${verdictColor}`}>{verdict}</p>
+              {tightestLine && (
+                <p className="font-num mt-1.5 text-[14px] text-[var(--color-muted)]">{tightestLine}</p>
               )}
-            </div>
-
-            {topRow && (
-              <div className="mt-4 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-canvas)] p-3.5">
-                <p className="text-[11px] font-semibold text-[var(--color-muted)]">
-                  {s.doThisFirstTitle}
-                </p>
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-[var(--radius-full)] shrink-0 ${
-                        topRow.status === 'at_risk'
-                          ? 'bg-[var(--color-risk)]'
-                          : 'bg-[var(--color-soon)]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate text-sm font-semibold text-[var(--color-text)]">
-                      {topRow.displayTitle}
-                    </span>
-                  </div>
-                  <span className="font-num text-sm font-semibold text-[var(--color-text)] whitespace-nowrap shrink-0">
-                    {formatINR(
-                      topRow.item.category === 'Insurance' &&
-                        topRow.item.premium !== undefined
-                        ? topRow.item.premium
-                        : topRow.item.amount
-                    )}
-                  </span>
-                </div>
-                <p className="mt-1.5 pl-4 text-xs font-medium text-[var(--color-accent)]">
+              {topRow && (
+                <p className="mt-3 text-[15px] font-medium leading-snug text-[var(--color-text)]">
                   {topRow.actionLine}
                 </p>
+              )}
+              <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-[var(--color-link)]">
+                {L.previewOpenHint}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Two real stories */}
+      <section className={`${SECTION} py-24 md:py-32`}>
+        <h2 className="landing-h2 max-w-[22ch]">{L.storiesTitle}</h2>
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {[
+            { t: L.storyOneTitle, b: L.storyOneBody },
+            { t: L.storyTwoTitle, b: L.storyTwoBody },
+          ].map((st, i) => {
+            const Icon = STORY_ICONS[i];
+            return (
+              <article key={st.t} className={`${CARD} p-8 md:p-10`}>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-risk-tint)] text-[var(--color-risk)]">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <p className="mt-6 text-[26px] font-semibold leading-[1.2] tracking-tight text-[var(--color-text)] md:text-[28px]">
+                  {st.t}
+                </p>
+                <p className="mt-3 text-[18px] text-[var(--color-muted)]">{st.b}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. What a miss costs */}
+      <section className={`${SECTION} py-24 md:py-32`}>
+        <h2 className="landing-h2 max-w-[20ch]">{L.costTitle}</h2>
+        <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className={`${CARD} p-3 lg:col-span-7`}>
+            {L.costRows.map((row, i) => (
+              <div
+                key={row.label}
+                className={`flex items-center justify-between gap-6 px-5 py-6 md:px-7 ${
+                  i > 0 ? 'border-t border-[var(--color-border)]' : ''
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-[19px] font-semibold text-[var(--color-text)]">{row.label}</p>
+                  <p className="mt-1 text-[15px] text-[var(--color-muted)]">{row.detail}</p>
+                </div>
+                <p className="font-num shrink-0 text-[24px] font-semibold text-[var(--color-risk)]">{row.amount}</p>
               </div>
-            )}
-          </button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <div className={`${CARD} flex flex-1 flex-col justify-center p-8 md:p-10`}>
+              <p className="font-num text-[clamp(64px,7vw,96px)] font-semibold leading-none tracking-tight text-[var(--color-risk)]">
+                {L.costTotal}
+              </p>
+              <p className="mt-3 text-[18px] text-[var(--color-muted)]">{L.costTotalLabel}</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-[20px] bg-[var(--color-safe-tint)] p-7 ring-1 ring-inset ring-[var(--color-safe)]/40">
+              <p className="text-[17px] font-medium text-[var(--color-text)]">{L.costSaarthiLabel}</p>
+              <p className="font-num text-[40px] font-semibold leading-none text-[var(--color-safe)]">{L.costSaarthiPrice}</p>
+            </div>
+          </div>
         </div>
+        <p className="mt-6 text-[14px] text-[var(--color-muted)]">{L.costFootnote}</p>
       </section>
 
-      {/* 2. Story strip: Two real-life bounce cards */}
-      <section
-        aria-label={s.landing.storiesAria}
-        className="border-t border-[var(--color-border)] py-10 sm:py-12"
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-            <p className="text-base font-semibold leading-snug text-[var(--color-text)]">
-              {s.landing.storyOneTitle}
-            </p>
-            <p className="mt-2 text-sm text-[var(--color-muted)]">
-              {s.landing.storyOneBody}
-            </p>
-          </article>
-
-          <article className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-6">
-            <p className="text-base font-semibold leading-snug text-[var(--color-text)]">
-              {s.landing.storyTwoTitle}
-            </p>
-            <p className="mt-2 text-sm text-[var(--color-muted)]">
-              {s.landing.storyTwoBody}
-            </p>
-          </article>
-        </div>
-      </section>
-
-      {/* 3. How it works: 3 steps with icons */}
-      <section
-        id="how-it-works"
-        aria-label={s.landing.howItWorksHeading}
-        className="scroll-mt-20 border-t border-[var(--color-border)] py-10 sm:py-14"
-      >
-        <h2 className="text-sm font-semibold text-[var(--color-muted)]">
-          {s.landing.howItWorksHeading}
-        </h2>
-
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {s.landing.steps.map((step, idx) => {
+      {/* 4. How it works */}
+      <section id="how-it-works" className={`${SECTION} scroll-mt-20 py-24 md:py-32`}>
+        <h2 className="landing-h2">{L.howItWorksHeading}</h2>
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+          {L.steps.map((step, idx) => {
             const Icon = STEP_ICONS[idx];
             return (
-              <div
-                key={step.title}
-                className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-elevated)] text-[var(--color-accent)] shrink-0">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <h3 className="text-base font-semibold text-[var(--color-text)]">
-                      {step.title}
-                    </h3>
-                  </div>
-                  <span className="font-num text-xs text-[var(--color-muted)]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--color-muted)]">
-                  {step.body}
-                </p>
+              <div key={step.title} className={`${CARD} relative overflow-hidden p-8 md:min-h-[280px] md:p-10`}>
+                <span className="font-num pointer-events-none absolute -right-2 -top-6 text-[132px] font-semibold leading-none text-[var(--color-text)] opacity-[0.05]">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-accent-tint)] text-[var(--color-voice-glow-saffron)]">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <h3 className="mt-8 text-[28px] font-semibold tracking-tight text-[var(--color-text)]">{step.title}</h3>
+                <p className="mt-3 text-[18px] leading-relaxed text-[var(--color-muted)]">{step.body}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 4. Trust chips */}
-      <section className="border-t border-[var(--color-border)] py-8">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {s.landing.trustItems.map((label, idx) => {
-            const Icon = TRUST_ICONS[idx];
+      {/* 5. Built on Google AI (only services wired in this app) */}
+      <section className={`${SECTION} py-24 md:py-32`}>
+        <h2 className="landing-h2">{L.stackTitle}</h2>
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {L.stackItems.map((item, idx) => {
+            const Icon = STACK_ICONS[idx] ?? Sparkles;
+            const tint = STACK_TINTS[idx] ?? 'var(--color-google-blue)';
             return (
-              <span
-                key={label}
-                className="inline-flex items-center gap-2 rounded-[var(--radius-chip)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-medium text-[var(--color-text)]"
-              >
-                <Icon
-                  className="h-3.5 w-3.5 text-[var(--color-accent)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{label}</span>
-              </span>
+              <div key={item.name} className={`${CARD} flex items-center gap-5 p-6`}>
+                <span
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl"
+                  style={{ background: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint }}
+                >
+                  <Icon className="h-7 w-7" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[19px] font-semibold text-[var(--color-text)]">{item.name}</p>
+                  <p className="mt-0.5 text-[15px] text-[var(--color-muted)]">{item.role}</p>
+                </div>
+              </div>
             );
           })}
         </div>
       </section>
 
-      {/* 5. Footer */}
-      <footer className="border-t border-[var(--color-border)] py-8">
+      {/* 6. Trust */}
+      <section className={`${SECTION} py-24 md:py-32`}>
+        <h2 className="landing-h2">{L.trustTitle}</h2>
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+          {L.trustItems.map((label, idx) => {
+            const Icon = TRUST_ICONS[idx];
+            return (
+              <div key={label} className={`${CARD} p-8`}>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-safe-tint)] text-[var(--color-safe)]">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <p className="mt-6 text-[21px] font-semibold leading-snug text-[var(--color-text)]">{label}</p>
+                <p className="mt-2 text-[17px] leading-relaxed text-[var(--color-muted)]">{L.trustBodies[idx]}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 7. Close */}
+      <section className={`${SECTION} py-28 text-center md:py-36`}>
+        <h2 className="mx-auto max-w-[18ch] text-[clamp(36px,4.4vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[var(--color-text)]">
+          {L.closeTitle}
+        </h2>
+        <button type="button" onClick={onOpenApp} className={`${primaryBtn} mt-10 h-[58px] px-9 text-[17px]`}>
+          <span>{L.openSaarthiCta}</span>
+          <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </button>
+      </section>
+
+      <footer className={`${SECTION} border-t border-[var(--color-border)] py-10`}>
         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <SaarthiBrand language={language} size="sm" showMark={false} />
-          <p className="text-xs text-[var(--color-muted)]">
-            {s.landing.footerAttribution}
-          </p>
+          <p className="text-[14px] text-[var(--color-muted)]">{L.footerAttribution}</p>
         </div>
       </footer>
     </div>

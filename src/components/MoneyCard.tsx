@@ -5,7 +5,6 @@ import {
   Trash2,
   ArrowRight,
   RotateCcw,
-  MapPin,
 } from 'lucide-react';
 import {
   STRINGS,
@@ -60,7 +59,7 @@ export function MoneyCard({
   onDelete,
   onAssignAccount,
   onAssignOwner,
-  onShowOnMap,
+  onShowOnMap: _onShowOnMap,
 }: MoneyCardProps) {
   const { item, status, riskDetail, actionLine, displayTitle, daysFromToday } =
     evaluated;
@@ -223,17 +222,6 @@ export function MoneyCard({
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onShowOnMap && status === 'at_risk' && (
-            <button
-              type="button"
-              onClick={onShowOnMap}
-              className="inline-flex min-h-[var(--space-touch-min)] items-center gap-1.5 rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-elevated)] px-3 text-xs font-medium text-[var(--color-link)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{s.showOnMapButton}</span>
-            </button>
-          )}
-
           {canMarkPaid && (
             <button
               type="button"
