@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowRight, Volume2 } from 'lucide-react';
+import { ArrowRight, CalendarPlus, Sheet, Volume2 } from 'lucide-react';
 import {
   STRINGS,
   formatINR,
@@ -26,6 +26,10 @@ interface HomeHeroProps {
   todayISO: string;
   onPlayBriefing: () => void;
   onOpenFamilyMap: () => void;
+  onSyncCalendar?: () => void;
+  onExportSheets?: () => void;
+  workspaceStatus?: { text: string; link?: string; error?: boolean } | null;
+  workspaceBusy?: boolean;
 }
 
 
@@ -39,6 +43,10 @@ export function HomeHero({
   todayISO,
   onPlayBriefing,
   onOpenFamilyMap,
+  onSyncCalendar,
+  onExportSheets,
+  workspaceStatus,
+  workspaceBusy,
 }: HomeHeroProps) {
   const s = STRINGS[language];
   const hi = language === 'hi';
@@ -120,6 +128,46 @@ export function HomeHero({
           <Volume2 className="h-4.5 w-4.5" aria-hidden="true" />
           {s.playBriefingButton}
         </button>
+
+        {(onSyncCalendar || onExportSheets) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {onSyncCalendar && (
+              <button
+                type="button"
+                disabled={workspaceBusy}
+                onClick={onSyncCalendar}
+                className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-border)] hover:bg-[var(--color-elevated)] disabled:opacity-50 cursor-pointer"
+              >
+                <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                {hi ? 'Google कैलेंडर में जोड़ें' : 'Add dues to Google Calendar'}
+              </button>
+            )}
+            {onExportSheets && (
+              <button
+                type="button"
+                disabled={workspaceBusy}
+                onClick={onExportSheets}
+                className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-border)] hover:bg-[var(--color-elevated)] disabled:opacity-50 cursor-pointer"
+              >
+                <Sheet className="h-4 w-4" aria-hidden="true" />
+                {hi ? 'Google शीट्स में भेजें' : 'Export plan to Google Sheets'}
+              </button>
+            )}
+          </div>
+        )}
+        {workspaceStatus && (
+          <p
+            className="mt-3 text-[14px]"
+            style={{ color: workspaceStatus.error ? 'var(--color-risk)' : 'var(--color-safe)' }}
+          >
+            {workspaceStatus.text}{' '}
+            {workspaceStatus.link && (
+              <a href={workspaceStatus.link} target="_blank" rel="noreferrer" className="font-semibold text-[var(--color-link)] underline">
+                {hi ? 'खोलें' : 'Open'}
+              </a>
+            )}
+          </p>
+        )}
       </div>
 
       {/* 30-day runway: one strip per account */}

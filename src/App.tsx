@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
 import { checkNominees } from './engine/nomineeCheck';
+import { exportPlanToSheets, syncDuesToCalendar } from './services/googleWorkspace';
 import { DoThisFirst } from './components/DoThisFirst';
 import { DocumentReaderModal } from './components/DocumentReader';
 import { FamilyTab } from './components/FamilyTab';
@@ -20,6 +21,7 @@ import {
   STRINGS,
   UNIFIED_FILTERS,
   formatINR,
+  getAccountLabel,
 } from './config/strings';
 import { maskSensitiveData } from './engine/masker';
 import {
@@ -650,6 +652,36 @@ export default function App() {
     setDeleteConfirmOpen(false);
   }, [handleDisconnectGmail]);
 
+  const [workspaceStatus, setWorkspaceStatus] = useState<{ text: string; link?: string; error?: boolean } | null>(null);
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
+  const handleSyncCalendar = useCallback(async () => {
+    setWorkspaceBusy(true);
+    setWorkspaceStatus(null);
+    try {
+      const n = await syncDuesToCalendar(evaluated, todayISO);
+      setWorkspaceStatus({
+        text: language === 'hi' ? `${n} देय आपके Saarthi कैलेंडर में जोड़े।` : `Added ${n} dues to your Saarthi calendar.`,
+        link: 'https://calendar.google.com/calendar/r',
+      });
+    } catch (err) {
+      setWorkspaceStatus({ text: err instanceof Error ? err.message : 'Google did not respond. Try again.', error: true });
+    } finally {
+      setWorkspaceBusy(false);
+    }
+  }, [evaluated, todayISO, language]);
+  const handleExportSheets = useCallback(async () => {
+    setWorkspaceBusy(true);
+    setWorkspaceStatus(null);
+    try {
+      const url = await exportPlanToSheets(evaluated, summary, accounts, members, (a) => getAccountLabel(a, members, language));
+      setWorkspaceStatus({ text: language === 'hi' ? '30 दिन का प्लान Google शीट्स में बना।' : 'Your 30-day plan is in Google Sheets.', link: url });
+    } catch (err) {
+      setWorkspaceStatus({ text: err instanceof Error ? err.message : 'Google did not respond. Try again.', error: true });
+    } finally {
+      setWorkspaceBusy(false);
+    }
+  }, [evaluated, summary, accounts, members, language]);
+
   const handleOpenFamilyMap = useCallback(() => {
     setFocusedMapItemId(null);
     setActiveTab('family');
@@ -1017,6 +1049,10 @@ export default function App() {
                   todayISO={todayISO}
                   onPlayBriefing={handlePlayBriefing}
                   onOpenFamilyMap={handleOpenFamilyMap}
+                  onSyncCalendar={handleSyncCalendar}
+                  onExportSheets={handleExportSheets}
+                  workspaceStatus={workspaceStatus}
+                  workspaceBusy={workspaceBusy}
                 />
               ) : (
                 <HeroVerdict
