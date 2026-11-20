@@ -27,7 +27,7 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-function findAmount(text: string): { value: number; quote: string } | null {
+export function findAmount(text: string): { value: number; quote: string } | null {
   const re = /(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/gi;
   let best: { value: number; quote: string } | null = null;
   for (const m of text.matchAll(re)) {
@@ -44,7 +44,7 @@ function findAmount(text: string): { value: number; quote: string } | null {
   return best;
 }
 
-function findDate(text: string, referenceDate: string): { iso: string; quote: string } | null {
+export function findDate(text: string, referenceDate: string): { iso: string; quote: string } | null {
   const ref = new Date(`${referenceDate}T00:00:00Z`);
   const year = ref.getUTCFullYear();
 
@@ -73,10 +73,14 @@ function findDate(text: string, referenceDate: string): { iso: string; quote: st
   return null;
 }
 
-function classify(text: string): { category: string; label: string; frequency: string } {
+export function classify(text: string): { category: string; label: string; frequency: string } {
   const t = text.toLowerCase();
   if (/(salary|credited to your|pension|stipend|refund credited|interest credited)/.test(t))
     return { category: 'Income', label: 'Credit', frequency: 'monthly' };
+  if (/(matures|maturity|will be credited)/.test(t))
+    return { category: 'Income', label: 'Maturity', frequency: 'once' };
+  if (/\b(ppf|nps|deposit into)\b/.test(t))
+    return { category: 'Investment', label: 'Deposit', frequency: 'yearly' };
   if (/(premium|policy|renewal|insurance)/.test(t))
     return { category: 'Insurance', label: 'Insurance premium', frequency: 'yearly' };
   if (/(\bsip\b|mutual fund|nav|folio)/.test(t))
@@ -88,8 +92,8 @@ function classify(text: string): { category: string; label: string; frequency: s
   return { category: 'Due', label: 'Payment', frequency: 'once' };
 }
 
-function senderOf(text: string): string {
-  const from = text.match(/^From:\s*(.+)$/im);
+export function senderOf(text: string): string {
+  const from = text.match(/^From:\s*([^.\n<]+)/im);
   if (from) {
     const name = from[1].replace(/<.*?>/g, '').replace(/"/g, '').trim().slice(0, 40);
     if (name) return name;

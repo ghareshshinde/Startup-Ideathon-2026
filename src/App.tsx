@@ -4,6 +4,17 @@ import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
 import { checkNominees } from './engine/nomineeCheck';
+import { FAMILY_MESSAGES } from './config/familyMessages';
+import {
+  forgeRule,
+  loadRules,
+  readWithCode,
+  ruleMatches,
+  saveRules,
+  testRule,
+  type ForgeTest,
+  type LearnedRule,
+} from './engine/ruleForge';
 import { exportPlanToSheets, syncDuesToCalendar } from './services/googleWorkspace';
 import { DoThisFirst } from './components/DoThisFirst';
 import { DocumentReaderModal } from './components/DocumentReader';
@@ -155,6 +166,21 @@ export default function App() {
   const [readHistory, setReadHistory] = useState<ReadHistoryEntry[]>(() =>
     createInitialReadHistory(getTodayISO())
   );
+
+  // Rule Forge: formats Saarthi has learned, kept on this device
+  const [learnedRules, setLearnedRules] = useState<LearnedRule[]>(() => loadRules());
+  useEffect(() => {
+    saveRules(learnedRules);
+  }, [learnedRules]);
+  const [forgeDraft, setForgeDraft] = useState<{
+    historyId: string;
+    rule: LearnedRule;
+    tests: ForgeTest[];
+  } | null>(null);
+  // Family messages read so far: id -> what was found
+  const [familyRead, setFamilyRead] = useState<
+    Record<string, { name: string; amount: number; date: string; added: boolean; byRule: boolean }>
+  >({});
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [memberFilterId, setMemberFilterId] = useState<string | null>(null);
@@ -648,6 +674,8 @@ export default function App() {
       // Already disconnected
     }
     clearVault();
+    setLearnedRules([]);
+    setFamilyRead({});
     handleClearAll();
     setDeleteConfirmOpen(false);
   }, [handleDisconnectGmail]);
@@ -742,17 +770,29 @@ export default function App() {
     setIsReading(true);
 
     try {
-      const res = await fetch('/api/read', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-saarthi-session': SAARTHI_CLIENT_SESSION_ID,
-        },
-        body: JSON.stringify({
-          maskedText: receipt.maskedText,
-          referenceDate: todayISO,
-        }),
-      });
+      // A learned format reads the message with code only: zero AI calls.
+      const learned = learnedRules.find((r) => ruleMatches(r, receipt.maskedText));
+      const ruleItem = learned
+        ? readWithCode(receipt.maskedText, todayISO, members, learned)
+        : null;
+      if (learned && ruleItem) {
+        setLearnedRules((prev) =>
+          prev.map((r) => (r.id === learned.id ? { ...r, hits: r.hits + 1 } : r))
+        );
+      }
+      const res = ruleItem
+        ? new Response(JSON.stringify({ items: [ruleItem], readBy: 'rule' }), { status: 200 })
+        : await fetch('/api/read', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-saarthi-session': SAARTHI_CLIENT_SESSION_ID,
+            },
+            body: JSON.stringify({
+              maskedText: receipt.maskedText,
+              referenceDate: todayISO,
+            }),
+          });
 
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -819,6 +859,20 @@ export default function App() {
 
       setReadHistory((prev) => [historyEntry, ...prev]);
 
+      if (pendingInboxMsg?.memberId) {
+        const first = matchedItems[0];
+        setFamilyRead((prev) => ({
+          ...prev,
+          [pendingInboxMsg.id]: {
+            name: first.name,
+            amount: first.amount,
+            date: first.date,
+            added: true,
+            byRule: Boolean(ruleItem),
+          },
+        }));
+      }
+
       if (pendingInboxMsg) {
         setUnreadMessages((prev) =>
           prev.filter((m) => m.id !== pendingInboxMsg.id)
@@ -836,6 +890,54 @@ export default function App() {
     } finally {
       setIsReading(false);
     }
+  };
+
+  // Read every family message with code only (no Gemini), skipping items already known.
+  const handleReadAllFamily = () => {
+    const results: typeof familyRead = {};
+    const fresh: MoneyItem[] = [];
+    const known = [...items];
+    for (const msg of FAMILY_MESSAGES) {
+      if (familyRead[msg.id]) continue;
+      const raw = msg.buildText(todayISO);
+      void vaultSensitiveValues(raw, 'family message');
+      const masked = maskSensitiveData(raw).maskedText;
+      const rule = learnedRules.find((r) => ruleMatches(r, masked));
+      const read = readWithCode(masked, todayISO, members, rule);
+      if (!read) continue;
+      const matched = matchExtractedItemToFamily(read, members, accounts);
+      const dup = known.some(
+        (it) =>
+          Math.abs(it.amount - matched.amount) <= 1 &&
+          Math.abs(new Date(it.date).getTime() - new Date(matched.date).getTime()) <=
+            3 * 86400000
+      );
+      if (!dup) {
+        fresh.push(matched);
+        known.push(matched);
+      }
+      results[msg.id] = {
+        name: matched.name,
+        amount: matched.amount,
+        date: matched.date,
+        added: !dup,
+        byRule: Boolean(rule),
+      };
+    }
+    if (fresh.length) setItems((prev) => [...fresh, ...prev]);
+    setFamilyRead((prev) => ({ ...prev, ...results }));
+  };
+
+  const handleTeachRule = (historyId: string, maskedText: string) => {
+    const rule = forgeRule(maskedText);
+    if (!rule) return;
+    setForgeDraft({ historyId, rule, tests: testRule(rule, maskedText, todayISO) });
+  };
+
+  const handleApproveRule = () => {
+    if (!forgeDraft) return;
+    setLearnedRules((prev) => [forgeDraft.rule, ...prev]);
+    setForgeDraft(null);
   };
 
   const handleSendAskQuestion = useCallback(
@@ -1268,6 +1370,16 @@ export default function App() {
               onReadGmail={handleReadGmail}
               onResumeGmail={handleResumeGmail}
               onDisconnectGmail={handleDisconnectGmail}
+              members={members}
+              familyMessages={FAMILY_MESSAGES}
+              familyRead={familyRead}
+              onReadAllFamily={handleReadAllFamily}
+              learnedRules={learnedRules}
+              forgeDraft={forgeDraft}
+              onTeachRule={handleTeachRule}
+              onApproveRule={handleApproveRule}
+              onCancelRule={() => setForgeDraft(null)}
+              onDeleteRule={(id) => setLearnedRules((prev) => prev.filter((r) => r.id !== id))}
             />
           )}
 

@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { STRINGS } from '../config/strings';
 import { GmailConnectControl } from './GmailConnectControl';
+import type { ForgeTest, LearnedRule } from '../engine/ruleForge';
+import { formatINR } from '../config/strings';
 import type {
+  FamilyMember,
   GmailSyncProgress,
   GmailSyncStatus,
   InboxMessage,
@@ -36,6 +39,16 @@ interface InboxTabProps {
   onReadGmail: () => void;
   onResumeGmail: () => void;
   onDisconnectGmail: () => void;
+  members: FamilyMember[];
+  familyMessages: InboxMessage[];
+  familyRead: Record<string, { name: string; amount: number; date: string; added: boolean; byRule: boolean }>;
+  onReadAllFamily: () => void;
+  learnedRules: LearnedRule[];
+  forgeDraft: { historyId: string; rule: LearnedRule; tests: ForgeTest[] } | null;
+  onTeachRule: (historyId: string, maskedText: string) => void;
+  onApproveRule: () => void;
+  onCancelRule: () => void;
+  onDeleteRule: (id: string) => void;
 }
 
 function SenderIcon({ kind }: { kind: InboxSenderKind }) {
@@ -68,7 +81,21 @@ export function InboxTab({
   onReadGmail,
   onResumeGmail,
   onDisconnectGmail,
+  members,
+  familyMessages,
+  familyRead,
+  onReadAllFamily,
+  learnedRules,
+  forgeDraft,
+  onTeachRule,
+  onApproveRule,
+  onCancelRule,
+  onDeleteRule,
 }: InboxTabProps) {
+  const hi = language === 'hi';
+  const shortDate = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString(hi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+  const unreadFamily = familyMessages.filter((m) => !familyRead[m.id]).length;
   const s = STRINGS[language];
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
 
@@ -138,6 +165,119 @@ export function InboxTab({
                   </span>
                 </span>
               </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+
+      {/* Messages from your family, grouped by person */}
+      <section>
+        <div className="mb-2.5 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold tracking-tight text-[var(--color-text)]">
+            {hi ? 'आपके परिवार के संदेश' : 'Messages from your family'}
+          </h2>
+          <button
+            type="button"
+            onClick={onReadAllFamily}
+            disabled={unreadFamily === 0}
+            className="rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--color-btn-primary-ink)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+          >
+            {unreadFamily === 0
+              ? hi ? 'सब पढ़ लिए' : 'All read'
+              : hi ? `सब पढ़ें (${unreadFamily}), बिना AI` : `Read all ${unreadFamily}, no AI`}
+          </button>
+        </div>
+        <div className="space-y-3">
+          {members
+            .map((mem) => ({ mem, msgs: familyMessages.filter((m) => m.memberId === mem.id) }))
+            .filter((g) => g.msgs.length > 0)
+            .map(({ mem, msgs }) => (
+              <div key={mem.id} className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+                <p className="border-b border-[var(--color-border)] px-[var(--space-card-pad)] py-2 text-xs font-semibold text-[var(--color-muted)]">
+                  {hi ? mem.shortLabelHi : mem.name}
+                </p>
+                <div className="divide-y divide-[var(--color-border)]">
+                  {msgs.map((msg) => {
+                    const done = familyRead[msg.id];
+                    return (
+                      <button
+                        key={msg.id}
+                        type="button"
+                        onClick={() => onSelectUnreadMessage(msg, msg.buildText(todayISO))}
+                        className="flex w-full items-start gap-3 px-[var(--space-card-pad)] py-3 text-left transition-colors hover:bg-[var(--color-elevated)] cursor-pointer"
+                      >
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-elevated)]">
+                          <SenderIcon kind={msg.senderKind} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className={`truncate text-sm ${done ? 'font-medium text-[var(--color-muted)]' : 'font-semibold text-[var(--color-text)]'}`}>
+                              {hi ? msg.senderHi : msg.senderEn}
+                            </span>
+                            <span className="font-num shrink-0 whitespace-nowrap text-xs text-[var(--color-muted)]">
+                              {hi ? msg.timeHi : msg.timeEn}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-[var(--color-muted)]">
+                            {hi ? msg.previewHi : msg.previewEn}
+                          </span>
+                          {done && (
+                            <span className="mt-1 block text-xs text-[var(--color-safe)]">
+                              {formatINR(done.amount)} · {shortDate(done.date)} ·{' '}
+                              {done.added
+                                ? hi ? 'जोड़ा गया' : 'added'
+                                : hi ? 'पहले से है' : 'already tracked'}
+                              {done.byRule ? (hi ? ' · सीखे नियम से' : ' · by learned rule') : ''}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+        </div>
+        <p className="mt-2 text-[11px] text-[var(--color-muted)]">
+          {hi
+            ? 'एक संदेश टैप करें तो Gemini पढ़ता है (पहले नंबर छुपाए जाते हैं)। "सब पढ़ें" सिर्फ़ कोड से पढ़ता है।'
+            : 'Tap one to read it with Gemini (IDs masked first). "Read all" reads them with code only.'}
+        </p>
+      </section>
+
+      {/* Rule Forge: formats Saarthi has learned */}
+      <section>
+        <div className="mb-2.5 flex items-baseline justify-between gap-3">
+          <h2 className="text-sm font-semibold text-[var(--color-muted)]">
+            {hi ? 'सारथी ने सीखे फ़ॉर्मेट' : 'Formats Saarthi has learned'}
+          </h2>
+          <span className="font-num text-xs text-[var(--color-muted)]">{learnedRules.length}</span>
+        </div>
+        {learnedRules.length === 0 ? (
+          <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs text-[var(--color-muted)]">
+            {hi
+              ? 'पढ़े गए संदेश में "सारथी को यह फ़ॉर्मेट सिखाएँ" दबाएँ। अगली बार वैसा संदेश बिना AI पढ़ा जाएगा।'
+              : 'Open a read message below and tap "Teach Saarthi this format". Next time a message like it is read with code, no AI.'}
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+            {learnedRules.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-3 px-[var(--space-card-pad)] py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--color-text)]">{r.name}</p>
+                  <p className="truncate text-[11px] text-[var(--color-muted)]">
+                    {r.keywords.join(' + ')} · {hi ? `${r.hits} बार` : `${r.hits} hits`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onDeleteRule(r.id)}
+                  className="shrink-0 text-xs font-semibold text-[var(--color-risk)] hover:underline cursor-pointer"
+                >
+                  {hi ? 'हटाएँ' : 'Delete'}
+                </button>
+              </div>
             ))}
           </div>
         )}
@@ -244,6 +384,54 @@ export function InboxTab({
                           <pre className="font-num max-h-36 overflow-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-[var(--color-text)]">
                             {entry.privacyReceipt.maskedText}
                           </pre>
+                          {forgeDraft?.historyId === entry.id ? (
+                            <div className="mt-3 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                              <p className="text-xs font-semibold text-[var(--color-text)]">
+                                {hi ? 'नया नियम' : 'New rule'}: {forgeDraft.rule.name}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[var(--color-muted)]">
+                                {hi ? 'शब्द' : 'Matches'}: {forgeDraft.rule.keywords.join(' + ')}
+                              </p>
+                              <ul className="mt-2 space-y-1">
+                                {forgeDraft.tests.map((t, i) => (
+                                  <li key={i} className="flex items-center gap-2 text-[11px]">
+                                    <span className={t.pass ? 'text-[var(--color-safe)]' : 'text-[var(--color-risk)]'}>
+                                      {t.pass ? '✓' : '✗'}
+                                    </span>
+                                    <span className="text-[var(--color-muted)]">
+                                      {i === 0 ? (hi ? 'मूल संदेश' : 'Original') : `${hi ? 'टेस्ट' : 'Test'} ${i}`}:{' '}
+                                      {formatINR(t.expectedAmount)} · {shortDate(t.expectedDate)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              <div className="mt-2.5 flex gap-2">
+                                <button
+                                  type="button"
+                                  onClick={onApproveRule}
+                                  disabled={!forgeDraft.tests.every((t) => t.pass)}
+                                  className="rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-btn-primary-ink)] disabled:opacity-40 cursor-pointer"
+                                >
+                                  {hi ? 'मंज़ूर करें' : 'Approve'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={onCancelRule}
+                                  className="px-2 text-xs font-semibold text-[var(--color-muted)] hover:underline cursor-pointer"
+                                >
+                                  {hi ? 'रद्द करें' : 'Cancel'}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onTeachRule(entry.id, entry.privacyReceipt.maskedText)}
+                              className="mt-2.5 text-xs font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
+                            >
+                              {hi ? 'सारथी को यह फ़ॉर्मेट सिखाएँ' : 'Teach Saarthi this format'}
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

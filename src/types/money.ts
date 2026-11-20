@@ -232,6 +232,8 @@ export interface InboxMessage {
   timeEn: string;
   timeHi: string;
   buildText: (todayISO: string) => string;
+  /** Family member this message belongs to (family messages in Inbox). */
+  memberId?: string;
 }
 
 export interface ReadHistoryEntry {
