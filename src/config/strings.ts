@@ -208,6 +208,9 @@ export interface AppStrings {
     atRisk: string;
     dueSoon: string;
     suggestedMove: string;
+    person: string;
+    account: string;
+    item: string;
   };
   familyMapRescueLabel: (
     formattedAmount: string,
@@ -794,6 +797,9 @@ export const STRINGS: Record<Language, AppStrings> = {
       atRisk: 'At risk',
       dueSoon: 'Due in 7d',
       suggestedMove: 'Rescue signal',
+      person: 'Person',
+      account: 'Account (ring = 30-day cover)',
+      item: 'Money item',
     },
     familyMapRescueLabel: (formattedAmount, shortDayLabel, isToday) =>
       isToday
@@ -1354,6 +1360,9 @@ export const STRINGS: Record<Language, AppStrings> = {
       atRisk: 'जोखिम में',
       dueSoon: '7 दिन में देय',
       suggestedMove: 'बचाव संकेत',
+      person: 'व्यक्ति',
+      account: 'खाता (घेरा = 30 दिन का कवर)',
+      item: 'पैसे की चीज़',
     },
     familyMapRescueLabel: (formattedAmount, shortDayLabel, isToday) =>
       isToday

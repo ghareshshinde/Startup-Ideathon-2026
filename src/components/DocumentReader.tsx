@@ -11,6 +11,16 @@ import {
 import { STRINGS } from '../config/strings';
 import type { Language, PrivacyReceipt } from '../types/money';
 
+const OFFICIAL_SOURCES = [
+  { name: 'MF Central', url: 'https://www.mfcentral.com', what: 'All your mutual funds in one statement (CAS)', whatHi: 'सारे म्यूचुअल फंड एक स्टेटमेंट में (CAS)' },
+  { name: 'NSDL CAS', url: 'https://nsdlcas.nsdl.com', what: 'Shares and funds held in demat (NSDL)', whatHi: 'डीमैट में शेयर और फंड (NSDL)' },
+  { name: 'CDSL', url: 'https://www.cdslindia.com', what: 'Shares and funds held in demat (CDSL)', whatHi: 'डीमैट में शेयर और फंड (CDSL)' },
+  { name: 'EPFO passbook', url: 'https://passbook.epfindia.gov.in', what: 'Your EPF balance and contributions', whatHi: 'आपका EPF बैलेंस और योगदान' },
+  { name: 'Income Tax AIS', url: 'https://www.incometax.gov.in', what: 'Income, interest and TDS the tax department sees', whatHi: 'आय, ब्याज और TDS जो टैक्स विभाग देखता है' },
+  { name: 'DigiLocker', url: 'https://www.digilocker.gov.in', what: 'Insurance, vehicle and property papers', whatHi: 'बीमा, गाड़ी और प्रॉपर्टी के कागज़' },
+  { name: 'CIBIL', url: 'https://www.cibil.com', what: 'Free credit report: every loan and card in your name', whatHi: 'मुफ्त क्रेडिट रिपोर्ट: आपके नाम के सारे लोन और कार्ड' },
+];
+
 interface DocumentReaderModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -175,6 +185,35 @@ export function DocumentReaderModal({
                 : 'The file and its password never leave your device.'}
             </p>
           </div>
+
+          <details className="rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-elevated)] px-3 py-2">
+            <summary className="cursor-pointer text-sm font-semibold text-[var(--color-text)]">
+              {hi ? 'आधिकारिक स्टेटमेंट कहाँ से लें' : 'Get your official statements'}
+            </summary>
+            <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+              {hi
+                ? 'आप खुद डाउनलोड करें, फिर यहाँ अपलोड करें। सारथी किसी साइट पर आपके लिए लॉगिन नहीं करता।'
+                : 'Download it yourself, then upload it here. Saarthi never logs in to any site for you.'}
+            </p>
+            <ul className="mt-2 space-y-2">
+              {OFFICIAL_SOURCES.map((src) => (
+                <li key={src.name} className="flex items-start justify-between gap-3 border-t border-[var(--color-border)] pt-2">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-[var(--color-text)]">{src.name}</p>
+                    <p className="text-[11px] text-[var(--color-muted)]">{hi ? src.whatHi : src.what}</p>
+                  </div>
+                  <a
+                    href={src.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 text-xs font-semibold text-[var(--color-link)] hover:underline"
+                  >
+                    {hi ? 'साइट खोलें' : 'Open site'}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
 
           <textarea
             rows={5}

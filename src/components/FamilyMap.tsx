@@ -2269,6 +2269,19 @@ export function FamilyMap({
             <span className="h-[2px] w-3.5 rounded-[var(--radius-full)] bg-[var(--color-safe)]" />
             <span>{s.familyMapLegend.suggestedMove}</span>
           </span>
+          <span className="mx-1 hidden h-3 w-px bg-[var(--color-border)] sm:inline-block" />
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-[var(--radius-full)] border border-[var(--color-neuron-neutral)] text-[7px] leading-none">A</span>
+            <span>{s.familyMapLegend.person}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="h-3 w-3 rounded-[var(--radius-full)] border-[1.5px] border-[var(--color-neuron-neutral)] p-[2px]"><span className="block h-full w-full rounded-[var(--radius-full)] bg-[var(--color-neuron-neutral)] opacity-40" /></span>
+            <span>{s.familyMapLegend.account}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="h-1.5 w-1.5 rounded-[var(--radius-full)] bg-[var(--color-neuron-neutral)]" />
+            <span>{s.familyMapLegend.item}</span>
+          </span>
         </div>
 
         <span className="hidden sm:inline text-[11px] text-[var(--color-muted)]">
