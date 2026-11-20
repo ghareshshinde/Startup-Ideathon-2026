@@ -1568,6 +1568,18 @@ export default function App() {
 
           {!isPage && activeTab === 'ask' && (
             <AskTab
+              documents={[
+                ...readHistory.map((h) => ({
+                  id: h.id,
+                  name: language === 'hi' ? h.senderHi : h.senderEn,
+                  text: h.privacyReceipt.maskedText,
+                })),
+                ...FAMILY_MESSAGES.filter((m) => familyRead[m.id]).map((m) => ({
+                  id: m.id,
+                  name: language === 'hi' ? m.senderHi : m.senderEn,
+                  text: maskSensitiveData(m.buildText(todayISO)).maskedText,
+                })),
+              ]}
               messages={askMessages}
               isAsking={isAsking}
               error={askError}

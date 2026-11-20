@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { STRINGS } from '../config/strings';
+import { DocumentSearch, type SearchableDoc } from './DocumentSearch';
 import type { AskMessage, Language } from '../types/money';
 
 interface AskTabProps {
@@ -17,6 +18,7 @@ interface AskTabProps {
   language: Language;
   onSendQuestion: (question: string) => void;
   onClearChat: () => void;
+  documents?: SearchableDoc[];
 }
 
 export function AskTab({
@@ -26,6 +28,7 @@ export function AskTab({
   language,
   onSendQuestion,
   onClearChat,
+  documents = [],
 }: AskTabProps) {
   const s = STRINGS[language];
   const [draft, setDraft] = useState('');
@@ -212,6 +215,7 @@ export function AskTab({
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
+      <DocumentSearch docs={documents} language={language} />
     </div>
   );
 }
