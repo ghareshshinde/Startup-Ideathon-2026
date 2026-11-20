@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Copy } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, Copy } from 'lucide-react';
 import { STRINGS, formatINR } from '../config/strings';
 import type { EvaluatedMoneyItem, Language } from '../types/money';
 
@@ -44,159 +44,119 @@ export function DoThisFirst({
   };
 
   return (
-    <section
-      aria-label={s.doThisFirstTitle}
-      className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden"
-    >
-      <div className="border-b border-[var(--color-border)] px-[var(--space-card-pad)] py-2.5">
-        <h2 className="text-xs font-semibold text-[var(--color-muted)]">
+    <section aria-label={s.doThisFirstTitle} className="flex flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[24px] font-semibold tracking-tight text-[var(--color-text)] md:text-[28px]">
           {s.doThisFirstTitle}
         </h2>
+        <span className="font-num text-[14px] text-[var(--color-muted)]">{urgentItems.length}</span>
       </div>
 
-      <div className="divide-y divide-[var(--color-border)]">
-        {urgentItems.map((ev) => {
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {urgentItems.map((ev, idx) => {
           const isExpanded = expandedId === ev.item.id;
           const isMessageOpen = openMessageId === ev.item.id;
-          const dotColor =
-            ev.status === 'at_risk'
-              ? 'bg-[var(--color-risk)]'
-              : 'bg-[var(--color-soon)]';
+          const isRisk = ev.status === 'at_risk';
+          const tone = isRisk ? 'var(--color-risk)' : 'var(--color-soon)';
+          const toneTint = isRisk ? 'var(--color-risk-tint)' : 'var(--color-soon-tint)';
           const displayAmount =
             ev.item.category === 'Insurance' && ev.item.premium !== undefined
               ? ev.item.premium
               : ev.item.amount;
           const formattedAmount = formatINR(displayAmount);
-
           const riskTag = ev.riskDetail ? s.formatRiskDetail(ev.riskDetail) : '';
-          const explanation =
-            language === 'hi' ? ev.item.explanationHi : ev.item.explanationEn;
-          const whyLine =
-            riskTag && explanation
-              ? `${riskTag} ${s.metaSeparator} ${explanation}`
-              : riskTag || explanation;
-
-          const preparedMessage = s.buildPreparedMessage(
-            ev.displayTitle,
-            formattedAmount,
-            ev.actionLine
-          );
+          const explanation = language === 'hi' ? ev.item.explanationHi : ev.item.explanationEn;
+          const preparedMessage = s.buildPreparedMessage(ev.displayTitle, formattedAmount, ev.actionLine);
 
           return (
-            <div key={ev.item.id} className="transition-colors">
-              <button
-                type="button"
-                onClick={() => handleToggleRow(ev.item.id)}
-                aria-expanded={isExpanded}
-                className="flex min-h-[var(--space-touch-min)] w-full items-center justify-between gap-3 px-[var(--space-card-pad)] py-3 text-left transition-colors hover:bg-[var(--color-elevated)] cursor-pointer"
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                  <div className="flex min-w-0 items-center justify-between gap-3 sm:justify-start">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className={`h-2 w-2 rounded-[var(--radius-full)] shrink-0 ${dotColor}`}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate text-sm font-semibold text-[var(--color-text)]">
-                        {ev.displayTitle}
-                      </span>
-                    </div>
-
-                    <span className="font-num text-sm font-semibold text-[var(--color-text)] whitespace-nowrap shrink-0 sm:ml-2">
-                      {formattedAmount}
-                    </span>
-                  </div>
-
-                  <span className="pl-[18px] text-xs font-medium text-[var(--color-accent)] sm:pl-0 sm:text-right">
-                    {ev.actionLine}
+            <article
+              key={ev.item.id}
+              className="relative flex flex-col overflow-hidden rounded-[22px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)]"
+            >
+              <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: tone }} />
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold"
+                    style={{ background: toneTint, color: tone }}
+                  >
+                    <span className="font-num">{String(idx + 1).padStart(2, '0')}</span>
+                    {riskTag && <span>{riskTag}</span>}
                   </span>
+                  <h3 className="mt-3 text-[19px] font-semibold leading-snug text-[var(--color-text)]">
+                    {ev.displayTitle}
+                  </h3>
                 </div>
+                <p className="font-num shrink-0 text-[26px] font-semibold leading-none text-[var(--color-text)]">
+                  {formattedAmount}
+                </p>
+              </div>
 
-                {isExpanded ? (
-                  <ChevronUp
-                    className="h-4 w-4 shrink-0 text-[var(--color-muted)]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ChevronDown
-                    className="h-4 w-4 shrink-0 text-[var(--color-muted)]"
-                    aria-hidden="true"
-                  />
+              <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[var(--color-elevated)] px-4 py-3.5">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                  style={{ background: toneTint, color: tone }}
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-[16px] font-semibold leading-snug text-[var(--color-text)]">{ev.actionLine}</p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
+                <button
+                  type="button"
+                  onClick={() => setOpenMessageId((curr) => (curr === ev.item.id ? null : ev.item.id))}
+                  className="min-h-[36px] font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
+                >
+                  {s.prepareMessageAction}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onShowOnMap(ev.item.id)}
+                  className="min-h-[36px] font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
+                >
+                  {s.seeItOnMapAction}
+                </button>
+                {explanation && (
+                  <button
+                    type="button"
+                    onClick={() => handleToggleRow(ev.item.id)}
+                    aria-expanded={isExpanded}
+                    className="ml-auto inline-flex min-h-[36px] items-center gap-1 text-[var(--color-muted)] hover:text-[var(--color-text)] cursor-pointer"
+                  >
+                    {s.whyAtRiskLabel}
+                    {isExpanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+                  </button>
                 )}
-              </button>
+              </div>
 
-              {isExpanded && (
-                <div className="border-t border-[var(--color-border)] bg-[var(--color-elevated)] px-[var(--space-card-pad)] py-3 pl-[calc(var(--space-card-pad)+18px)]">
-                  <p className="text-xs text-[var(--color-text)] leading-relaxed">
-                    <span className="font-medium text-[var(--color-muted)]">
-                      {s.whyAtRiskLabel}:{' '}
-                    </span>
-                    <span>{whyLine}</span>
-                  </p>
+              {isExpanded && explanation && (
+                <p className="mt-2 text-[15px] leading-relaxed text-[var(--color-muted)]">{explanation}</p>
+              )}
 
-                  <p className="mt-1.5 text-xs text-[var(--color-text)] leading-relaxed">
-                    <span className="font-medium text-[var(--color-muted)]">
-                      {s.suggestedMoveLabel}:{' '}
-                    </span>
-                    <span className="font-semibold text-[var(--color-accent)]">
-                      {ev.actionLine}
-                    </span>
-                  </p>
-
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenMessageId((curr) =>
-                          curr === ev.item.id ? null : ev.item.id
-                        )
-                      }
-                      className="min-h-[32px] font-medium text-[var(--color-link)] hover:underline whitespace-nowrap cursor-pointer"
-                    >
-                      {s.prepareMessageAction}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onShowOnMap(ev.item.id)}
-                      className="min-h-[32px] font-medium text-[var(--color-link)] hover:underline whitespace-nowrap cursor-pointer"
-                    >
-                      {s.seeItOnMapAction}
-                    </button>
-                  </div>
-
-                  {isMessageOpen && (
-                    <div className="mt-2.5 flex items-start justify-between gap-3 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5">
-                      <p className="text-xs leading-relaxed text-[var(--color-text)]">
-                        {preparedMessage}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleCopyMessage(ev.item.id, preparedMessage)
-                        }
-                        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-elevated)] px-2.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] whitespace-nowrap cursor-pointer"
-                      >
-                        {copiedId === ev.item.id ? (
-                          <>
-                            <Check
-                              className="h-3.5 w-3.5 text-[var(--color-safe)]"
-                              aria-hidden="true"
-                            />
-                            <span>{s.copiedMessageLabel}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{s.copyMessageButton}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
+              {isMessageOpen && (
+                <div className="mt-3 flex items-start justify-between gap-3 rounded-2xl bg-[var(--color-canvas)] p-4 ring-1 ring-inset ring-[var(--color-border)]">
+                  <p className="text-[15px] leading-relaxed text-[var(--color-text)]">{preparedMessage}</p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMessage(ev.item.id, preparedMessage)}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-elevated)] px-3.5 text-[14px] font-medium text-[var(--color-text)] cursor-pointer"
+                  >
+                    {copiedId === ev.item.id ? (
+                      <>
+                        <Check className="h-4 w-4 text-[var(--color-safe)]" aria-hidden="true" />
+                        <span>{s.copiedMessageLabel}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                        <span>{s.copyMessageButton}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               )}
-            </div>
+            </article>
           );
         })}
       </div>

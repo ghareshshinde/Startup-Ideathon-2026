@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { vaultSensitiveValues } from './services/piiVault';
 import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
-import { CashflowOverview } from './components/CashflowOverview';
+import { HomeHero } from './components/HomeHero';
 import { DoThisFirst } from './components/DoThisFirst';
 import { DocumentReaderModal } from './components/DocumentReader';
 import { FamilyTab } from './components/FamilyTab';
@@ -979,45 +979,48 @@ export default function App() {
                 </div>
               )}
 
-              {/* 1. Hero verdict (or 0-item empty prompt) + Play my briefing + Connect Gmail */}
-              <HeroVerdict
-                summary={summary}
-                urgentItems={urgentItems}
-                totalItemCount={items.length}
-                members={members}
-                accounts={accounts}
-                language={language}
-                todayISO={todayISO}
-                onPlayBriefing={handlePlayBriefing}
-                onOpenAddDocument={handleOpenAddDocument}
-                gmailStatus={gmailStatus}
-                gmailEmail={gmailEmail}
-                gmailProgress={gmailProgress}
-                gmailResumeInSeconds={gmailRetrySeconds}
-                gmailHasResumeQueue={gmailHasResumeQueue}
-                voiceOpen={voiceMode === 'open'}
-                gmailError={gmailError}
-                onConnectGmail={handleConnectGmail}
-                onReadGmail={handleReadGmail}
-                onResumeGmail={handleResumeGmail}
-                onDisconnectGmail={handleDisconnectGmail}
-              />
+              {/* 1. Hero: verdict + every account's next 30 days (or the empty prompt) */}
+              {items.length > 0 ? (
+                <HomeHero
+                  summary={summary}
+                  urgentItems={urgentItems}
+                  members={members}
+                  accounts={accounts}
+                  language={language}
+                  todayISO={todayISO}
+                  onPlayBriefing={handlePlayBriefing}
+                  onOpenFamilyMap={handleOpenFamilyMap}
+                />
+              ) : (
+                <HeroVerdict
+                  summary={summary}
+                  urgentItems={urgentItems}
+                  totalItemCount={items.length}
+                  members={members}
+                  accounts={accounts}
+                  language={language}
+                  todayISO={todayISO}
+                  onPlayBriefing={handlePlayBriefing}
+                  onOpenAddDocument={handleOpenAddDocument}
+                  gmailStatus={gmailStatus}
+                  gmailEmail={gmailEmail}
+                  gmailProgress={gmailProgress}
+                  gmailResumeInSeconds={gmailRetrySeconds}
+                  gmailHasResumeQueue={gmailHasResumeQueue}
+                  voiceOpen={voiceMode === 'open'}
+                  gmailError={gmailError}
+                  onConnectGmail={handleConnectGmail}
+                  onReadGmail={handleReadGmail}
+                  onResumeGmail={handleResumeGmail}
+                  onDisconnectGmail={handleDisconnectGmail}
+                />
+              )}
 
-              {/* 2. Do this first (every urgent item — exact 1:1 count with headline) */}
+              {/* 2. Do this first, as action cards */}
               <DoThisFirst
                 urgentItems={urgentItems}
                 language={language}
                 onShowOnMap={handleShowOnMap}
-              />
-
-              {/* 3. Next 30 days strip: Coming in · Going out · Tightest account · Open family map */}
-              <CashflowOverview
-                summary={summary}
-                members={members}
-                accounts={accounts}
-                language={language}
-                onOpenFamily={() => setActiveTab('family')}
-                onOpenFamilyMap={handleOpenFamilyMap}
               />
 
               {/* 4. Add document primary button (shown here when items exist; 0-item state shows it in HeroVerdict) */}
