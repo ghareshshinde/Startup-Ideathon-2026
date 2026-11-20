@@ -1,8 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Users } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Moon, Sun, Users } from 'lucide-react';
+import { applyTheme, savedTheme, type ThemeMode } from '../config/theme';
 import { STRINGS } from '../config/strings';
 import { SaarthiBrand } from './SaarthiBrand';
 import type { AppTab, FamilyMember, Language } from '../types/money';
+
+function ThemeToggle() {
+  const [mode, setMode] = useState<ThemeMode>(() => savedTheme());
+  const next = mode === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        applyTheme(next);
+        setMode(next);
+      }}
+      aria-label={next === 'light' ? 'Switch to light theme' : 'Switch to dark theme'}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] cursor-pointer"
+    >
+      {mode === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+    </button>
+  );
+}
 
 interface TopBarProps {
   mode: 'landing' | 'app';
@@ -170,6 +189,7 @@ export function TopBar({
                 </button>
               )}
 
+              <ThemeToggle />
               <div
                 role="group"
                 aria-label={s.langToggleAria}
@@ -340,6 +360,7 @@ export function TopBar({
               </div>
 
               {/* Language switcher EN / हिंदी */}
+              <ThemeToggle />
               <div
                 role="group"
                 aria-label={s.langToggleAria}

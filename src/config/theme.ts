@@ -1,4 +1,4 @@
-export type ThemeMode = 'dark';
+export type ThemeMode = 'dark' | 'light';
 
 export interface ThemeTokens {
   colors: {
@@ -163,14 +163,110 @@ export const THEMES: Record<ThemeMode, ThemeTokens> = {
       touchMin: '44px',
     },
   },
+  light: {
+    colors: {
+      canvas: '#FFFFFF',
+      surface: '#FFFFFF',
+      elevated: '#F4F6FB',
+      border: '#D3D9EC',
+      text: '#151A33',
+      muted: '#677096',
+      accent: '#1E2A5A',
+      link: '#2563EB',
+      safe: '#077544',
+      soon: '#A26808',
+      risk: '#D6212F',
+      primaryButtonBg: '#1E2A5A',
+      primaryButtonInk: '#FFFFFF',
+      safeTint: 'rgba(0, 230, 138, 0.12)',
+      soonTint: 'rgba(245, 166, 35, 0.13)',
+      riskTint: 'rgba(255, 59, 78, 0.14)',
+      accentTint: 'rgba(30, 42, 90, 0.08)',
+      overlayHeader: 'rgba(255, 255, 255, 0.92)',
+      backdropScrim: 'rgba(21, 26, 51, 0.45)',
+      logoStroke: '#151A33',
+      logoBadge: '#22C55E',
+      logoGrad0: '#FF9933',
+      logoGrad30: '#FFB866',
+      logoGrad50: '#F2F2F2',
+      logoGrad70: '#7FE0A8',
+      logoGrad100: '#138808',
+      googleRed: '#EA4335',
+      googleBlue: '#4285F4',
+      googleYellow: '#FBBC05',
+      googleGreen: '#34A853',
+      voiceGlowSaffron: 'rgba(255, 153, 51, 0.42)',
+      voiceGlowWhite: 'rgba(242, 242, 242, 0.22)',
+      voiceGlowGreen: 'rgba(19, 136, 8, 0.42)',
+      voiceRingTrack: 'rgba(242, 242, 242, 0.14)',
+      voiceSurfaceGlass: 'rgba(255, 255, 255, 0.92)',
+      orbWarmWhite: '#FFF7EE',
+      orbPastelSaffron: '#FFC27A',
+      orbSoftMint: '#9FE6C2',
+      orbOuterGlow: 'rgba(255, 194, 122, 0.25)',
+      geminiOrbCore: '#E8F0FE',
+      geminiOrbBlue: '#4285F4',
+      geminiOrbCyan: '#24C1E0',
+      geminiOrbViolet: '#8E75FF',
+      geminiOrbGlow: 'rgba(66, 133, 244, 0.38)',
+      neuronNeutral: '#E6ECF8',
+      neuronHalo: 'rgba(230, 236, 248, 0.22)',
+      synapseStroke: 'rgba(220, 228, 244, 0.25)',
+      synapseHighlight: 'rgba(236, 242, 255, 0.78)',
+      neuralBackdropGlow: 'rgba(169, 182, 240, 0.07)',
+      neuralGlassBg: 'rgba(10, 12, 16, 0.82)',
+      neuralGlassBorder: 'rgba(230, 236, 248, 0.14)',
+      neuralRingTrack: 'rgba(230, 236, 248, 0.16)',
+      neuralTextHalo: 'rgba(6, 6, 6, 0.88)',
+    },
+    fonts: {
+      ui: "'Space Grotesk', 'Noto Sans Devanagari', sans-serif",
+      mono: "'JetBrains Mono', 'Noto Sans Devanagari', monospace",
+    },
+    radii: {
+      button: '4px',
+      input: '4px',
+      card: '6px',
+      chip: '4px',
+      sheet: '14px',
+      full: '9999px',
+    },
+    spacing: {
+      pageX: '16px',
+      pageY: '20px',
+      sectionGap: '20px',
+      cardPad: '16px',
+      cardGap: '12px',
+      elementGap: '10px',
+      touchMin: '44px',
+    },
+  },
 };
 
 export const ACTIVE_THEME: ThemeMode = 'dark';
+
+const THEME_KEY = 'saarthi.theme';
+
+export function savedTheme(): ThemeMode {
+  try {
+    const q = new URLSearchParams(window.location.search).get('theme');
+    if (q === 'light' || q === 'dark') return q;
+    return window.localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
 
 export function applyTheme(mode: ThemeMode = ACTIVE_THEME): void {
   if (typeof document === 'undefined') return;
   const tokens = THEMES[mode];
   const root = document.documentElement;
+  root.dataset.theme = mode;
+  try {
+    window.localStorage.setItem(THEME_KEY, mode);
+  } catch {
+    /* storage unavailable */
+  }
 
   root.style.setProperty('--color-canvas', tokens.colors.canvas);
   root.style.setProperty('--color-surface', tokens.colors.surface);

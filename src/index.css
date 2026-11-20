@@ -294,3 +294,14 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-rise { animation: none; }
 }
+
+/* Light theme: the neural map stages stay dark so the glowing network keeps its contrast */
+[data-theme='light'] .neural-stage-bg {
+  --color-canvas: #0B0E17;
+  --color-text: #F4F4F4;
+  --color-muted: #9C9C9C;
+  --color-elevated: #141414;
+  --color-surface: #101010;
+  --color-border: #262626;
+  background: radial-gradient(ellipse 76% 68% at 50% 46%, #161B2B 0%, #0B0E17 74%);
+}
