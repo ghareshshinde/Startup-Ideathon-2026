@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { vaultSensitiveValues } from './services/piiVault';
+import { clearVault, vaultSensitiveValues } from './services/piiVault';
 import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
@@ -384,7 +384,7 @@ export default function App() {
   );
 
   // Connect Gmail ONLY signs in — NEVER fires /api/read automatically
-  const handleConnectGmail = useCallback(async () => {
+  const doConnectGmail = useCallback(async () => {
     setGmailError(null);
     setGmailStatus('connecting');
     try {
@@ -619,6 +619,17 @@ export default function App() {
     setActiveTab('home');
   };
 
+  const [gmailConsentOpen, setGmailConsentOpen] = useState(false);
+  const [gmailConsented, setGmailConsented] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const handleConnectGmail = useCallback(() => {
+    if (gmailConsented) {
+      void doConnectGmail();
+    } else {
+      setGmailConsentOpen(true);
+    }
+  }, [gmailConsented, doConnectGmail]);
+
   const handleClearAll = () => {
     setItems([]);
     setActiveFilter('all');
@@ -627,6 +638,17 @@ export default function App() {
     setPrivacyReceipt(null);
     setErrorMessage(null);
   };
+
+  const handleDeleteEverything = useCallback(async () => {
+    try {
+      await handleDisconnectGmail();
+    } catch {
+      // Already disconnected
+    }
+    clearVault();
+    handleClearAll();
+    setDeleteConfirmOpen(false);
+  }, [handleDisconnectGmail]);
 
   const handleOpenFamilyMap = useCallback(() => {
     setFocusedMapItemId(null);
@@ -1211,6 +1233,102 @@ export default function App() {
               onResumeGmail={handleResumeGmail}
               onDisconnectGmail={handleDisconnectGmail}
             />
+          )}
+
+          {activeTab === 'inbox' && (
+            <section className="mt-[var(--space-section-gap)] rounded-[24px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)] md:p-8">
+              <h2 className="text-[22px] font-semibold tracking-tight text-[var(--color-text)]">
+                {language === 'hi' ? 'आपका डेटा' : 'Your data'}
+              </h2>
+              <div className="mt-4 grid grid-cols-1 gap-3 text-[15px] md:grid-cols-3">
+                {(language === 'hi'
+                  ? [
+                      ['क्या पढ़ते हैं', 'पिछले 6 महीने के पैसे वाले मेल, सिर्फ़ पढ़ने के लिए।'],
+                      ['क्या रखते हैं', 'सिर्फ़ निकाले गए आंकड़े। ईमेल नहीं। असली नंबर आपके डिवाइस पर एन्क्रिप्टेड।'],
+                      ['AI क्या देखता है', 'सिर्फ़ मास्क किया टेक्स्ट, जैसे XXXX4821।'],
+                    ]
+                  : [
+                      ['What Saarthi reads', 'Money mail from the last 6 months, read-only.'],
+                      ['What it keeps', 'Only the extracted amounts and dates. No email bodies. Real numbers stay encrypted on this device.'],
+                      ['What AI sees', 'Only masked text, like XXXX4821.'],
+                    ]
+                ).map(([t, b]) => (
+                  <div key={t} className="rounded-2xl bg-[var(--color-elevated)] p-4">
+                    <p className="font-semibold text-[var(--color-text)]">{t}</p>
+                    <p className="mt-1 text-[var(--color-muted)]">{b}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {!deleteConfirmOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmOpen(true)}
+                    className="rounded-full px-5 py-2.5 text-[15px] font-semibold text-[var(--color-risk)] ring-1 ring-inset ring-[var(--color-risk)] hover:bg-[var(--color-risk-tint)] cursor-pointer"
+                  >
+                    {language === 'hi' ? 'सब कुछ मिटाएं' : 'Delete everything'}
+                  </button>
+                ) : (
+                  <>
+                    <span className="text-[15px] text-[var(--color-text)]">
+                      {language === 'hi'
+                        ? 'सभी आइटम, Gmail कनेक्शन और वॉल्ट मिट जाएंगे।'
+                        : 'This removes all items, the Gmail connection and the vault on this device.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteEverything()}
+                      className="rounded-full bg-[var(--color-risk)] px-5 py-2.5 text-[15px] font-semibold text-white cursor-pointer"
+                    >
+                      {language === 'hi' ? 'हां, मिटाएं' : 'Yes, delete'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmOpen(false)}
+                      className="rounded-full px-5 py-2.5 text-[15px] font-semibold text-[var(--color-muted)] cursor-pointer"
+                    >
+                      {language === 'hi' ? 'रद्द करें' : 'Cancel'}
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+
+          {gmailConsentOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-backdrop-scrim)] p-5" role="dialog" aria-modal="true">
+              <div className="w-full max-w-[480px] rounded-[24px] bg-[var(--color-surface)] p-7 ring-1 ring-inset ring-[var(--color-border)]">
+                <h2 className="text-[22px] font-semibold text-[var(--color-text)]">
+                  {language === 'hi' ? 'Gmail जोड़ने से पहले' : 'Before you connect Gmail'}
+                </h2>
+                <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-[var(--color-muted)]">
+                  <li>{language === 'hi' ? 'सिर्फ़ पिछले 6 महीने के पैसे वाले मेल पढ़े जाते हैं (read-only)।' : 'Saarthi reads only money mail from the last 6 months, read-only.'}</li>
+                  <li>{language === 'hi' ? 'AI को भेजने से पहले PAN, आधार, कार्ड और खाता नंबर छिपा दिए जाते हैं।' : 'PAN, Aadhaar, card and account numbers are hidden before any AI reads a word.'}</li>
+                  <li>{language === 'hi' ? 'ईमेल सेव नहीं होते, सिर्फ़ राशि और तारीख।' : 'No emails are stored, only the amounts and dates found.'}</li>
+                  <li>{language === 'hi' ? 'इनबॉक्स में "सब कुछ मिटाएं" से कभी भी मिटा सकते हैं।' : 'Delete everything anytime from Inbox.'}</li>
+                </ul>
+                <div className="mt-6 flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setGmailConsentOpen(false)}
+                    className="rounded-full px-5 py-2.5 text-[15px] font-semibold text-[var(--color-muted)] cursor-pointer"
+                  >
+                    {language === 'hi' ? 'अभी नहीं' : 'Not now'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGmailConsented(true);
+                      setGmailConsentOpen(false);
+                      void doConnectGmail();
+                    }}
+                    className="rounded-full bg-[var(--color-btn-primary-bg)] px-6 py-2.5 text-[15px] font-semibold text-[var(--color-btn-primary-ink)] cursor-pointer"
+                  >
+                    {language === 'hi' ? 'सहमत हूं' : 'Agree and connect'}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {activeTab === 'ask' && (
