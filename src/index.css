@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.font-ui {
+  font-family: var(--font-ui);
+}
+
+.font-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes family-map-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.family-map-enter {
+  animation: family-map-fade 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle deep radial depth for the neural map stage (theme tokens only) */
+.neural-stage-bg {
+  background: radial-gradient(
+    ellipse 76% 68% at 50% 46%,
+    var(--color-neural-backdrop-glow) 0%,
+    var(--color-canvas) 74%
+  );
+}
+
+/* Crisp thin range slider for the 30-day brain map time scrubber */
+.neural-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.neural-scrubber::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-neural-ring-track);
+}
+
+.neural-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  height: 12px;
+  width: 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-neuron-neutral);
+  border: 1.5px solid var(--color-canvas);
+  box-shadow: 0 0 10px var(--color-neuron-halo);
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.neural-scrubber:hover::-webkit-slider-thumb,
+.neural-scrubber:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.18);
+  background: var(--color-logo-grad-0);
+}
+
+.neural-scrubber::-moz-range-track {
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-neural-ring-track);
+}
+
+.neural-scrubber::-moz-range-thumb {
+  height: 12px;
+  width: 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-neuron-neutral);
+  border: 1.5px solid var(--color-canvas);
+  box-shadow: 0 0 10px var(--color-neuron-halo);
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+@keyframes voice-orb-breathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes voice-orb-shimmer {
+  0% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    opacity: 0.9;
+  }
+}
+
+.voice-gradient-bg {
+  background: linear-gradient(
+    135deg,
+    var(--color-logo-grad-0) 0%,
+    var(--color-logo-grad-30) 26%,
+    var(--color-logo-grad-50) 50%,
+    var(--color-logo-grad-70) 74%,
+    var(--color-logo-grad-100) 100%
+  );
+}
+
+.voice-fab-glow {
+  box-shadow:
+    0 0 22px var(--color-voice-glow-saffron),
+    0 0 28px var(--color-voice-glow-green),
+    0 6px 18px var(--color-backdrop-scrim);
+}
+
+.voice-orb-glow {
+  box-shadow:
+    -14px -10px 48px var(--color-voice-glow-saffron),
+    0 0 36px var(--color-voice-glow-white),
+    14px 12px 48px var(--color-voice-glow-green);
+}
+
+.voice-orb-idle {
+  animation: voice-orb-breathe 3.4s ease-in-out infinite;
+}
+
+.voice-orb-thinking {
+  animation: voice-orb-shimmer 2.4s linear infinite;
+}
+
+@keyframes voice-orb-fallback-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gemini-voice-ring-expand {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.gemini-voice-ring-1 {
+  border: 2px solid var(--color-gemini-orb-cyan);
+  animation: gemini-voice-ring-expand 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.gemini-voice-ring-2 {
+  border: 2px solid var(--color-gemini-orb-blue);
+  animation: gemini-voice-ring-expand 2.2s cubic-bezier(0.16, 1, 0.3, 1) 1.1s infinite;
+}
+
+.voice-orb-fallback-shell {
+  background: radial-gradient(
+    circle at 38% 34%,
+    var(--color-gemini-orb-core) 0%,
+    var(--color-gemini-orb-cyan) 36%,
+    var(--color-gemini-orb-blue) 68%,
+    var(--color-gemini-orb-violet) 100%
+  );
+  box-shadow:
+    inset 0 0 22px var(--color-gemini-orb-core),
+    0 0 48px var(--color-gemini-orb-glow);
+}
+
+.voice-orb-fallback-fluid {
+  background:
+    radial-gradient(
+      circle at 66% 36%,
+      var(--color-gemini-orb-violet) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      circle at 28% 30%,
+      var(--color-gemini-orb-core) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 60% 70%,
+      var(--color-gemini-orb-cyan) 0%,
+      transparent 58%
+    );
+  opacity: 0.78;
+  filter: blur(18px);
+  animation: voice-orb-fallback-rotate 14s linear infinite;
+}
+
+.voice-orb-fallback-specular {
+  background:
+    radial-gradient(
+      ellipse 52% 38% at 32% 24%,
+      var(--color-gemini-orb-core) 0%,
+      transparent 70%
+    );
+}
+
+.voice-thread-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    black 40px,
+    black 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    black 40px,
+    black 100%
+  );
+}
+
+.voice-thread-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-map-enter,
+  .voice-orb-idle,
+  .voice-orb-thinking,
+  .voice-orb-fallback-fluid,
+  .gemini-voice-ring-1,
+  .gemini-voice-ring-2 {
+    animation: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

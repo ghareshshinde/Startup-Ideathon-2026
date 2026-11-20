@@ -1,0 +1,92 @@
+import { useId } from 'react';
+import { STRINGS } from '../config/strings';
+import type { Language } from '../types/money';
+
+interface SaarthiBrandProps {
+  language: Language;
+  size?: 'sm' | 'md' | 'lg';
+  showMark?: boolean;
+}
+
+const SIZE_CONFIG = {
+  sm: { markClass: 'h-5 w-5', wordmarkHeight: 18, gapClass: 'gap-1.5' },
+  md: { markClass: 'h-7 w-7', wordmarkHeight: 22, gapClass: 'gap-2' },
+  lg: { markClass: 'h-10 w-10 sm:h-11 sm:w-11', wordmarkHeight: 34, gapClass: 'gap-3' },
+} as const;
+
+export function SaarthiBrand({
+  language,
+  size = 'md',
+  showMark = true,
+}: SaarthiBrandProps) {
+  const rawId = useId();
+  const gradId = `saarthi-grad-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const s = STRINGS[language];
+  const cfg = SIZE_CONFIG[size];
+
+  return (
+    <span className={`inline-flex items-center ${cfg.gapClass} shrink-0`}>
+      {showMark && (
+        <svg
+          viewBox="0 0 64 64"
+          fill="none"
+          className={`${cfg.markClass} shrink-0`}
+          aria-hidden="true"
+        >
+          <circle
+            cx="30"
+            cy="32"
+            r="24"
+            stroke="var(--color-logo-stroke)"
+            strokeWidth="4.5"
+          />
+          <path
+            d="M21 19H39M21 26.5H39M21 19C30.5 19 33.5 22.5 33.5 26.5C33.5 30.5 30.5 34 21 34L36 47"
+            stroke="var(--color-logo-stroke)"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="49"
+            cy="47"
+            r="10"
+            fill="var(--color-logo-badge)"
+            stroke="var(--color-canvas)"
+            strokeWidth="3"
+          />
+          <path
+            d="M44.5 47.5L48 51L54 44"
+            stroke="var(--color-canvas)"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 6283 2511"
+        height={cfg.wordmarkHeight}
+        className="block shrink-0 w-auto"
+        role="img"
+        aria-label={s.logoAria}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="var(--color-logo-grad-0)" />
+            <stop offset=".3" stopColor="var(--color-logo-grad-30)" />
+            <stop offset=".5" stopColor="var(--color-logo-grad-50)" />
+            <stop offset=".7" stopColor="var(--color-logo-grad-70)" />
+            <stop offset="1" stopColor="var(--color-logo-grad-100)" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${gradId})`}
+          d="M1016 852H907V1231Q848 1196 737 1171Q633 1147 557 1147Q374 1147 250 1212Q180 1249 180 1309Q180 1389 264 1389Q315 1389 397 1359Q450 1340 533 1311Q568 1299 657 1299Q830 1299 915 1406Q956 1457 956 1526Q956 1685 756 1776Q673 1814 598 1819Q670 1891 735 1891Q756 1891 780 1885L881 2050Q850 2077 754 2077Q676 2077 622 2024Q593 1995 540 1903Q495 1824 465 1823Q280 1818 180 1756Q117 1717 117 1649Q117 1565 217 1565Q254 1565 371.5 1622.5Q489 1680 565 1680Q717 1680 850 1608Q915 1573 915 1522Q915 1446 795 1446Q758 1446 556 1500Q437 1532 410 1532Q251 1532 148 1382Q98 1310 98 1227Q97 1058 329 999Q424 975 508 975Q604 975 780 1022V852H-16V732H1016Z M1983 852H1317V1012Q1321 1012 1325.0 1016.0Q1329 1020 1332 1020Q1324 1020 1323 1019Q1323 1014 1472 987Q1527 977 1581 977Q1806 977 1870 1103Q1913 1187 1913 1442V1827Q1892 1819 1754 1762Q1754 1730 1741 1721Q1688 1752 1654 1768Q1546 1819 1403 1819Q1206 1819 1099 1695Q1047 1635 1047 1561Q1047 1478 1129 1396Q1288 1237 1524 1237Q1667 1237 1754 1303V1211Q1710 1155 1668.5 1136.0Q1627 1117 1555 1119Q1394 1122 1260 1178Q1200 1203 1143 1223V1149Q1156 1138 1181 1116Q1185 1111 1186 1110V852H981V732H1983ZM1754 1485Q1754 1441 1649 1406Q1562 1377 1504 1377Q1293 1377 1166 1529Q1115 1590 1115 1629Q1136 1702 1280 1702Q1466 1702 1620 1609Q1754 1528 1754 1485Z M2956 852H2290V1012Q2294 1012 2298.0 1016.0Q2302 1020 2305 1020Q2297 1020 2296 1019Q2296 1014 2445 987Q2500 977 2554 977Q2779 977 2843 1103Q2886 1187 2886 1442V1827Q2865 1819 2727 1762Q2727 1730 2714 1721Q2661 1752 2627 1768Q2519 1819 2376 1819Q2179 1819 2072 1695Q2020 1635 2020 1561Q2020 1478 2102 1396Q2261 1237 2497 1237Q2640 1237 2727 1303V1211Q2683 1155 2641.5 1136.0Q2600 1117 2528 1119Q2367 1122 2233 1178Q2173 1203 2116 1223V1149Q2129 1138 2154 1116Q2158 1111 2159 1110V852H1954V732H2956ZM2727 1485Q2727 1441 2622 1406Q2535 1377 2477 1377Q2266 1377 2139 1529Q2088 1590 2088 1629Q2109 1702 2253 1702Q2439 1702 2593 1609Q2727 1528 2727 1485Z M3953 852H2942V732H3953ZM3870 1211Q3870 1270 3799 1344Q3739 1407 3673 1438L3523 1268Q3591 1262 3652 1218Q3722 1168 3722 1104Q3722 1070 3678 1046Q3640 1024 3603 1024Q3526 1024 3438 1098Q3259 1248 3259 1430V1854L3067 1754V1014H3261V1090Q3304 1047 3439 1000Q3505 977 3575 977Q3720 977 3821 1088Q3870 1142 3870 1211Z M4820 852H4314V1657Q4314 1691 4336 1723Q4359 1758 4392 1758Q4541 1758 4541 1450L4742 1565Q4627 1820 4386 1819Q4246 1818 4168 1691Q4134 1636 4134 1581V852H3925V732H4134V396L4314 521V732H4820Z M5905 852H5098V1153Q5207 1034 5300 1000Q5352 981 5417 981Q5661 981 5782 1221Q5835 1326 5835 1428Q5835 1614 5682 1764Q5631 1814 5606 1833L5442 1735Q5504 1670 5583 1575Q5672 1468 5673 1305Q5674 1208 5629 1143Q5578 1067 5485 1069Q5399 1071 5301 1134Q5213 1190 5155 1268Q5092 1352 5092 1430V1827L4905 1727V852H4795V732H4905Q4905 438 4752 230Q4660 105 4582 54L4784 52Q4952 144 5051 449Q5098 594 5098 732H5905Z M6232 627Q6228 631 6209 631Q6193 631 6181 627L6116 494Q6076 431 6007.5 408.5Q5939 386 5923 359Q5908 313 5865 218V195H5904Q5981 219 6029 240Q6108 275 6135 321Q6150 346 6181 449Q6210 546 6230 584Q6232 602 6232 627ZM6291 852H5884V732H6291ZM6177 1840 6009 1747V975H6177Z"
+        />
+      </svg>
+    </span>
+  );
+}

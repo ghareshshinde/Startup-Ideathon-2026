@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { STRINGS } from '../config/strings';
+import type { Language, PrivacyReceipt } from '../types/money';
+
+interface DocumentReaderModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  inputText: string;
+  onInputChange: (text: string) => void;
+  onRead: () => void;
+  isReading: boolean;
+  errorMessage: string | null;
+  privacyReceipt: PrivacyReceipt | null;
+  language: Language;
+}
+
+export function DocumentReaderModal({
+  isOpen,
+  onClose,
+  inputText,
+  onInputChange,
+  onRead,
+  isReading,
+  errorMessage,
+  privacyReceipt,
+  language,
+}: DocumentReaderModalProps) {
+  const s = STRINGS[language];
+  const [receiptExpanded, setReceiptExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const breakdownEntries = privacyReceipt
+    ? ([
+        ['pan', privacyReceipt.breakdown.pan],
+        ['card', privacyReceipt.breakdown.card],
+        ['aadhaar', privacyReceipt.breakdown.aadhaar],
+        ['phone', privacyReceipt.breakdown.phone],
+        ['email', privacyReceipt.breakdown.email],
+        ['longNumber', privacyReceipt.breakdown.longNumber],
+      ] as const).filter(([, count]) => count > 0)
+    : [];
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={s.addDocumentButton}
+      className="fixed inset-0 z-40 flex items-end justify-center md:items-center md:p-4"
+    >
+      <div
+        className="fixed inset-0 bg-[var(--color-backdrop-scrim)] backdrop-blur-xs"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 flex max-h-[88vh] w-full flex-col rounded-t-[var(--radius-sheet)] border-t border-[var(--color-border)] bg-[var(--color-surface)] md:max-w-lg md:rounded-[var(--radius-card)] md:border">
+        {/* Header */}
+        <div className="flex flex-col border-b border-[var(--color-border)] px-[var(--space-card-pad)] pt-2.5 pb-3 md:pt-3">
+          <div
+            className="mx-auto mb-2.5 h-1 w-10 rounded-[var(--radius-full)] bg-[var(--color-border)] md:hidden"
+            aria-hidden="true"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[var(--color-text)]">
+              {s.addDocumentButton}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={s.closeSheetAria}
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-btn)] text-[var(--color-muted)] hover:text-[var(--color-text)] cursor-pointer"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="overflow-y-auto p-[var(--space-card-pad)] space-y-3.5 pb-6">
+          <p className="text-xs text-[var(--color-muted)]">{s.readerSubtitle}</p>
+
+          <textarea
+            rows={5}
+            value={inputText}
+            onChange={(e) => onInputChange(e.target.value)}
+            placeholder={s.pastePlaceholder}
+            aria-label={s.pasteAria}
+            disabled={isReading}
+            className="w-full resize-y rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-elevated)] p-3 text-sm leading-relaxed text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none disabled:opacity-60"
+          />
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onRead}
+              disabled={isReading}
+              className="flex min-h-[var(--space-touch-min)] flex-1 items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--color-btn-primary-ink)] transition-opacity hover:opacity-90 active:scale-[0.99] whitespace-nowrap cursor-pointer disabled:opacity-60"
+            >
+              {isReading && (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              )}
+              <span>{isReading ? s.readingButton : s.readButton}</span>
+            </button>
+
+            {inputText.trim().length > 0 && !isReading && (
+              <button
+                type="button"
+                onClick={() => onInputChange('')}
+                className="min-h-[var(--space-touch-min)] rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-elevated)] px-4 py-2 text-sm font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {s.clearInputButton}
+              </button>
+            )}
+          </div>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-[var(--radius-input)] border border-[var(--color-risk)] bg-[var(--color-risk-tint)] px-3 py-2.5 text-xs text-[var(--color-text)]"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertTriangle
+                  className="h-4 w-4 shrink-0 text-[var(--color-risk)]"
+                  aria-hidden="true"
+                />
+                <span className="leading-snug">{errorMessage}</span>
+              </div>
+              {inputText.trim().length > 0 && !isReading && (
+                <button
+                  type="button"
+                  onClick={onRead}
+                  className="min-h-[32px] font-semibold text-[var(--color-link)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {s.retryButton}
+                </button>
+              )}
+            </div>
+          )}
+
+          {privacyReceipt && (
+            <div className="border-t border-[var(--color-border)] pt-3">
+              <button
+                type="button"
+                onClick={() => setReceiptExpanded((prev) => !prev)}
+                aria-expanded={receiptExpanded}
+                className="flex min-h-[var(--space-touch-min)] w-full items-center justify-between gap-2 text-left text-xs transition-colors hover:text-[var(--color-text)] cursor-pointer"
+              >
+                <span className="flex items-center gap-2 font-medium text-[var(--color-safe)]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {privacyReceipt.totalMasked > 0
+                      ? s.privacyMaskedSummary(privacyReceipt.totalMasked)
+                      : s.privacyNoPii}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[var(--color-link)] whitespace-nowrap shrink-0">
+                  <span>
+                    {receiptExpanded ? s.privacyHideMasked : s.privacyShowMasked}
+                  </span>
+                  {receiptExpanded ? (
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+
+              {receiptExpanded && (
+                <div className="mt-2 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-elevated)] p-3">
+                  {breakdownEntries.length > 0 && (
+                    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-muted)]">
+                      {breakdownEntries.map(([key, count], idx) => (
+                        <span key={key} className="inline-flex items-center gap-1.5">
+                          {idx > 0 && (
+                            <span aria-hidden="true">{s.metaSeparator}</span>
+                          )}
+                          <span>{s.privacyFields[key]}</span>
+                          <span className="font-num font-semibold text-[var(--color-accent)]">
+                            {count}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="mb-1 text-xs font-medium text-[var(--color-muted)]">
+                    {s.privacySentHeader}
+                  </p>
+                  <pre className="font-num max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-[var(--color-text)]">
+                    {privacyReceipt.maskedText}
+                  </pre>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
