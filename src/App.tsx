@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { vaultSensitiveValues } from './services/piiVault';
 import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { CashflowOverview } from './components/CashflowOverview';
@@ -674,7 +675,9 @@ export default function App() {
 
     setErrorMessage(null);
 
-    // Mask all PII strictly in browser code before sending anything over the network
+    // Real identifiers go into the on-device vault (encrypted, no AI path can read it);
+    // only the masked text ever leaves the browser.
+    void vaultSensitiveValues(trimmed, 'document');
     const receipt = maskSensitiveData(trimmed);
     setPrivacyReceipt(receipt);
     setIsReading(true);

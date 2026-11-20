@@ -15,6 +15,7 @@ import {
   verifyRupeeNumbersInText,
 } from '../src/engine/householdTools.ts';
 import { maskSensitiveData } from '../src/engine/masker.ts';
+import { guardEgress } from './security.ts';
 import type {
   AskSourceLink,
   HouseholdSnapshot,
@@ -96,7 +97,7 @@ function buildCfoInstruction(language: Language, todayISO: string, retryNote?: s
     '2. If the user asks a general Indian banking, credit card late fee, EMI bounce charge, RBI, or LIC policy rule question (e.g. "What is the late fee on an HDFC card?"), hand off immediately to the rules_checker agent.',
     '3. Keep your answer to AT MOST 2 short sentences.',
     `4. ${langRule}`,
-    '5. Always use family member names (Aarav, Papa, Mummy, Priya, Rohan) and friendly account names (e.g. Papa\'s SBI, Aarav\'s HDFC). NEVER mention account numbers or last-4 digits.',
+    '5. Always use family member first names (Aarav, Priya, Rajesh, Sunita, Rohan) and account names like Rajesh\'s SBI or Aarav\'s HDFC. Never say Papa\'s or Mummy\'s account. NEVER mention account numbers or last-4 digits.',
     '6. Format rupee amounts cleanly using ₹ and Indian commas exactly as returned by tools (e.g. ₹18,240).',
     retryNote ? `CORRECTION REQUIRED: ${retryNote}` : '',
   ]
@@ -174,7 +175,7 @@ async function runSingleAttemptWithAdk(
     parameters: z.object({
       name_or_bank: z
         .string()
-        .describe('Bank name or holder name, e.g. "Papa SBI", "SBI", "Aarav HDFC", "ICICI", "Axis".'),
+        .describe('Bank name or holder name, e.g. "Rajesh SBI", "SBI", "Aarav HDFC", "ICICI", "Axis".'),
     }),
     execute: async ({ name_or_bank }) =>
       recordCall('get_account', executor.get_account(name_or_bank)),
@@ -204,10 +205,10 @@ async function runSingleAttemptWithAdk(
     parameters: z.object({
       from_account: z
         .string()
-        .describe('Source family account, e.g. "Priya Axis" or "Mummy ICICI".'),
+        .describe('Source family account, e.g. "Priya Axis" or "Sunita ICICI".'),
       to_account: z
         .string()
-        .describe('Destination family account, e.g. "Papa SBI" or "Aarav HDFC".'),
+        .describe('Destination family account, e.g. "Rajesh SBI" or "Aarav HDFC".'),
       amount: z.number().positive().describe('Amount in INR to transfer.'),
       date: z
         .string()
@@ -359,7 +360,7 @@ export const HOUSEHOLD_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       properties: {
         name_or_bank: {
           type: Type.STRING,
-          description: 'Bank or holder name, e.g. "Papa SBI", "SBI", "Aarav HDFC", "ICICI", "Axis".',
+          description: 'Bank or holder name, e.g. "Rajesh SBI", "SBI", "Aarav HDFC", "ICICI", "Axis".',
         },
       },
       required: ['name_or_bank'],
@@ -394,11 +395,11 @@ export const HOUSEHOLD_FUNCTION_DECLARATIONS: FunctionDeclaration[] = [
       properties: {
         from_account: {
           type: Type.STRING,
-          description: 'Source account, e.g. "Priya Axis" or "Mummy ICICI".',
+          description: 'Source account, e.g. "Priya Axis" or "Sunita ICICI".',
         },
         to_account: {
           type: Type.STRING,
-          description: 'Destination account, e.g. "Papa SBI" or "Aarav HDFC".',
+          description: 'Destination account, e.g. "Rajesh SBI" or "Aarav HDFC".',
         },
         amount: {
           type: Type.NUMBER,
@@ -442,7 +443,7 @@ async function runSingleAttemptWithGenAiFallback(
   const toolConfig = { includeServerSideToolInvocations: true };
 
   const contents: Array<Record<string, unknown>> = [
-    { role: 'user', parts: [{ text: promptText }] },
+    { role: 'user', parts: [{ text: guardEgress(promptText, '/api/ask') }] },
   ];
 
   const systemInstruction = [

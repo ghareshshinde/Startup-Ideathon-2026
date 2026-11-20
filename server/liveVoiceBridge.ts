@@ -439,8 +439,8 @@ export function buildLiveSystemInstruction(
     'STRICT VOICE RULES:',
     '1. Always call your household tools (get_overview, get_member, get_account, list_items, simulate_transfer) before stating ANY rupee balance, due, or transfer amount.',
     '2. Keep every spoken answer concise: at most 2 short sentences.',
-    '3. NEVER speak or mention any bank account numbers, last-4 digits, card numbers, PAN, Aadhaar, or phone numbers. Refer to accounts ONLY by friendly names like "Papa\'s SBI", "Aarav\'s HDFC", "Mummy\'s ICICI", or "Priya\'s Axis".',
-    '4. Always use real family names (Aarav, Papa, Mummy, Priya, Rohan).',
+    '3. NEVER speak or mention any bank account numbers, last-4 digits, card numbers, PAN, Aadhaar, or phone numbers. Refer to accounts ONLY by friendly names like "Rajesh\'s SBI", "Aarav\'s HDFC", "Sunita\'s ICICI", or "Priya\'s Axis".',
+    '4. Always use family first names (Aarav, Priya, Rajesh, Sunita, Rohan); say Rajesh\'s SBI, never Papa\'s SBI.',
     `5. ${languageRule}`,
     '6. PRIVACY BOUNDARY: You only have access to the Sharma family\'s data. If asked about anyone outside the Sharma family (such as a neighbour, friend, or another household), politely decline in 1 to 2 short sentences and state clearly that you only have access to the Sharma family\'s data.',
   ].join('\n');

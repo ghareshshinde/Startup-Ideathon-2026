@@ -1,4 +1,5 @@
 import { maskSensitiveData } from '../engine/masker';
+import { vaultSensitiveValues } from './piiVault';
 import { matchExtractedItemToFamily } from '../engine/moneyBrain';
 import type {
   FamilyAccount,
@@ -393,6 +394,7 @@ export async function readGmailMoneyBatches(params: {
           0,
           MAX_BODY_CHARS
         );
+        void vaultSensitiveValues(combinedEphemeral, `gmail:${meta.id}`);
         const receipt = maskSensitiveData(combinedEphemeral);
         if (receipt.maskedText.trim()) {
           maskedMessages.push({

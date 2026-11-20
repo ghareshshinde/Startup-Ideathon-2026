@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { maskSensitiveData } from './src/engine/masker.ts';
+import { apiRateLimit, guardEgress, securityHeaders } from './server/security.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import {
   attachLiveVoiceServer,
@@ -426,7 +427,9 @@ function createGeminiClient(apiVersion?: string): GoogleGenAI {
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(securityHeaders);
+  app.use(express.json({ limit: '200kb' }));
+  app.use('/api', apiRateLimit);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -511,7 +514,7 @@ async function startServer() {
         const ai = createGeminiClient();
         const response = await ai.models.generateContent({
           model: MODEL_NAME,
-          contents: batchPrompt,
+          contents: guardEgress(batchPrompt, '/api/read batch'),
           config: {
             systemInstruction: buildReadSystemInstruction(referenceDate, true),
             responseMimeType: 'application/json',
@@ -619,7 +622,7 @@ async function startServer() {
 
       const response = await ai.models.generateContent({
         model: MODEL_NAME,
-        contents: `Masked document text:\n${safeReceipt.maskedText}`,
+        contents: guardEgress(`Masked document text:\n${safeReceipt.maskedText}`, '/api/read'),
         config: {
           systemInstruction: buildReadSystemInstruction(referenceDate, false),
           responseMimeType: 'application/json',

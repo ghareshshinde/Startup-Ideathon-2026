@@ -44,16 +44,16 @@ export const INITIAL_FAMILY_MEMBERS: FamilyMember[] = [
     name: 'Rajesh',
     relationKey: 'papa',
     initials: 'R',
-    shortLabelEn: 'Papa',
-    shortLabelHi: 'पापा',
+    shortLabelEn: 'Rajesh',
+    shortLabelHi: 'राजेश',
   },
   {
     id: 'sunita',
     name: 'Sunita',
     relationKey: 'mummy',
     initials: 'S',
-    shortLabelEn: 'Mummy',
-    shortLabelHi: 'मम्मी',
+    shortLabelEn: 'Sunita',
+    shortLabelHi: 'सुनीता',
   },
   {
     id: 'rohan',
@@ -121,7 +121,7 @@ export function getNextFirstOfMonthISO(todayISO: string): string {
 }
 
 /**
- * Returns the upcoming March 15 relative to todayISO (for Mummy's ICICI FD maturity).
+ * Returns the upcoming March 15 relative to todayISO (for Sunita's ICICI FD maturity).
  */
 export function getNextMarchISO(todayISO: string): string {
   const [y, m, d] = todayISO.split('-').map(Number);
@@ -148,9 +148,9 @@ export function diffDaysISO(fromISO: string, toISO: string): number {
  * - Aarav: Bajaj Finserv EMI Rs 3,499 bounced (Aarav's HDFC)
  * - Aarav: HDFC home loan EMI Rs 42,350 auto-debit in 3 days (Aarav's HDFC)
  * - Aarav: Salary credit Rs 1,12,000 in 6 days (Aarav's HDFC)
- * - Rohan: SBI education loan EMI Rs 6,800 debiting Papa's SBI in 4 days
- * - Rajesh (Papa): LIC premium Rs 18,240 from Papa's SBI in 30-day grace
- * - Rajesh (Papa): Pension Rs 38,500 crediting Papa's SBI on the 1st
+ * - Rohan: SBI education loan EMI Rs 6,800 debiting Rajesh's SBI in 4 days
+ * - Rajesh (Papa): LIC premium Rs 18,240 from Rajesh's SBI in 30-day grace
+ * - Rajesh (Papa): Pension Rs 38,500 crediting Rajesh's SBI on the 1st
  */
 export function createInitialHouseholdItems(
   todayISO: string = getTodayISO()
@@ -372,9 +372,9 @@ export function createInitialHouseholdItems(
     {
       id: 'initial-mummy-gold-loan',
       category: 'Liability',
-      name: "Mummy's gold loan",
-      shortTitleEn: "Mummy's gold loan",
-      shortTitleHi: 'मम्मी का गोल्ड लोन',
+      name: "Sunita's gold loan",
+      shortTitleEn: "Sunita's gold loan",
+      shortTitleHi: 'सुनीता का गोल्ड लोन',
       provider: 'Muthoot Finance',
       amount: 80000,
       outstanding: 80000,
@@ -414,9 +414,9 @@ export function createInitialHouseholdItems(
     {
       id: 'initial-mummy-health',
       category: 'Insurance',
-      name: "Mummy's health insurance",
-      shortTitleEn: "Mummy's health cover",
-      shortTitleHi: 'मम्मी का हेल्थ बीमा',
+      name: "Sunita's health insurance",
+      shortTitleEn: "Sunita's health cover",
+      shortTitleHi: 'सुनीता का हेल्थ बीमा',
       provider: 'Star Health',
       amount: 41560,
       premium: 41560,
