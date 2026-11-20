@@ -36,6 +36,8 @@ interface FamilyMapProps {
   onClearFocusedItem?: () => void;
   /** 'hero' renders only the living map (no header, filters, scrubber or legend) for the landing page. */
   variant?: 'full' | 'hero';
+  /** Smaller stage for embedding inside a card. */
+  compact?: boolean;
 }
 
 type MapFilterMode =
@@ -195,6 +197,7 @@ export function FamilyMap({
   focusedItemId = null,
   onClearFocusedItem,
   variant = 'full',
+  compact = false,
 }: FamilyMapProps) {
   const isHero = variant === 'hero';
   const s = STRINGS[language];
@@ -1880,7 +1883,9 @@ export function FamilyMap({
         ref={containerRef}
         className={
           isHero
-            ? 'neural-stage-bg relative h-[380px] w-full overflow-hidden rounded-[28px] md:h-[600px]'
+            ? compact
+              ? 'neural-stage-bg relative h-[340px] w-full overflow-hidden rounded-[20px] md:h-[420px]'
+              : 'neural-stage-bg relative h-[380px] w-full overflow-hidden rounded-[28px] md:h-[600px]'
             : 'neural-stage-bg relative h-[460px] w-full overflow-hidden rounded-[var(--radius-input)] border border-[var(--color-border)] md:h-[560px]'
         }
       >

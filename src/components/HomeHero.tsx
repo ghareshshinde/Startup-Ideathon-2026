@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { ArrowRight, CalendarPlus, Sheet, Volume2 } from 'lucide-react';
 import {
@@ -30,6 +31,10 @@ interface HomeHeroProps {
   onExportSheets?: () => void;
   workspaceStatus?: { text: string; link?: string; error?: boolean } | null;
   workspaceBusy?: boolean;
+  /** When one member is selected, their own money network replaces the family runway. */
+  network?: { title: string; node: ReactNode } | null;
+  /** Member-scoped figures; family totals are used when absent. */
+  stats?: { moneyIn: number; moneyOut: number; balance: number } | null;
 }
 
 
@@ -47,6 +52,8 @@ export function HomeHero({
   onExportSheets,
   workspaceStatus,
   workspaceBusy,
+  network,
+  stats,
 }: HomeHeroProps) {
   const s = STRINGS[language];
   const hi = language === 'hi';
@@ -115,9 +122,13 @@ export function HomeHero({
         </div>
 
         <div className="mt-8 grid grid-cols-3 gap-3">
-          <Stat label={hi ? 'आएगा' : 'Coming in'} value={formatINR(summary.moneyIn30d)} color="var(--color-safe)" />
-          <Stat label={hi ? 'जाएगा' : 'Going out'} value={formatINR(summary.moneyOut30d)} color="var(--color-text)" />
-          <Stat label={hi ? 'नेट वर्थ' : 'Net worth'} value={formatINR(summary.netWorth)} color="var(--color-text)" />
+          <Stat label={hi ? 'आएगा' : 'Coming in'} value={formatINR(stats ? stats.moneyIn : summary.moneyIn30d)} color="var(--color-safe)" />
+          <Stat label={hi ? 'जाएगा' : 'Going out'} value={formatINR(stats ? stats.moneyOut : summary.moneyOut30d)} color="var(--color-text)" />
+          {stats ? (
+            <Stat label={hi ? 'खातों में' : 'In accounts'} value={formatINR(stats.balance)} color="var(--color-text)" />
+          ) : (
+            <Stat label={hi ? 'नेट वर्थ' : 'Net worth'} value={formatINR(summary.netWorth)} color="var(--color-text)" />
+          )}
         </div>
 
         <button
@@ -170,7 +181,24 @@ export function HomeHero({
         )}
       </div>
 
-      {/* 30-day runway: one strip per account */}
+      {network ? (
+        <div className="rounded-[24px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)] md:p-8 lg:col-span-7">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-[14px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
+              {network.title}
+            </p>
+            <button
+              type="button"
+              onClick={onOpenFamilyMap}
+              className="inline-flex shrink-0 items-center gap-1 text-[14px] font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
+            >
+              {hi ? 'परिवार का नक्शा' : 'Family map'}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-4">{network.node}</div>
+        </div>
+      ) : (
       <div className="rounded-[24px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)] md:p-8 lg:col-span-7">
         <div className="flex items-start justify-between gap-4">
           <p className="text-[14px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">
@@ -223,6 +251,7 @@ export function HomeHero({
           <span>{hi ? '+30 दिन' : '+30 days'}</span>
         </div>
       </div>
+      )}
     </section>
   );
 }

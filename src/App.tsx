@@ -23,6 +23,7 @@ import { FamilyTab } from './components/FamilyTab';
 import { FilterBar } from './components/FilterBar';
 import { HeroVerdict } from './components/HeroVerdict';
 import { InboxTab } from './components/InboxTab';
+import { FamilyMap } from './components/FamilyMap';
 import { SourcesPage } from './components/SourcesPage';
 import { StackPage } from './components/StackPage';
 import { LandingPage } from './components/LandingPage';
@@ -1170,6 +1171,69 @@ export default function App() {
                   urgentItems={urgentItems}
                   members={members}
                   accounts={accounts}
+                  stats={
+                    activeMemberObj
+                      ? (() => {
+                          const end = new Date(`${todayISO}T00:00:00`);
+                          end.setDate(end.getDate() + 30);
+                          const endISO = end.toISOString().slice(0, 10);
+                          const inWin = memberScopedEvaluated.filter(
+                            (ev) => ev.item.date >= todayISO && ev.item.date <= endISO
+                          );
+                          return {
+                            moneyIn: inWin
+                              .filter((ev) => ev.item.category === 'Income')
+                              .reduce((a, ev) => a + ev.item.amount, 0),
+                            moneyOut: inWin
+                              .filter((ev) => ['Due', 'Liability', 'Insurance'].includes(ev.item.category))
+                              .reduce((a, ev) => a + (ev.item.emi ?? ev.item.premium ?? ev.item.amount), 0),
+                            balance: accounts
+                              .filter((a) => a.holderId === activeMemberObj.id)
+                              .reduce((a, acc) => a + acc.balance, 0),
+                          };
+                        })()
+                      : null
+                  }
+                  network={
+                    activeMemberObj
+                      ? {
+                          title:
+                            language === 'hi'
+                              ? `${activeMemberObj.shortLabelHi} का पैसा नेटवर्क`
+                              : `${activeMemberObj.name}'s money network`,
+                          node: (() => {
+                            const accIds = new Set(
+                              accounts
+                                .filter(
+                                  (a) =>
+                                    a.holderId === activeMemberObj.id ||
+                                    memberScopedEvaluated.some(
+                                      (ev) =>
+                                        ev.item.accountId === a.id ||
+                                        ev.transferSuggestion?.fromAccountId === a.id
+                                    )
+                                )
+                                .map((a) => a.id)
+                            );
+                            const netAccounts = accounts.filter((a) => accIds.has(a.id));
+                            const holderIds = new Set([activeMemberObj.id, ...netAccounts.map((a) => a.holderId)]);
+                            return (
+                              <FamilyMap
+                                key={activeMemberObj.id}
+                                members={members.filter((m) => holderIds.has(m.id))}
+                                accounts={netAccounts}
+                                evaluatedItems={memberScopedEvaluated}
+                                summary={summary}
+                                language={language}
+                                todayISO={todayISO}
+                                variant="hero"
+                                compact
+                              />
+                            );
+                          })(),
+                        }
+                      : null
+                  }
                   language={language}
                   todayISO={todayISO}
                   onPlayBriefing={handlePlayBriefing}
