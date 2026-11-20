@@ -353,7 +353,7 @@ export function LandingPage({
           {[
             {
               title: language === 'hi' ? 'प्रोडक्ट' : 'Product',
-              items: language === 'hi' ? ['होम', 'परिवार का नक्शा', 'इनबॉक्स', 'सारथी से पूछें'] : ['Home', 'Family map', 'Inbox', 'Ask Saarthi'],
+              items: language === 'hi' ? ['होम', 'परिवार का नक्शा', 'इनबॉक्स', 'स्रोत', 'अंदर क्या है'] : ['Home', 'Family map', 'Inbox', 'Sources', 'Under the hood'],
             },
             {
               title: language === 'hi' ? 'भरोसा' : 'Trust',
@@ -374,7 +374,21 @@ export function LandingPage({
                   <li key={it}>
                     <button
                       type="button"
-                      onClick={col.title === 'Product' || col.title === 'प्रोडक्ट' ? onOpenApp : undefined}
+                      onClick={
+                        col.title === 'Product' || col.title === 'प्रोडक्ट'
+                          ? () => {
+                              const map: Record<string, string> = {
+                                Home: '#/home', 'होम': '#/home',
+                                'Family map': '#/family', 'परिवार का नक्शा': '#/family',
+                                Inbox: '#/inbox', 'इनबॉक्स': '#/inbox',
+                                Sources: '#/sources', 'स्रोत': '#/sources',
+                                'Under the hood': '#/stack', 'अंदर क्या है': '#/stack',
+                              };
+                              if (map[it]) window.location.hash = map[it];
+                              else onOpenApp();
+                            }
+                          : undefined
+                      }
                       className="text-left text-[15px] text-[var(--color-text)] opacity-80 transition-opacity hover:opacity-100 cursor-pointer"
                     >
                       {it}

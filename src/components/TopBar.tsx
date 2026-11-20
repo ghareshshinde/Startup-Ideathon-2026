@@ -81,7 +81,10 @@ export function TopBar({
             className="hidden md:flex h-full items-stretch gap-1"
           >
             {APP_TABS.map((tab) => {
-              const isActive = activeTab === tab;
+              const onPage =
+                typeof window !== 'undefined' &&
+                (window.location.hash === '#/sources' || window.location.hash === '#/stack');
+              const isActive = activeTab === tab && !onPage;
               return (
                 <button
                   key={tab}
@@ -101,6 +104,25 @@ export function TopBar({
                     </span>
                   )}
                 </button>
+              );
+            })}
+            {[
+              ['#/sources', language === 'hi' ? 'स्रोत' : 'Sources'],
+              ['#/stack', language === 'hi' ? 'अंदर क्या है' : 'Under the hood'],
+            ].map(([href, label]) => {
+              const isActive = typeof window !== 'undefined' && window.location.hash === href;
+              return (
+                <a
+                  key={href}
+                  href={href}
+                  className={`relative inline-flex h-full items-center border-b-2 px-4 text-sm font-medium transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'border-[var(--color-logo-grad-0)] text-[var(--color-text)]'
+                      : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {label}
+                </a>
               );
             })}
           </nav>

@@ -23,6 +23,8 @@ import { FamilyTab } from './components/FamilyTab';
 import { FilterBar } from './components/FilterBar';
 import { HeroVerdict } from './components/HeroVerdict';
 import { InboxTab } from './components/InboxTab';
+import { SourcesPage } from './components/SourcesPage';
+import { StackPage } from './components/StackPage';
 import { LandingPage } from './components/LandingPage';
 import { LiveVoiceOverlay } from './components/LiveVoiceOverlay';
 import { MoneyCard } from './components/MoneyCard';
@@ -99,6 +101,8 @@ function parseHashRoute(hash: string): AppRoute {
   if (cleaned === '/family' || cleaned === 'family') return 'family';
   if (cleaned === '/inbox' || cleaned === 'inbox') return 'inbox';
   if (cleaned === '/ask' || cleaned === 'ask') return 'ask';
+  if (cleaned === '/sources' || cleaned === 'sources') return 'sources';
+  if (cleaned === '/stack' || cleaned === 'stack') return 'stack';
   return 'landing';
 }
 
@@ -112,7 +116,9 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     parseHashRoute(typeof window !== 'undefined' ? window.location.hash : '')
   );
-  const activeTab: AppTab = route === 'landing' ? 'home' : route;
+  const activeTab: AppTab =
+    route === 'landing' || route === 'stack' ? 'home' : route === 'sources' ? 'inbox' : route;
+  const isPage = route === 'sources' || route === 'stack';
 
   const navigateTo = useCallback((nextRoute: AppRoute) => {
     setRoute(nextRoute);
@@ -184,7 +190,8 @@ export default function App() {
   >({});
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
-  const [memberFilterId, setMemberFilterId] = useState<string | null>(null);
+  // Home opens on the signed-in member's own view (Aarav); "Show all family" widens it
+  const [memberFilterId, setMemberFilterId] = useState<string | null>('aarav');
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
   const [focusedMapItemId, setFocusedMapItemId] = useState<string | null>(null);
 
@@ -1123,7 +1130,18 @@ export default function App() {
         </main>
       ) : (
         <main className="mx-auto w-full max-w-[1120px] px-[var(--space-page-x)] pt-[var(--space-page-y)] pb-28 md:pb-14">
-          {activeTab === 'home' && (
+          {route === 'sources' && (
+            <SourcesPage
+              language={language}
+              gmailStatus={gmailStatus}
+              gmailEmail={gmailEmail}
+              onConnectGmail={handleConnectGmail}
+              onOpenUpload={handleOpenAddDocument}
+              onOpenInbox={() => navigateTo('inbox')}
+            />
+          )}
+          {route === 'stack' && <StackPage language={language} />}
+          {!isPage && activeTab === 'home' && (
             <div className="flex flex-col gap-[var(--space-section-gap)]">
               {/* Active member filter strip (when filtered from top switcher or Family tab) */}
               {activeMemberObj && (
@@ -1342,7 +1360,7 @@ export default function App() {
             </div>
           )}
 
-          {activeTab === 'family' && (
+          {!isPage && activeTab === 'family' && (
             <FamilyTab
               members={members}
               accounts={accounts}
@@ -1357,7 +1375,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'inbox' && (
+          {!isPage && activeTab === 'inbox' && (
             <InboxTab
               unreadMessages={unreadMessages}
               readHistory={readHistory}
@@ -1388,7 +1406,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'inbox' && (
+          {!isPage && activeTab === 'inbox' && (
             <section className="mt-[var(--space-section-gap)] rounded-[24px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)] md:p-8">
               <h2 className="text-[22px] font-semibold tracking-tight text-[var(--color-text)]">
                 {language === 'hi' ? 'आपका डेटा' : 'Your data'}
@@ -1484,7 +1502,7 @@ export default function App() {
             </div>
           )}
 
-          {activeTab === 'ask' && (
+          {!isPage && activeTab === 'ask' && (
             <AskTab
               messages={askMessages}
               isAsking={isAsking}

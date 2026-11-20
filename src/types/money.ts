@@ -16,7 +16,7 @@ export type Language = 'en' | 'hi';
 
 export type AppTab = 'home' | 'family' | 'inbox' | 'ask';
 
-export type AppRoute = 'landing' | AppTab;
+export type AppRoute = 'landing' | AppTab | 'sources' | 'stack';
 
 export type FilterKey =
   | 'all'
