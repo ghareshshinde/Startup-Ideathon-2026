@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Copy } from 'lucide-react';
 import { STRINGS, formatINR } from '../config/strings';
+import { costIfMissed } from '../engine/missCost';
 import type { EvaluatedMoneyItem, Language } from '../types/money';
 
 interface DoThisFirstProps {
@@ -86,6 +87,24 @@ export function DoThisFirst({
                   <h3 className="mt-3 text-[19px] font-semibold leading-snug text-[var(--color-text)]">
                     {ev.displayTitle}
                   </h3>
+                  {(() => {
+                    const c = costIfMissed(ev);
+                    if (!c) return null;
+                    const text = c.coverAtRisk
+                      ? language === 'hi'
+                        ? `${formatINR(c.coverAtRisk)} का कवर खतरे में`
+                        : `${formatINR(c.coverAtRisk)} cover at risk`
+                      : c.total > 0
+                      ? language === 'hi'
+                        ? `${formatINR(c.total)} का शुल्क बचाएं`
+                        : `Avoid ${formatINR(c.total)} in charges`
+                      : null;
+                    return text ? (
+                      <p className="mt-1.5 text-[14px] font-semibold" style={{ color: tone }}>
+                        {text}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
                 <p className="font-num shrink-0 text-[26px] font-semibold leading-none text-[var(--color-text)]">
                   {formattedAmount}

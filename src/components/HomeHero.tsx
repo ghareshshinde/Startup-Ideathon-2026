@@ -8,6 +8,7 @@ import {
   getAccountLabel,
 } from '../config/strings';
 import { diffDaysISO } from '../engine/moneyBrain';
+import { totalAtRisk } from '../engine/missCost';
 import type {
   CashflowSummary,
   EvaluatedMoneyItem,
@@ -95,6 +96,14 @@ export function HomeHero({
           >
             {verdict}
           </h1>
+          {totalAtRisk(urgentItems) > 0 && (
+            <p className="mt-4 text-[18px] leading-snug text-[var(--color-muted)]">
+              <span className="font-num text-[26px] font-semibold text-[var(--color-risk)]">
+                {formatINR(totalAtRisk(urgentItems))}
+              </span>{' '}
+              {hi ? 'का नुकसान, अगर कुछ नहीं किया' : 'lost in charges if nothing is done'}
+            </p>
+          )}
         </div>
 
         <div className="mt-8 grid grid-cols-3 gap-3">
