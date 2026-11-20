@@ -103,20 +103,6 @@ export function DoThisFirst({
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px]">
-                <button
-                  type="button"
-                  onClick={() => setOpenMessageId((curr) => (curr === ev.item.id ? null : ev.item.id))}
-                  className="min-h-[36px] font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
-                >
-                  {s.prepareMessageAction}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onShowOnMap(ev.item.id)}
-                  className="min-h-[36px] font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
-                >
-                  {s.seeItOnMapAction}
-                </button>
                 {explanation && (
                   <button
                     type="button"
