@@ -638,7 +638,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       footerAttribution: 'Built with Gemini on Google AI Studio',
       eyebrow: 'AI money brain for Indian families',
       seeHowLink: 'See how it works',
-      mapCaption: "Your family's money, live",
+      mapCaption: "Saarthi's money brain, live",
       storiesTitle: 'It happens when money sits in the wrong account.',
       costTitle: 'A year of missed payments costs 12x Saarthi.',
       costRows: [
@@ -1201,7 +1201,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       footerAttribution: 'Built with Gemini on Google AI Studio',
       eyebrow: 'भारतीय परिवारों के लिए AI मनी ब्रेन',
       seeHowLink: 'देखें यह कैसे काम करता है',
-      mapCaption: 'आपके परिवार का पैसा, लाइव',
+      mapCaption: 'सारथी का मनी ब्रेन, लाइव',
       storiesTitle: 'ऐसा तब होता है जब पैसा गलत खाते में पड़ा हो।',
       costTitle: 'एक साल की चूकें सारथी से 12 गुना महंगी।',
       costRows: [

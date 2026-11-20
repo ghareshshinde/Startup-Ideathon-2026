@@ -24,7 +24,7 @@ import {
   getAccountLabel,
 } from '../config/strings';
 import { diffDaysISO } from '../engine/moneyBrain';
-import { FamilyMap } from './FamilyMap';
+import { BrainNetwork } from './BrainNetwork';
 import { SaarthiBrand } from './SaarthiBrand';
 import type {
   CashflowSummary,
@@ -185,22 +185,19 @@ export function LandingPage({
         </div>
 
         <div className="landing-rise relative lg:col-span-6" style={{ animationDelay: '120ms' }}>
-          <div className="relative rounded-[28px] ring-1 ring-inset ring-[var(--color-border)] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]">
-            <FamilyMap
-              variant="hero"
+          <div className="relative">
+            <BrainNetwork
               members={members}
               accounts={accounts}
               evaluatedItems={mapItems}
-              summary={summary}
               language={language}
-              todayISO={todayISO}
             />
-            <span className="pointer-events-none absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-[var(--color-neural-glass-bg)] px-3 py-1.5 text-[14px] font-medium text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-md">
+            <span className="pointer-events-none absolute left-2 top-0 inline-flex items-center gap-2 rounded-full bg-[var(--color-neural-glass-bg)] px-3 py-1.5 text-[14px] font-medium text-[var(--color-text)] ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-md">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-safe)] opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-safe)]" />
               </span>
-              {L.mapCaption}
+              {L.mapCaption} · {members.length + accounts.length + mapItems.length}
             </span>
           </div>
 
@@ -209,7 +206,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={onOpenApp}
-              className="absolute -bottom-6 left-4 right-4 z-10 rounded-[20px] bg-[var(--color-neural-glass-bg)] p-5 text-left ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer md:left-auto md:right-6 md:w-[360px]"
+              className="relative z-10 mx-auto -mt-4 block w-full max-w-[440px] rounded-[20px] bg-[var(--color-neural-glass-bg)] p-5 text-left ring-1 ring-inset ring-[var(--color-neural-glass-border)] backdrop-blur-xl transition-transform hover:-translate-y-0.5 cursor-pointer"
             >
               <p className={`text-[19px] font-semibold leading-snug tracking-tight ${verdictColor}`}>{verdict}</p>
               {tightestLine && (
