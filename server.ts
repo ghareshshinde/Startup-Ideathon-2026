@@ -480,6 +480,15 @@ async function startServer() {
       );
       return;
     }
+    if (now < readCircuitOpenUntilMs && typeof req.body?.maskedText === 'string' && req.body.maskedText.trim()) {
+      const refDate = normalizeISO(req.body?.referenceDate, new Date().toISOString().slice(0, 10));
+      const items = readMoneyMailByRules(maskSensitiveData(req.body.maskedText).maskedText, refDate).map((it, idx) => ({
+        ...sanitizeExtractedItem(it as unknown as Record<string, unknown>, idx, refDate),
+        readBy: 'rules',
+      }));
+      res.json({ items, readBy: 'rules' });
+      return;
+    }
     if (now < readCircuitOpenUntilMs) {
       const retryAfterSeconds = Math.max(
         1,
@@ -706,6 +715,19 @@ async function startServer() {
       const cleanMsg = sanitizeServerErrorOneLine(err);
       if (isQuotaServerError(err)) {
         consecutiveReadQuotaErrors += 1;
+      }
+      // Gemini unavailable: read the masked document with deterministic rules instead
+      {
+        const ruleItems = readMoneyMailByRules(maskSensitiveData(rawInput).maskedText, referenceDate).map(
+          (it, idx) => ({ ...sanitizeExtractedItem(it as unknown as Record<string, unknown>, idx, referenceDate), readBy: 'rules' })
+        );
+        if (ruleItems.length > 0) {
+          console.warn(`[Saarthi /api/read] Gemini unavailable (${cleanMsg.slice(0, 60)}), read document with rules`);
+          res.json({ items: ruleItems, readBy: 'rules' });
+          return;
+        }
+      }
+      if (isQuotaServerError(err)) {
         let retryAfterSeconds = extractRetryAfterSeconds(err, 30);
         if (consecutiveReadQuotaErrors >= CIRCUIT_BREAKER_THRESHOLD) {
           readCircuitOpenUntilMs = Date.now() + CIRCUIT_BREAKER_MS;

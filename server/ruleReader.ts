@@ -90,8 +90,12 @@ function classify(text: string): { category: string; label: string; frequency: s
 
 function senderOf(text: string): string {
   const from = text.match(/^From:\s*(.+)$/im);
-  if (from) return from[1].replace(/<.*?>/g, '').replace(/"/g, '').trim().slice(0, 40) || 'Institution';
-  return 'Institution';
+  if (from) {
+    const name = from[1].replace(/<.*?>/g, '').replace(/"/g, '').trim().slice(0, 40);
+    if (name) return name;
+  }
+  const known = text.match(/\b(HDFC|ICICI|SBI|Axis|Kotak|IDFC|Yes Bank|IndusInd|Bank of Baroda|PNB|Canara|LIC|HDFC Life|ICICI Prudential|SBI Life|Star Health|Niva Bupa|Bajaj|Tata AIG|Zerodha|Groww|Airtel|Jio|Vi|BSES|Tata Power|Adani)\b/i);
+  return known ? known[1] : 'Bank or biller';
 }
 
 export function readMoneyMailByRules(maskedText: string, referenceDate: string): RuleItem[] {

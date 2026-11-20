@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { PasswordNeededError, extractStatementText } from '../services/statementText';
 import {
   AlertTriangle,
   ChevronDown,
@@ -35,6 +36,37 @@ export function DocumentReaderModal({
 }: DocumentReaderModalProps) {
   const s = STRINGS[language];
   const [receiptExpanded, setReceiptExpanded] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pdfPassword, setPdfPassword] = useState('');
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const hi = language === 'hi';
+
+  const loadFile = async (file: File, password?: string) => {
+    setFileNote(hi ? 'आपके डिवाइस पर पढ़ रहे हैं…' : 'Reading the file on your device…');
+    try {
+      const text = await extractStatementText(file, password);
+      onInputChange(text);
+      setPendingFile(null);
+      setPdfPassword('');
+      setFileNote(
+        hi
+          ? `${file.name} से टेक्स्ट निकाला। पढ़ने से पहले नंबर मास्क होंगे।`
+          : `Text taken from ${file.name}. Numbers are masked before reading.`
+      );
+    } catch (err) {
+      if (err instanceof PasswordNeededError) {
+        setPendingFile(file);
+        setFileNote(
+          err.wrong
+            ? hi ? 'पासवर्ड गलत है।' : 'That password did not work.'
+            : hi ? 'यह स्टेटमेंट पासवर्ड से सुरक्षित है।' : 'This statement is password protected.'
+        );
+      } else {
+        setFileNote(hi ? 'यह फ़ाइल नहीं पढ़ी जा सकी।' : 'Could not read this file.');
+      }
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -96,6 +128,53 @@ export function DocumentReaderModal({
         {/* Body */}
         <div className="overflow-y-auto p-[var(--space-card-pad)] space-y-3.5 pb-6">
           <p className="text-xs text-[var(--color-muted)]">{s.readerSubtitle}</p>
+
+          <div className="rounded-[var(--radius-input)] border border-dashed border-[var(--color-border)] bg-[var(--color-elevated)] p-3">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void loadFile(f);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={isReading}
+              className="w-full rounded-[var(--radius-btn)] px-3 py-2 text-sm font-semibold text-[var(--color-link)] hover:underline cursor-pointer"
+            >
+              {hi ? 'स्टेटमेंट अपलोड करें (PDF, पासवर्ड वाला भी)' : 'Upload a statement (PDF, password-protected too)'}
+            </button>
+            {pendingFile && (
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="password"
+                  value={pdfPassword}
+                  onChange={(e) => setPdfPassword(e.target.value)}
+                  placeholder={hi ? 'PDF पासवर्ड' : 'PDF password'}
+                  autoComplete="off"
+                  className="flex-1 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void loadFile(pendingFile, pdfPassword)}
+                  className="rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-4 text-sm font-semibold text-[var(--color-btn-primary-ink)] cursor-pointer"
+                >
+                  {hi ? 'खोलें' : 'Unlock'}
+                </button>
+              </div>
+            )}
+            {fileNote && <p className="mt-2 text-xs text-[var(--color-muted)]">{fileNote}</p>}
+            <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+              {hi
+                ? 'फ़ाइल और पासवर्ड आपके डिवाइस से बाहर नहीं जाते।'
+                : 'The file and its password never leave your device.'}
+            </p>
+          </div>
 
           <textarea
             rows={5}
