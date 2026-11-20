@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { STRINGS, formatINR, getAccountLabel } from '../config/strings';
 import { memberInvolvesItem } from '../engine/moneyBrain';
+import { checkNominees } from '../engine/nomineeCheck';
 import { FamilyMap } from './FamilyMap';
 import type {
   CashflowSummary,
@@ -50,6 +51,47 @@ export function FamilyTab({
         focusedItemId={focusedItemId}
         onClearFocusedItem={onClearFocusedItem}
       />
+
+      {/* If something happened tomorrow: nominee check per account */}
+      <section className="rounded-[24px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)] md:p-8">
+        <h2 className="text-[24px] font-semibold tracking-tight text-[var(--color-text)] md:text-[28px]">
+          {language === 'hi' ? 'अगर कल कुछ हो जाए' : 'If something happened tomorrow'}
+        </h2>
+        <p className="mt-2 text-[16px] text-[var(--color-muted)]">
+          {language === 'hi'
+            ? 'हर खाते का नॉमिनी, ताकि पैसा सही हाथों में पहुंचे।'
+            : 'Every account needs a nominee so the money reaches the family without a fight.'}
+        </p>
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {checkNominees(accounts).map((res) => {
+            const acc = accounts.find((a) => a.id === res.accountId);
+            if (!acc) return null;
+            const ok = res.status === 'ok';
+            const tone = ok ? 'var(--color-safe)' : res.status === 'none' ? 'var(--color-risk)' : 'var(--color-soon)';
+            const hi = language === 'hi';
+            const line =
+              res.status === 'ok'
+                ? hi ? 'नॉमिनी ठीक है' : 'Nominee set, shares add up to 100%'
+                : res.status === 'none'
+                ? hi ? 'कोई नॉमिनी नहीं। बैंक में जोड़ें।' : 'No nominee. Add one at the bank.'
+                : res.status === 'shares'
+                ? hi ? `शेयर ${res.totalShare}% हैं, 100% नहीं।` : `Shares add up to ${res.totalShare}%, not 100%. Fix at the bank.`
+                : hi ? 'नाबालिग नॉमिनी, अभिभावक नहीं।' : 'Minor nominee with no guardian named.';
+            return (
+              <div key={acc.id} className="flex items-start gap-3 rounded-2xl bg-[var(--color-elevated)] p-4">
+                <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone }} />
+                <div className="min-w-0">
+                  <p className="text-[16px] font-semibold text-[var(--color-text)]">{getAccountLabel(acc, members, language)}</p>
+                  <p className="mt-0.5 text-[14px] text-[var(--color-muted)]">
+                    {(acc.nominees ?? []).map((n) => `${n.name} ${n.share}%`).join(' · ') || (hi ? 'कोई नहीं' : 'None')}
+                  </p>
+                  <p className="mt-1 text-[14px] font-semibold" style={{ color: tone }}>{line}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* One card per member */}
       <section className="grid grid-cols-1 gap-[var(--space-card-gap)] lg:grid-cols-2">

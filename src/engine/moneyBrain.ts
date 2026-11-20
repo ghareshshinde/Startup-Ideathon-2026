@@ -72,6 +72,10 @@ export const INITIAL_FAMILY_ACCOUNTS: FamilyAccount[] = [
     bank: 'HDFC',
     last4: '4821',
     balance: 18000,
+    nominees: [
+      { name: 'Priya', relation: 'spouse', share: 50 },
+      { name: 'Rohan', relation: 'son', share: 30 },
+    ],
   },
   {
     id: 'acc-rajesh-sbi',
@@ -79,6 +83,7 @@ export const INITIAL_FAMILY_ACCOUNTS: FamilyAccount[] = [
     bank: 'SBI',
     last4: '0917',
     balance: 9000,
+    nominees: [{ name: 'Sunita', relation: 'spouse', share: 100 }],
   },
   {
     id: 'acc-sunita-icici',
@@ -86,6 +91,7 @@ export const INITIAL_FAMILY_ACCOUNTS: FamilyAccount[] = [
     bank: 'ICICI',
     last4: '3310',
     balance: 18000,
+    nominees: [],
   },
   {
     id: 'acc-priya-axis',
@@ -93,6 +99,10 @@ export const INITIAL_FAMILY_ACCOUNTS: FamilyAccount[] = [
     bank: 'Axis',
     last4: '7702',
     balance: 26500,
+    nominees: [
+      { name: 'Rohan', relation: 'son', share: 60 },
+      { name: 'Aarav', relation: 'spouse', share: 30 },
+    ],
   },
 ];
 

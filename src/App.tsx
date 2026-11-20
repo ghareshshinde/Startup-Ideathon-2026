@@ -3,6 +3,7 @@ import { vaultSensitiveValues } from './services/piiVault';
 import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
+import { checkNominees } from './engine/nomineeCheck';
 import { DoThisFirst } from './components/DoThisFirst';
 import { DocumentReaderModal } from './components/DocumentReader';
 import { FamilyTab } from './components/FamilyTab';
@@ -18,6 +19,7 @@ import {
   INITIAL_UNREAD_MESSAGES,
   STRINGS,
   UNIFIED_FILTERS,
+  formatINR,
 } from './config/strings';
 import { maskSensitiveData } from './engine/masker';
 import {
@@ -1025,6 +1027,49 @@ export default function App() {
                 language={language}
                 onShowOnMap={handleShowOnMap}
               />
+
+              {/* 3. Also worth a look: nominee gaps and idle money (computed in code) */}
+              {(() => {
+                const nomineeIssues = checkNominees(accounts).filter((r) => r.status !== 'ok').length;
+                const idle = items.filter((it) => /wallet|fastag/i.test(`${it.name} ${it.provider}`));
+                const idleTotal = idle.reduce((sum, it) => sum + it.amount, 0);
+                if (nomineeIssues === 0 && idleTotal === 0) return null;
+                const hiL = language === 'hi';
+                return (
+                  <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {nomineeIssues > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('family')}
+                        className="flex items-center justify-between gap-4 rounded-[22px] bg-[var(--color-surface)] p-6 text-left ring-1 ring-inset ring-[var(--color-border)] hover:bg-[var(--color-elevated)] cursor-pointer"
+                      >
+                        <div>
+                          <p className="text-[19px] font-semibold text-[var(--color-text)]">
+                            {hiL ? `${nomineeIssues} खातों में नॉमिनी ठीक करें` : `${nomineeIssues} accounts need a nominee fix`}
+                          </p>
+                          <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                            {hiL ? 'ताकि पैसा परिवार तक बिना झंझट पहुंचे' : 'So the money reaches the family without a fight'}
+                          </p>
+                        </div>
+                        <span className="font-num text-[28px] font-semibold text-[var(--color-soon)]">{nomineeIssues}</span>
+                      </button>
+                    )}
+                    {idleTotal > 0 && (
+                      <div className="flex items-center justify-between gap-4 rounded-[22px] bg-[var(--color-surface)] p-6 ring-1 ring-inset ring-[var(--color-border)]">
+                        <div>
+                          <p className="text-[19px] font-semibold text-[var(--color-text)]">
+                            {hiL ? 'ऐप वॉलेट में पड़ा पैसा' : 'Money sitting idle in app wallets'}
+                          </p>
+                          <p className="mt-1 text-[15px] text-[var(--color-muted)]">
+                            {hiL ? 'रिफंड मांगें या इस्तेमाल करें' : 'Ask for a refund or use it before it expires'}
+                          </p>
+                        </div>
+                        <span className="font-num text-[28px] font-semibold text-[var(--color-safe)]">{formatINR(idleTotal)}</span>
+                      </div>
+                    )}
+                  </section>
+                );
+              })()}
 
               {/* 4. Add document primary button (shown here when items exist; 0-item state shows it in HeroVerdict) */}
               {items.length > 0 && (

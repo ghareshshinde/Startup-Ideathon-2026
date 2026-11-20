@@ -42,12 +42,21 @@ export interface FamilyMember {
   shortLabelHi: string;
 }
 
+export interface Nominee {
+  name: string;
+  relation: string;
+  share: number; // percent
+  isMinor?: boolean;
+  guardian?: string;
+}
+
 export interface FamilyAccount {
   id: string;
   holderId: string;
   bank: string;
   last4: string;
   balance: number;
+  nominees?: Nominee[];
 }
 
 export interface SourceQuotes {
