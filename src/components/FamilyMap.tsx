@@ -579,6 +579,10 @@ export function FamilyMap({
       if (isZoomedIn) {
         return isLit ? '0.84' : String(DIM_OPACITY);
       }
+      // At-risk items always carry a quiet label so the map reads at a glance
+      if (d.isAtRisk || d.tone === 'income') {
+        return isLit ? '0.78' : String(DIM_OPACITY);
+      }
       return '0';
     });
   }, []);
