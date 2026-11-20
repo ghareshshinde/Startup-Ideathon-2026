@@ -8,6 +8,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { maskSensitiveData } from './src/engine/masker.ts';
 import { apiRateLimit, guardEgress, securityHeaders } from './server/security.ts';
 import { readMoneyMailByRules } from './server/ruleReader.ts';
+import { evaluateHouseholdMoney } from './src/engine/moneyBrain.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import {
   attachLiveVoiceServer,
@@ -773,6 +774,45 @@ async function startServer() {
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Unexpected error while asking Saarthi.';
+      // Gemini unavailable (quota, key, outage): answer from the money engine in code
+      const snap = req.body?.snapshot as HouseholdSnapshot | undefined;
+      if (snap && Array.isArray(snap.items) && Array.isArray(snap.members) && Array.isArray(snap.accounts)) {
+        try {
+          const lang: Language = req.body?.language === 'hi' ? 'hi' : 'en';
+          const q = String(req.body?.question ?? '').toLowerCase();
+          const { evaluated } = evaluateHouseholdMoney(snap.items, snap.members, snap.accounts, lang, snap.todayISO);
+          const member = snap.members.find((m) =>
+            [m.name, m.shortLabelEn, m.shortLabelHi].some((n) => n && q.includes(n.toLowerCase()))
+          );
+          const urgent = evaluated.filter(
+            (e) =>
+              (e.status === 'at_risk' || e.status === 'due_soon') &&
+              (!member || e.item.ownerMemberId === member.id ||
+                snap.accounts.some((a) => a.id === e.item.accountId && a.holderId === member.id))
+          );
+          const answer =
+            urgent.length === 0
+              ? lang === 'hi'
+                ? 'अगले 30 दिनों में सब कवर है।'
+                : 'Everything is covered for the next 30 days.'
+              : lang === 'hi'
+              ? `${urgent.length} चीज़ों पर ध्यान चाहिए। पहले: ${urgent[0].actionLine}।`
+              : `${urgent.length} ${urgent.length === 1 ? 'thing needs' : 'things need'} attention. First: ${urgent[0].actionLine}.`;
+          console.warn(`[Saarthi /api/ask] Gemini unavailable, answered from the engine`);
+          res.json({
+            answer,
+            agentName: 'Saarthi engine',
+            toolsUsed: ['money_engine'],
+            usedGoogleSearch: false,
+            sources: [],
+            verified: true,
+            engine: 'rules',
+          });
+          return;
+        } catch {
+          // fall through to the error below
+        }
+      }
       const status =
         message.includes('API_KEY') || message.includes('PERMISSION_DENIED')
           ? 403

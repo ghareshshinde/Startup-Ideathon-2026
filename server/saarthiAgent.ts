@@ -36,7 +36,7 @@ export interface AskTurnResult {
   usedGoogleSearch: boolean;
   sources: AskSourceLink[];
   verified: boolean;
-  engine: 'adk' | 'genai-fallback';
+  engine: 'adk' | 'genai-fallback' | 'rules';
 }
 
 const MAX_SENTENCES = 2;
