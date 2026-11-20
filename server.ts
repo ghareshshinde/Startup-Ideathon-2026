@@ -812,14 +812,43 @@ async function startServer() {
               (!member || e.item.ownerMemberId === member.id ||
                 snap.accounts.some((a) => a.id === e.item.accountId && a.holderId === member.id))
           );
-          const answer =
+          // A question that names a specific due (LIC, home loan, card...) gets that due's own answer
+          const STOPW = new Set(['the', 'this', 'that', 'week', 'month', 'pay', 'can', 'his', 'her', 'my', 'is', 'will', 'when', 'what', 'premium', 'bill', 'due', 'for', 'and', 'next', 'does', 'have', 'enough']);
+          const qWords = (q.match(/[a-z\u0900-\u097f]{3,}/g) ?? []).filter((w) => !STOPW.has(w) && !['needs', 'before', 'monday', 'tuesday', 'today', 'money', 'short'].includes(w));
+          const scored = evaluated
+            .map((e) => {
+              const hay = `${e.item.name} ${e.item.provider} ${e.displayTitle}`.toLowerCase();
+              const score = qWords.filter((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(hay)).length;
+              return { e, score };
+            })
+            .filter((x) => x.score > 0 && (!member || x.e.item.ownerMemberId === member.id ||
+              snap.accounts.some((a) => a.id === x.e.item.accountId && a.holderId === member.id)))
+            .sort((a, b) => b.score - a.score);
+          const hit = scored[0]?.e;
+          const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+          const specific = hit
+            ? (() => {
+                const it = hit.item;
+                const amt = inr(it.premium ?? it.emi ?? it.amount);
+                const when = hit.daysFromToday < 0
+                  ? (lang === 'hi' ? `${-hit.daysFromToday} दिन पहले देय था` : `was due ${-hit.daysFromToday} days ago`)
+                  : hit.daysFromToday === 0
+                  ? (lang === 'hi' ? 'आज देय है' : 'is due today')
+                  : (lang === 'hi' ? `${hit.daysFromToday} दिन में देय है` : `is due in ${hit.daysFromToday} days`);
+                const ok = hit.status !== 'at_risk';
+                return lang === 'hi'
+                  ? `${hit.displayTitle}: ${amt} ${when}। ${ok ? 'खाते में पैसा पूरा है।' : `समय पर नहीं कटेगा। ${hit.actionLine}।`}`
+                  : `${hit.displayTitle}: ${amt} ${when}. ${ok ? 'The account has enough to cover it.' : `${hit.daysFromToday < 0 ? 'It is still unpaid and the account is short.' : 'It will not go through on time.'} ${hit.actionLine}.`}`;
+              })()
+            : null;
+          const answer = specific ?? (
             urgent.length === 0
               ? lang === 'hi'
                 ? 'अगले 30 दिनों में सब कवर है।'
                 : 'Everything is covered for the next 30 days.'
               : lang === 'hi'
               ? `${urgent.length} चीज़ों पर ध्यान चाहिए। पहले: ${urgent[0].actionLine}।`
-              : `${urgent.length} ${urgent.length === 1 ? 'thing needs' : 'things need'} attention. First: ${urgent[0].actionLine}.`;
+              : `${urgent.length} ${urgent.length === 1 ? 'thing needs' : 'things need'} attention. First: ${urgent[0].actionLine}.`);
           console.warn(`[Saarthi /api/ask] Gemini unavailable, answered from the engine`);
           res.json({
             answer,
