@@ -238,9 +238,10 @@ export function BrainNetwork({ language }: BrainNetworkProps) {
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
           const ph = i * 1.7;
-          const amp = n.kind === 'fact' ? 0.05 : 0.025;
-          n.vx = (n.vx ?? 0) + Math.sin(tt * 0.6 + ph) * amp;
-          n.vy = (n.vy ?? 0) + Math.cos(tt * 0.5 + ph * 1.3) * amp;
+          const f = 0.35 + ((i * 37) % 23) / 60;
+          const amp = n.kind === 'fact' ? 0.22 : n.kind === 'person' ? 0.05 : 0.16;
+          n.vx = (n.vx ?? 0) + Math.sin(tt * f + ph) * amp;
+          n.vy = (n.vy ?? 0) + Math.cos(tt * f * 0.85 + ph * 1.3) * amp;
         }
         sim.alphaTarget(0.05);
         sim.tick();

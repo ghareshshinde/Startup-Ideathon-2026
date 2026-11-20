@@ -614,7 +614,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       previewLabel: 'Live household verdict',
       previewOpenHint: 'Open full view',
       storiesAria: 'Why families miss payments',
-      storyOneTitle: "Papa's LIC premium: the cheque was returned.",
+      storyOneTitle: 'An insurance premium was missed. The cheque came back.',
       storyOneBody: 'Money was in the other account.',
       storyTwoTitle: 'Your Google Cloud bill: card declined, site went down.',
       storyTwoBody: 'Money was in the other account.',
@@ -674,8 +674,8 @@ export const STRINGS: Record<Language, AppStrings> = {
     relations: {
       you: 'You',
       spouse: 'Spouse',
-      papa: 'Papa',
-      mummy: 'Mummy',
+      papa: 'Father',
+      mummy: 'Mother',
       son_student: 'Son, student',
     },
     heroNeedsYouBefore: (count, weekday) =>
@@ -1180,7 +1180,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       previewLabel: 'लाइव परिवार स्थिति',
       previewOpenHint: 'पूरा विवरण खोलें',
       storiesAria: 'भुगतान क्यों चूकते हैं',
-      storyOneTitle: 'पापा का LIC प्रीमियम: चेक लौट गया।',
+      storyOneTitle: 'बीमा प्रीमियम छूट गया। चेक लौट आया।',
       storyOneBody: 'पैसा दूसरे खाते में पड़ा था।',
       storyTwoTitle: 'आपका Google Cloud बिल: कार्ड अस्वीकार, साइट बंद हो गई।',
       storyTwoBody: 'पैसा दूसरे खाते में पड़ा था।',
@@ -1240,8 +1240,8 @@ export const STRINGS: Record<Language, AppStrings> = {
     relations: {
       you: 'आप',
       spouse: 'जीवनसाथी',
-      papa: 'पापा',
-      mummy: 'मम्मी',
+      papa: 'पिता',
+      mummy: 'माता',
       son_student: 'बेटा, छात्र',
     },
     heroNeedsYouBefore: (count, weekday) =>

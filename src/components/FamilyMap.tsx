@@ -1420,8 +1420,8 @@ export function FamilyMap({
         for (const n of nodes) {
           let h = 0;
           for (let k = 0; k < n.id.length; k++) h = (h * 31 + n.id.charCodeAt(k)) % 997;
-          const amp = n.kind === 'item' ? 5 : n.kind === 'account' ? 3.5 : 2.5;
-          offs.set(n.id, [Math.sin(tt * 0.55 + h) * amp, Math.cos(tt * 0.45 + h * 1.3) * amp]);
+          const amp = n.kind === 'item' ? 12 : n.kind === 'account' ? 8 : 5;
+          offs.set(n.id, [Math.sin(tt * (0.7 + (h % 7) / 20) + h) * amp, Math.cos(tt * (0.6 + (h % 5) / 20) + h * 1.3) * amp]);
         }
         const px = (n: GraphNode) => safeCoord(n.x) + (offs.get(n.id)?.[0] ?? 0);
         const py = (n: GraphNode) => safeCoord(n.y) + (offs.get(n.id)?.[1] ?? 0);
