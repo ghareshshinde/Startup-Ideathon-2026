@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
 import { maskSensitiveData } from './src/engine/masker.ts';
 import { apiRateLimit, guardEgress, securityHeaders } from './server/security.ts';
+import { readMoneyMailByRules } from './server/ruleReader.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import {
   attachLiveVoiceServer,
@@ -425,6 +426,32 @@ function createGeminiClient(apiVersion?: string): GoogleGenAI {
   });
 }
 
+function respondWithRuleReads(
+  res: express.Response,
+  rawMessages: unknown,
+  referenceDate: string
+): void {
+  const list = Array.isArray(rawMessages) ? rawMessages : [];
+  let idx = 0;
+  const results = list
+    .filter(
+      (m): m is { id: string; maskedText: string } =>
+        Boolean(m && typeof m === 'object' && typeof (m as { id?: unknown }).id === 'string' && typeof (m as { maskedText?: unknown }).maskedText === 'string')
+    )
+    .slice(0, MAX_BATCH_MESSAGES)
+    .map((m) => {
+      const safe = maskSensitiveData(m.maskedText).maskedText;
+      const items = readMoneyMailByRules(safe, referenceDate).map((it) => {
+        const out = sanitizeExtractedItem(it as unknown as Record<string, unknown>, idx, referenceDate);
+        idx += 1;
+        return { ...out, readBy: 'rules' };
+      });
+      return { messageId: m.id.trim().slice(0, 80), items };
+    });
+  console.warn(`[Saarthi /api/read] Gemini unavailable, read ${results.length} message(s) with rules`);
+  res.json({ results, readBy: 'rules' });
+}
+
 async function startServer() {
   const app = express();
   app.use(securityHeaders);
@@ -444,6 +471,14 @@ async function startServer() {
 
     // Circuit breaker check: fast-fail for 60s after 3 consecutive quota errors
     const now = Date.now();
+    if (now < readCircuitOpenUntilMs && Array.isArray(req.body?.messages)) {
+      respondWithRuleReads(
+        res,
+        req.body.messages,
+        normalizeISO(req.body?.referenceDate, new Date().toISOString().slice(0, 10))
+      );
+      return;
+    }
     if (now < readCircuitOpenUntilMs) {
       const retryAfterSeconds = Math.max(
         1,
@@ -583,6 +618,10 @@ async function startServer() {
             readCircuitOpenUntilMs = Date.now() + CIRCUIT_BREAKER_MS;
             retryAfterSeconds = Math.max(retryAfterSeconds, 60);
           }
+          // Gemini is out of quota: read the same masked messages with deterministic rules
+          void retryAfterSeconds;
+          respondWithRuleReads(res, validBatch, referenceDate);
+          return;
           res.setHeader('Retry-After', String(retryAfterSeconds));
           res.status(429).json({
             error: 'Gemini limit reached.',
@@ -592,6 +631,10 @@ async function startServer() {
           return;
         }
 
+        // Any other Gemini failure during a Gmail scan: still read the mail with rules
+        console.error(`[Saarthi /api/read] Gemini batch failed: ${cleanMsg}`);
+        respondWithRuleReads(res, validBatch, referenceDate);
+        return;
         const status =
           cleanMsg.includes('API_KEY') || cleanMsg.includes('PERMISSION_DENIED')
             ? 403

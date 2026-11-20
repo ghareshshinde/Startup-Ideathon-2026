@@ -15,11 +15,12 @@ const METADATA_CONCURRENCY = 5;
 const MAX_BODY_CHARS = 3200;
 
 // Fetch up to 50 recent messages from the last 6 months, then pre-filter locally with zero AI calls
-export const GMAIL_RECENT_QUERY = 'newer_than:180d';
+export const GMAIL_RECENT_QUERY =
+  'newer_than:180d -category:promotions -category:social (EMI OR premium OR "credit card" OR statement OR "amount due" OR "due date" OR debited OR credited OR salary OR SIP OR invoice OR bill OR renewal OR autopay OR mandate OR loan OR policy OR payment)';
 
 // Zero-AI local filter matching sender or subject against household money words
 const MONEY_KEYWORD_RE =
-  /\b(bank|card|emi|loan|premium|policy|statement|sip|due|debited|credited|bill|renewal|wallet|refund|salary|pension)\b/i;
+  /\b(bank|card|emi|loan|premium|policy|statement|sip|due|debited|credited|bill|renewal|wallet|refund|salary|pension|payment|invoice|receipt|transaction|upi|insurance|mutual fund|nach|autopay|mandate|subscription|rent|fees?|tax|itr|lic|nps|epf)\b/i;
 
 export const SAARTHI_CLIENT_SESSION_ID = `saarthi-${Date.now().toString(36)}-${Math.random()
   .toString(36)
