@@ -106,6 +106,34 @@ export function TopBar({
           </nav>
         )}
 
+        {mode === 'landing' && (
+          <nav aria-label="Sections" className="hidden items-center gap-1 lg:flex">
+            {(language === 'hi'
+              ? [
+                  ['how-it-works', 'कैसे काम करता है'],
+                  ['cost', 'नुकसान'],
+                  ['trust', 'सुरक्षा'],
+                  ['google', 'Google AI'],
+                ]
+              : [
+                  ['how-it-works', 'How it works'],
+                  ['cost', 'What a miss costs'],
+                  ['trust', 'Security'],
+                  ['google', 'Built on Google'],
+                ]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="rounded-full px-3.5 py-2 text-[15px] font-medium text-[var(--color-muted)] transition-colors hover:bg-[var(--color-elevated)] hover:text-[var(--color-text)] cursor-pointer"
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+
         {/* Right: Streamlined landing controls OR app family switcher dropdown + EN/HI */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
           {mode === 'landing' ? (
@@ -114,7 +142,7 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={onHowItWorks}
-                  className="hidden sm:inline-flex min-h-[38px] items-center px-2.5 text-xs font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] whitespace-nowrap cursor-pointer"
+                  className="hidden sm:inline-flex lg:hidden min-h-[38px] items-center px-2.5 text-sm font-medium text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] whitespace-nowrap cursor-pointer"
                 >
                   {s.landing.howItWorksCta}
                 </button>
@@ -154,7 +182,7 @@ export function TopBar({
               <button
                 type="button"
                 onClick={() => onSelectTab('home')}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[var(--radius-btn)] bg-[var(--color-btn-primary-bg)] px-3.5 text-xs font-semibold text-[var(--color-btn-primary-ink)] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--color-btn-primary-bg)] px-5 text-[15px] font-semibold text-[var(--color-btn-primary-ink)] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>{s.landing.openSaarthiCta}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

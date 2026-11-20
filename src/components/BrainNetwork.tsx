@@ -223,7 +223,16 @@ export function BrainNetwork({ members, accounts, evaluatedItems, language }: Br
       const dt = Math.min(50, now - last);
       last = now;
       if (!reduceMotion) {
-        sim.alphaTarget(0.012);
+        // Every neuron keeps floating: a slow, unique wander on top of the force layout
+        const tt = now / 1000;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const ph = i * 1.7;
+          const amp = n.kind === 'fact' ? 0.05 : 0.025;
+          n.vx = (n.vx ?? 0) + Math.sin(tt * 0.6 + ph) * amp;
+          n.vy = (n.vy ?? 0) + Math.cos(tt * 0.5 + ph * 1.3) * amp;
+        }
+        sim.alphaTarget(0.05);
         sim.tick();
         if (Math.random() < 0.18 && coreLinks.length) {
           pulses.push({ link: coreLinks[Math.floor(Math.random() * coreLinks.length)], t: 0, speed: 0.0009 + Math.random() * 0.0012 });

@@ -227,7 +227,7 @@ export function LandingPage({
       </section>
 
       {/* 2. Two real stories */}
-      <section className={`${SECTION} py-24 md:py-32`}>
+      <section id="stories" className={`${SECTION} scroll-mt-20 py-24 md:py-32`}>
         <h2 className="landing-h2 max-w-[22ch]">{L.storiesTitle}</h2>
         <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
           {[
@@ -251,7 +251,7 @@ export function LandingPage({
       </section>
 
       {/* 3. What a miss costs */}
-      <section className={`${SECTION} py-24 md:py-32`}>
+      <section id="cost" className={`${SECTION} scroll-mt-20 py-24 md:py-32`}>
         <h2 className="landing-h2 max-w-[20ch]">{L.costTitle}</h2>
         <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className={`${CARD} p-3 lg:col-span-7`}>
@@ -309,7 +309,7 @@ export function LandingPage({
       </section>
 
       {/* 5. Built on Google AI (only services wired in this app) */}
-      <section className={`${SECTION} py-24 md:py-32`}>
+      <section id="google" className={`${SECTION} scroll-mt-20 py-24 md:py-32`}>
         <h2 className="landing-h2">{L.stackTitle}</h2>
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {L.stackItems.map((item, idx) => {
@@ -334,7 +334,7 @@ export function LandingPage({
       </section>
 
       {/* 6. Trust */}
-      <section className={`${SECTION} py-24 md:py-32`}>
+      <section id="trust" className={`${SECTION} scroll-mt-20 py-24 md:py-32`}>
         <h2 className="landing-h2">{L.trustTitle}</h2>
         <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
           {L.trustItems.map((label, idx) => {
@@ -363,10 +363,54 @@ export function LandingPage({
         </button>
       </section>
 
-      <footer className={`${SECTION} border-t border-[var(--color-border)] py-10`}>
-        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-          <SaarthiBrand language={language} size="sm" showMark={false} />
-          <p className="text-[14px] text-[var(--color-muted)]">{L.footerAttribution}</p>
+      <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+        <div className={`${SECTION} grid grid-cols-2 gap-10 py-14 md:grid-cols-4`}>
+          <div className="col-span-2 md:col-span-1">
+            <SaarthiBrand language={language} size="sm" />
+            <p className="mt-4 max-w-[28ch] text-[15px] leading-relaxed text-[var(--color-muted)]">
+              {language === 'hi'
+                ? 'भारतीय परिवारों के लिए AI मनी ब्रेन। सारथी तैयार करता है, फ़ैसला आपका।'
+                : 'The AI money brain for Indian families. Saarthi prepares; you decide.'}
+            </p>
+          </div>
+          {[
+            {
+              title: language === 'hi' ? 'प्रोडक्ट' : 'Product',
+              items: language === 'hi' ? ['होम', 'परिवार का नक्शा', 'इनबॉक्स', 'सारथी से पूछें'] : ['Home', 'Family map', 'Inbox', 'Ask Saarthi'],
+            },
+            {
+              title: language === 'hi' ? 'भरोसा' : 'Trust',
+              items:
+                language === 'hi'
+                  ? ['AI से पहले मास्किंग', 'डिवाइस पर PII वॉल्ट', 'कोड से गिने आंकड़े', 'पैसा कभी नहीं हिलता']
+                  : ['Masked before AI', 'On-device PII vault', 'Numbers decided by code', 'Never moves money'],
+            },
+            {
+              title: language === 'hi' ? 'बना है' : 'Built with',
+              items: ['Gemini', 'Agent Development Kit', 'Gemini Live API', 'Google AI Studio'],
+            },
+          ].map((col) => (
+            <div key={col.title}>
+              <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">{col.title}</p>
+              <ul className="mt-4 space-y-2.5">
+                {col.items.map((it) => (
+                  <li key={it}>
+                    <button
+                      type="button"
+                      onClick={col.title === 'Product' || col.title === 'प्रोडक्ट' ? onOpenApp : undefined}
+                      className="text-left text-[15px] text-[var(--color-text)] opacity-80 transition-opacity hover:opacity-100 cursor-pointer"
+                    >
+                      {it}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className={`${SECTION} flex flex-col items-start justify-between gap-2 border-t border-[var(--color-border)] py-6 text-[14px] text-[var(--color-muted)] sm:flex-row sm:items-center`}>
+          <span>© 2026 Saarthi · {language === 'hi' ? 'भारत में बना' : 'Made in India'}</span>
+          <span>{L.footerAttribution}</span>
         </div>
       </footer>
     </div>

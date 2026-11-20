@@ -1413,6 +1413,26 @@ export function FamilyMap({
               -Math.max(46, Math.min(88, span * 0.36))
             ).path;
           });
+      } else if (!reduced) {
+        // 1b. Idle float: every neuron drifts gently around its resting spot
+        const tt = now / 1000;
+        const offs = new Map<string, [number, number]>();
+        for (const n of nodes) {
+          let h = 0;
+          for (let k = 0; k < n.id.length; k++) h = (h * 31 + n.id.charCodeAt(k)) % 997;
+          const amp = n.kind === 'item' ? 5 : n.kind === 'account' ? 3.5 : 2.5;
+          offs.set(n.id, [Math.sin(tt * 0.55 + h) * amp, Math.cos(tt * 0.45 + h * 1.3) * amp]);
+        }
+        const px = (n: GraphNode) => safeCoord(n.x) + (offs.get(n.id)?.[0] ?? 0);
+        const py = (n: GraphNode) => safeCoord(n.y) + (offs.get(n.id)?.[1] ?? 0);
+        nodeGroupSelection.attr('transform', (d) => `translate(${px(d).toFixed(1)}, ${py(d).toFixed(1)})`);
+        linksSelection.attr('d', (l) => {
+          const src = nodeMap.get(l.sourceId);
+          const tgt = nodeMap.get(l.targetId);
+          if (!src || !tgt) return '';
+          const span = Math.hypot(px(tgt) - px(src), py(tgt) - py(src));
+          return computeCurveGeometry(px(src), py(src), px(tgt), py(tgt), getLinkCurveOffset(l, span)).path;
+        });
       }
 
       // 2. Detect day change -> fire due-date bursts

@@ -603,7 +603,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       ask: 'Ask',
     },
     landing: {
-      heroHeadline: "Your family's money, before it bounces.",
+      heroHeadline: 'No missed EMI. No money lost.',
       heroSubline:
         "Saarthi reads your family's bills, loans and income, and tells you which account will fall short, days before it does.",
       openSaarthiCta: 'Get started',
@@ -611,7 +611,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       previewLabel: 'Live household verdict',
       previewOpenHint: 'Open full view',
       storiesAria: 'Why families miss payments',
-      storyOneTitle: "Papa's LIC premium: cheque bounced.",
+      storyOneTitle: "Papa's LIC premium: the cheque was returned.",
       storyOneBody: 'Money was in the other account.',
       storyTwoTitle: 'Your Google Cloud bill: card declined, site went down.',
       storyTwoBody: 'Money was in the other account.',
@@ -885,7 +885,7 @@ export const STRINGS: Record<Language, AppStrings> = {
     confidenceLabel: 'Extraction confidence',
     autoDebitYes: 'Auto-debit on',
     autoDebitNo: 'Manual payment',
-    bouncedLabel: 'Bounced',
+    bouncedLabel: 'Missed',
     currentValueLabel: 'Current value',
     outstandingLabel: 'Outstanding',
     interestRateLabel: 'Interest rate',
@@ -1008,8 +1008,8 @@ export const STRINGS: Record<Language, AppStrings> = {
       salaryExpHi: 'मासिक वेतन 6 दिनों में खाते में आएगा।',
       bajajShort: 'Bajaj EMI',
       bajajName: 'Bajaj Finserv EMI',
-      bajajExpEn: 'EMI bounced because bank balance was insufficient.',
-      bajajExpHi: 'कम बैलेंस के कारण ईएमआई बाउंस हो गई।',
+      bajajExpEn: 'EMI was missed because the balance was too low.',
+      bajajExpHi: 'कम बैलेंस के कारण ईएमआई छूट गई।',
       rohanLoanShort: 'student loan',
       rohanLoanName: 'SBI Education Loan EMI',
       rohanLoanExpEn: 'Rohan education loan EMI debits Rajesh SBI in 4 days.',
@@ -1038,7 +1038,7 @@ export const STRINGS: Record<Language, AppStrings> = {
     formatRiskDetail: (detail) => {
       switch (detail.type) {
         case 'bounced':
-          return 'Bounced';
+          return 'Missed';
         case 'shortfall':
           return detail.days !== null
             ? `Short ${formatINR(detail.shortAmount)} for ${detail.days} ${
@@ -1166,7 +1166,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       ask: 'पूछें',
     },
     landing: {
-      heroHeadline: 'परिवार का पैसा, बाउंस होने से पहले।',
+      heroHeadline: 'कोई EMI नहीं छूटेगी। कोई पैसा नहीं डूबेगा।',
       heroSubline:
         'सारथी आपके परिवार के बिल, लोन और आय पढ़ता है और दिन पहले बता देता है कि किस खाते में पैसे कम पड़ेंगे।',
       openSaarthiCta: 'शुरू करें',
@@ -1174,7 +1174,7 @@ export const STRINGS: Record<Language, AppStrings> = {
       previewLabel: 'लाइव परिवार स्थिति',
       previewOpenHint: 'पूरा विवरण खोलें',
       storiesAria: 'भुगतान क्यों चूकते हैं',
-      storyOneTitle: 'पापा का LIC प्रीमियम: चेक बाउंस हो गया।',
+      storyOneTitle: 'पापा का LIC प्रीमियम: चेक लौट गया।',
       storyOneBody: 'पैसा दूसरे खाते में पड़ा था।',
       storyTwoTitle: 'आपका Google Cloud बिल: कार्ड अस्वीकार, साइट बंद हो गई।',
       storyTwoBody: 'पैसा दूसरे खाते में पड़ा था।',
@@ -1445,7 +1445,7 @@ export const STRINGS: Record<Language, AppStrings> = {
     confidenceLabel: 'विश्वसनीयता',
     autoDebitYes: 'ऑटो-डेबिट चालू',
     autoDebitNo: 'मैन्युअल भुगतान',
-    bouncedLabel: 'बाउंस',
+    bouncedLabel: 'छूट गई',
     currentValueLabel: 'वर्तमान मूल्य',
     outstandingLabel: 'बकाया राशि',
     interestRateLabel: 'ब्याज दर',
@@ -1568,8 +1568,8 @@ export const STRINGS: Record<Language, AppStrings> = {
       salaryExpHi: 'मासिक वेतन 6 दिनों में खाते में आएगा।',
       bajajShort: 'बजाज EMI',
       bajajName: 'Bajaj Finserv EMI',
-      bajajExpEn: 'EMI bounced because bank balance was insufficient.',
-      bajajExpHi: 'कम बैलेंस के कारण ईएमआई बाउंस हो गई।',
+      bajajExpEn: 'EMI was missed because the balance was too low.',
+      bajajExpHi: 'कम बैलेंस के कारण ईएमआई छूट गई।',
       rohanLoanShort: 'एजुकेशन लोन',
       rohanLoanName: 'SBI एजुकेशन लोन EMI',
       rohanLoanExpEn: 'Rohan education loan EMI debits Rajesh SBI in 4 days.',
@@ -1598,7 +1598,7 @@ export const STRINGS: Record<Language, AppStrings> = {
     formatRiskDetail: (detail) => {
       switch (detail.type) {
         case 'bounced':
-          return 'बाउंस';
+          return 'छूट गई';
         case 'shortfall':
           return detail.days !== null
             ? `${detail.days} दिन के लिए ${formatINR(detail.shortAmount)} कम`
