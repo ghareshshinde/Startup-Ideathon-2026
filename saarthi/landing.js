@@ -44,17 +44,18 @@ function updateCopy(y) {
   });
 }
 
-/* six authored states of one persistent world */
+/* seven authored states of one persistent world */
 const STATES = [
   { face: [24, 50], dist: 8.4, sx: 1.6, highlight: .5, arcs: 0 },
   { face: 'mid:you,parents', dist: 8.6, sx: 1.55, sy: -.1, highlight: .8, arcs: 1, warm: .35 },
   { face: [22, 70], dist: 6.2, sx: 1.05, sy: -.05, highlight: 1, arcs: 1, docs: 1, core: .85, warm: .55 },
   { face: [19, 75], dist: 5.0, sx: .5, sy: -.05, highlight: 1, arcs: 1, core: 1, beams: 1, warm: .7 },
+  { face: [22, 72], dist: 6.8, sx: 1.4, sy: -.05, highlight: 1, arcs: 1, core: .7, warm: .8 },
   { face: 'mid:you,parents', dist: 8.4, sx: 1.55, sy: -.1, highlight: .9, arcs: 1, warm: .5 },
   { face: [44, 62], dist: 6.4, sy: -2.75, highlight: .8, arcs: 1, warm: .35 },
 ];
 const MOBILE = STATES.map(s => ({ ...s, dist: s.dist * 1.55 + 1.5, sx: 0, sy: (s.sy || 0) + .95 }));
-MOBILE[5] = { ...MOBILE[5], dist: 10.5, sy: -4.1 };
+MOBILE[6] = { ...MOBILE[6], dist: 10.5, sy: -4.1 };
 
 const globe = createGlobe({
   THREE, addons: { EffectComposer, RenderPass, UnrealBloomPass, OutputPass }, topojson,
@@ -85,9 +86,9 @@ function tick() {
   if (!globe) return;
   const c = chapterFromScroll(y);
   globe.setTarget(c);
-  document.documentElement.classList.toggle('at-close', globe.rig.smooth > 4.6);
-  const payOn = Math.abs(globe.rig.smooth - 4) < .6;
-  globe.setPulse(payOn ? sectionProgress(4, y) : null);
+  document.documentElement.classList.toggle('at-close', globe.rig.smooth > 5.6);
+  const payOn = Math.abs(globe.rig.smooth - 5) < .6;
+  globe.setPulse(payOn ? sectionProgress(5, y) : null);
   placeTags(globe.rig.smooth);
 }
 measure();
