@@ -4,6 +4,12 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// Saarthi family pages: plain HTML on the shared saarthi-ui kit, built as extra Vite pages.
+const saarthiPages = Object.fromEntries(
+  ['saarthi/index.html', ...fs.readdirSync(path.resolve(__dirname, 'saarthi/app')).filter((f) => f.endsWith('.html')).map((f) => `saarthi/app/${f}`)]
+    .map((f) => [f.replace(/\.html$/, '').replace(/\//g, '-'), path.resolve(__dirname, f)]),
+);
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -27,7 +33,23 @@ export default defineConfig(() => {
           }
         },
       },
+      // The icon sprite is referenced by <use href>, which Vite does not bundle. Copy it.
+      {
+        name: 'copy-saarthi-icons',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) return;
+          const out = path.resolve(__dirname, 'dist/saarthi/saarthi-ui');
+          fs.mkdirSync(out, {recursive: true});
+          fs.copyFileSync(path.resolve(__dirname, 'saarthi/saarthi-ui/icons.svg'), path.join(out, 'icons.svg'));
+        },
+      },
     ],
+    build: {
+      rollupOptions: {
+        input: {main: path.resolve(__dirname, 'index.html'), ...saarthiPages},
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

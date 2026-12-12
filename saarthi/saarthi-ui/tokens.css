@@ -1,0 +1,25 @@
+/* Saarthi UI tokens. Product-neutral: colour, type, space, radius, motion. */
+:root{
+  /* ground and text */
+  --ink:#04060B; --ink-2:#0A0F1A; --ink-3:#111827; --line:rgba(237,241,247,.12); --line-2:rgba(237,241,247,.22);
+  --text:#EDF1F7; --muted:#A3AEC0; --faint:#7C879A;
+  /* accents: warm gold for the family, ice blue for abroad */
+  --gold:#F4B860; --gold-2:#FFD9A0; --gold-ink:#140C00; --ice:#A9C8FF;
+  /* status (always paired with an icon and a word, never colour alone) */
+  --ok:#7FD4A8; --wait:#F4B860; --alert:#FF9C8A;
+  /* type */
+  --display:'Geist',ui-sans-serif,system-ui,sans-serif;
+  --serif:'Instrument Serif',Georgia,serif;
+  --deva:'Noto Sans Devanagari','Geist',sans-serif;
+  --t-xs:13px; --t-sm:14px; --t-md:16px; --t-lg:18px; --t-xl:22px;
+  --t-h3:clamp(1.25rem,1.6vw,1.5rem); --t-h2:clamp(1.9rem,3.2vw,3rem); --t-h1:clamp(2.6rem,5vw,4.6rem);
+  --track-tight:-.035em;
+  /* space and shape */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px;
+  --r-sm:10px; --r-md:16px; --r-lg:24px; --r-pill:999px;
+  --wrap:min(1240px, calc(100vw - 2*clamp(20px,5vw,72px)));
+  /* motion */
+  --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-io:cubic-bezier(0.77,0,0.175,1);
+  --d-press:110ms; --d-hover:180ms; --d-enter:520ms;
+  color-scheme:dark;
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask, Saarthi</title>
+<meta name="theme-color" content="#04060B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Noto+Sans+Devanagari:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="has-tabbar">
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar"><div class="wrap appbar-row">
+  <a class="brand " href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="var(--gold)"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="var(--gold)" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="home.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#family"/></svg>Family</a><a class="tab" href="reads.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg>Reads</a><a class="tab" href="ask.html" aria-current="page"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#ask"/></svg>Ask</a></nav>
+  <div class="appbar-end">
+    <span class="chip chip-gold"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg>Family plan, active</span>
+    <span class="avatar ice sm" role="img" aria-label="Signed in as Aarav">A</span>
+  </div>
+</div></header>
+<nav class="tabbar" aria-label="Sections"><a href="home.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#family"/></svg><span>Family</span></a><a href="reads.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg><span>Reads</span></a><a href="ask.html" aria-current="page"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#ask"/></svg><span>Ask</span></a></nav>
+<main class="wrap ask" id="main">
+  <div class="orb-stage" data-orb="idle" role="img" aria-label="Saarthi is ready to listen"><canvas aria-hidden="true"></canvas></div>
+  <section class="convo" aria-labelledby="ask-h">
+    <div data-rise>
+      <p class="eyebrow">Ask in Hindi or English</p>
+      <h1 id="ask-h" class="h2 split" style="margin-top:10px">Ask about any <span class="serif">account</span></h1>
+    </div>
+    <div class="bubble me" data-rise><span class="avatar sm" aria-hidden="true">S</span><div class="say"><span class="row-sub">Mummy, voice note</span><p lang="hi">LIC की अगली किस्त कब है?</p><span class="en">When is the next LIC instalment?</span></div></div>
+    <div class="bubble ai" data-rise><span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi</span><p lang="hi">28 दिसंबर को ₹12,480। पैसे SBI खाते से अपने आप कटेंगे।</p><span class="en">On 28 December, ₹12,480. It is paid automatically from the SBI account.</span><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg>LIC notice, 2 Dec</span></div></div>
+    <div class="thread" data-f="thread" aria-live="polite"></div>
+    <div class="talk" data-rise>
+      <button class="mic" type="button" aria-pressed="false" aria-label="Start speaking"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mic"/></svg></button>
+      <div class="row-main"><span class="row-title" data-mic-label data-off="Tap to speak" data-on="Listening, speak now">Tap to speak</span><span class="row-sub">Answers come with the document they are from</span></div>
+    </div>
+    <form class="ask-form" data-f="ask-form" data-rise><label class="sr" for="q">Type a question</label><input class="input" id="q" name="q" autocomplete="off" placeholder="Or type a question"><button class="icon-btn" type="submit" aria-label="Send question"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></form>
+    <div class="suggest" data-rise aria-label="Try asking">
+      <button type="button">What is due this month?</button>
+      <button type="button">Which policies does Papa have?</button>
+      <button type="button">Who has the house papers?</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+<script type="module" src="live.js"></script>
+</body>
+</html>
