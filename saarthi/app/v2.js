@@ -326,21 +326,47 @@ if (txList) {
   })();
 }
 
-// Show what the payer will be charged in their own currency as soon as they pick a country.
+// Show what the payer will be charged in their own currency as soon as they pick a country,
+// and relabel the pay buttons and total in that currency, since Checkout charges that exact amount.
 (() => {
   const sel = $('[data-payer]');
   if (!sel) return;
   const hint = document.createElement('p'); hint.className = 'row-s'; hint.setAttribute('aria-live', 'polite'); hint.style.marginTop = '6px';
   sel.insertAdjacentElement('afterend', hint);
-  const usd = () => (location.pathname.includes('wallet') ? 2500 : 28900);
+  const wallet = location.pathname.includes('wallet');
+  const fmt = (cents, cur) => { try { return new Intl.NumberFormat('en', { style: 'currency', currency: cur.toUpperCase() }).format(cents / 100); } catch { return `${(cents / 100).toFixed(2)} ${cur.toUpperCase()}`; } };
+  const fx = async (p, usdCents) => (await fetch(`/api/billing/fx?payer=${p}&usd_cents=${usdCents}`)).json();
+  const payBtn = $('[data-pay-due]');
+  const total = $('.bill-total .mono');
+  const note = wallet ? null : $('.note span');
+  const noteUsd = note ? note.textContent : '';
+  const setBtn = (btn, text) => { if (!btn) return; const last = btn.lastChild; if (last && last.nodeType === 3) last.textContent = text; else btn.append(text); };
+  const topups = [...document.querySelectorAll('[data-topup]')];
+  const reset = () => {
+    hint.textContent = 'Charged in USD.';
+    setBtn(payBtn, 'Pay $289 securely');
+    if (total) total.textContent = '$289.00 USD';
+    if (note) note.textContent = noteUsd;
+    topups.forEach((b) => setBtn(b, `Top up $${b.dataset.topup}`));
+  };
   const show = async () => {
     const p = payer();
-    if (!p) { hint.textContent = 'Charged in USD.'; return; }
+    if (!p) { reset(); return; }
     try {
-      const r = await fetch(`/api/billing/fx?payer=${p}&usd_cents=${usd()}`); const f = await r.json();
-      const label = location.pathname.includes('wallet') ? 'A $25 top-up' : 'This $289.00 bill';
-      hint.textContent = `${label} is charged as ${(f.amount / 100).toFixed(2)} ${String(f.currency).toUpperCase()} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
-    } catch { hint.textContent = ''; }
+      if (wallet) {
+        const res = await Promise.all(topups.map((b) => fx(p, Number(b.dataset.topup) * 100)));
+        res.forEach((f, i) => setBtn(topups[i], `Top up ${fmt(f.amount, f.currency)}`));
+        const f = res[0];
+        if (f) hint.textContent = `Top-ups are charged in ${String(f.currency).toUpperCase()} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}). Your wallet is credited in USD.`;
+      } else {
+        const f = await fx(p, 28900);
+        const local = fmt(f.amount, f.currency);
+        setBtn(payBtn, `Pay ${local} securely`);
+        if (total) total.textContent = `${local} ${String(f.currency).toUpperCase()}`;
+        if (note) note.textContent = `Stripe Checkout charges exactly ${local} in ${String(f.currency).toUpperCase()}, so the payer sees no bank conversion fee. Saarthi pays the $289.00 bill back home.`;
+        hint.textContent = `This $289.00 bill is charged as ${local} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
+      }
+    } catch { reset(); }
   };
   sel.addEventListener('change', show); show();
 })();
