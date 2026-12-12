@@ -35,7 +35,7 @@ if (pay) {
       }
       location.href = data.url; return;
     }
-    if (status === 503) { location.href = 'paid.html?demo=1'; return; }
+    if (status === 503) { say('Payments are not available right now, so paid plans stay locked. You can start free.'); return; }
     say(data.error || 'Checkout could not start. Try again.');
   });
 }

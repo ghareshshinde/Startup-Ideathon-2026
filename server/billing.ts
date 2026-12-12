@@ -398,7 +398,10 @@ export function registerBillingRoutes(app: Express): void {
       const customer = String(req.query.customer || '');
       if (!/^cus_[A-Za-z0-9]+$/.test(customer)) { res.status(400).json({ error: 'customer id required' }); return; }
       const active = await activePlan(s, customer);
-      res.json({ customer, active: Boolean(active), plan: active?.plan ?? 'free', subscription: active?.id ?? null, nextBill: active?.nextBill ?? null });
+      // Paid plans unlock only from Stripe: an active subscription, or a paid wallet top-up (Pay as you go).
+      let plan = active?.plan ?? 'free';
+      if (!active) { const w = await walletFor(s, customer); if ((w.grantedCents ?? 0) > 0) plan = 'payg'; }
+      res.json({ customer, active: Boolean(active), plan, subscription: active?.id ?? null, nextBill: active?.nextBill ?? null });
     } catch (e) {
       res.status(500).json({ error: (e as Error).message });
     }

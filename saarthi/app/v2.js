@@ -8,7 +8,8 @@ const store = {
 const PLAN_NAMES = { free: 'Free', payg: 'Pay as you go', family: 'Family' };
 const DUE_ID = 'mom-health-renewal';
 const qp = new URLSearchParams(location.search);
-if (PLAN_NAMES[qp.get('plan')]) store.set('plan', qp.get('plan'));
+// Only Free can be chosen from a link. Paid plans unlock only after Stripe confirms payment.
+if (qp.get('plan') === 'free') store.set('plan', 'free');
 const plan = () => { const p = store.get('plan', 'free'); return PLAN_NAMES[p] ? p : 'free'; };
 
 function busy(btn, on) { if (!btn) return; btn.setAttribute('aria-busy', on ? 'true' : 'false'); btn.disabled = !!on; }
@@ -27,23 +28,19 @@ const paintPlan = () => $$('[data-plan-tag]').forEach(el => { el.textContent = P
 paintPlan();
 // Stripe is the source of truth: if this browser has paid before, confirm the live subscription.
 const accountReady = (async () => {
-  let c = customer();
+  const lock = () => { store.set('plan', 'free'); paintPlan(); return null; };
+  const c = customer();
+  // No Stripe customer from this browser's own checkout means no paid plan.
+  if (!c) return lock();
   try {
-    if (!c) {
-      // Demo sandbox has one family: adopt the latest paid plan's Stripe customer so a new preview URL still knows you paid.
-      const t = await fetch('/api/billing/transactions');
-      if (!t.ok) return null;
-      const mine = ((await t.json()).transactions || []).find(x => x.kind === 'plan' && x.paymentStatus === 'paid' && x.customer);
-      if (!mine) return null;
-      c = mine.customer; store.set('customer', c);
-    }
     const r = await fetch('/api/billing/account?customer=' + encodeURIComponent(c));
-    if (!r.ok) return null;
+    if (!r.ok) return lock();
     const a = await r.json();
-    store.set('plan', a.active ? (PLAN_NAMES[a.plan] ? a.plan : 'family') : (plan() === 'free' ? 'free' : 'free'));
+    // The server reads Stripe: an active subscription, or a paid wallet top-up for Pay as you go.
+    store.set('plan', PLAN_NAMES[a.plan] ? a.plan : (a.active ? 'family' : 'free'));
     paintPlan();
     return a;
-  } catch { return null; }
+  } catch { return lock(); }
 })();
 
 
@@ -153,14 +150,14 @@ if (steps.length) {
     if (go.dataset.paid) { location.href = 'home.html'; return; }
     const v = $('input[name="plan2"]:checked').value;
     if (v === 'free') { store.set('plan', 'free'); location.href = 'home.html?plan=free'; return; }
-    if (v === 'payg') { store.set('plan', 'payg'); location.href = 'wallet.html'; return; }
+    if (v === 'payg') { location.href = 'wallet.html?start=payg'; return; }
     busy(go, true); planMsg.textContent = 'Opening Stripe checkout…';
     try {
       const r = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: v, origin: location.origin, customer: customer() || undefined }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.already) { store.set('plan', data.plan); location.href = 'home.html'; return; }
       if (r.ok && data.url) { goTop(data.url); return; }
-      if (r.status === 503) { store.set('plan', v); location.href = 'paid.html?demo=1&plan=' + v; return; }
+      if (r.status === 503) { planMsg.textContent = 'Payments are not available right now, so paid plans stay locked. You can start free.'; busy(go, false); return; }
       planMsg.textContent = data.error || 'Checkout could not start. Try again.';
     } catch { planMsg.textContent = 'Network error. Try again.'; }
     busy(go, false);
@@ -261,6 +258,7 @@ if (walBig) {
     await accountReady;
     const sid = qp.get('session_id');
     if (qp.get('cancelled')) msg.textContent = 'Top-up cancelled. Nothing was charged.';
+    else if (qp.get('start') === 'payg' && !sid) msg.textContent = 'Pay as you go starts after your first top-up. Choose $10 or $25, pay on Stripe, and the plan switches on once Stripe confirms.';
     try {
       const w = await loadWallet(sid ? '&session_id=' + encodeURIComponent(sid) : '');
       if (w && w.error === 503) { msg.textContent = 'Stripe keys are not set on this server, so the wallet is in demo mode.'; return; }
