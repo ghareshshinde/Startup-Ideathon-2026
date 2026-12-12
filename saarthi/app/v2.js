@@ -54,7 +54,8 @@ function localPaid(x) {
     return { text: `paid ${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()} in their own currency` };
   }
   const cur = String((x && x.currency) || '').toLowerCase();
-  if (cur && cur !== 'usd') return { text: `paid in ${cur.toUpperCase()}` };
+  const amt = x && (x.amount != null ? x.amount : x.amountTotal);
+  if (cur && cur !== 'usd') return { text: amt != null ? `paid ${(amt / 100).toFixed(2)} ${cur.toUpperCase()} in their own currency` : `paid in ${cur.toUpperCase()}` };
   return null;
 }
 // Test-mode payer location for Adaptive Pricing (Stripe reads +location_XX from the payer email).
@@ -229,7 +230,8 @@ if (doneAmt) {
     fetch('/api/billing/status?session_id=' + encodeURIComponent(sid)).then(r => r.json()).then(s => {
       if (s.amountTotal != null) set('amount', `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency || '').toUpperCase()}`);
       const pd = s.presentment;
-      if (fxEl && pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') { fxEl.textContent = `${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()}`; fxNote.textContent = 'Shown and charged in your currency by Stripe Adaptive Pricing, rate locked for 24 hours.'; }
+      if (fxEl && s.currency && String(s.currency).toLowerCase() !== 'usd' && s.amountTotal != null) { fxEl.textContent = `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency).toUpperCase()}`; fxNote.textContent = `Charged in your currency at Stripe Checkout${s.usdCents ? `, for a $${(s.usdCents / 100).toFixed(2)} bill` : ''} (${s.fxSource || 'live rate'}).`; }
+      else if (fxEl && pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') { fxEl.textContent = `${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()}`; fxNote.textContent = 'Shown and charged in your currency by Stripe Adaptive Pricing, rate locked for 24 hours.'; }
       if (s.country) set('country', `Card billed in ${s.country}`);
       const ok = s.paymentStatus === 'paid';
       if (ok && s.customer) store.set('customer', s.customer);
@@ -323,3 +325,22 @@ if (txList) {
     }
   })();
 }
+
+// Show what the payer will be charged in their own currency as soon as they pick a country.
+(() => {
+  const sel = $('[data-payer]');
+  if (!sel) return;
+  const hint = document.createElement('p'); hint.className = 'row-s'; hint.setAttribute('aria-live', 'polite'); hint.style.marginTop = '6px';
+  sel.insertAdjacentElement('afterend', hint);
+  const usd = () => (location.pathname.includes('wallet') ? 2500 : 28900);
+  const show = async () => {
+    const p = payer();
+    if (!p) { hint.textContent = 'Charged in USD.'; return; }
+    try {
+      const r = await fetch(`/api/billing/fx?payer=${p}&usd_cents=${usd()}`); const f = await r.json();
+      const label = location.pathname.includes('wallet') ? 'A $25 top-up' : 'This $289.00 bill';
+      hint.textContent = `${label} is charged as ${(f.amount / 100).toFixed(2)} ${String(f.currency).toUpperCase()} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
+    } catch { hint.textContent = ''; }
+  };
+  sel.addEventListener('change', show); show();
+})();

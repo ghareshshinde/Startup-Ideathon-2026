@@ -174,6 +174,36 @@ function payerFields(body: { customer?: unknown; payer?: unknown }): Record<stri
   return customer ? { customer } : { customer_creation: 'always' };
 }
 
+
+/** Payer country -> the currency Saarthi charges in at Checkout. */
+const PAYER_CURRENCY: Record<string, string> = { GB: 'gbp', AE: 'aed', DE: 'eur', CA: 'cad', SG: 'sgd' };
+/** Indicative fallback rates per 1 USD, used only if the live rate lookup fails. AED is pegged. */
+const FX_FALLBACK: Record<string, number> = { gbp: 0.79, aed: 3.6725, eur: 0.92, cad: 1.38, sgd: 1.34 };
+let fxCache: { at: number; rates: Record<string, number>; source: string } | null = null;
+async function fxRates(): Promise<{ rates: Record<string, number>; source: string }> {
+  if (fxCache && Date.now() - fxCache.at < 3600_000) return fxCache;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch('https://open.er-api.com/v6/latest/USD', { signal: ctl.signal }); clearTimeout(t);
+    const j = (await r.json()) as { result?: string; rates?: Record<string, number> };
+    if (j.result === 'success' && j.rates) {
+      const rates: Record<string, number> = {};
+      for (const c of Object.keys(FX_FALLBACK)) rates[c] = Number(j.rates[c.toUpperCase()]) || FX_FALLBACK[c];
+      fxCache = { at: Date.now(), rates, source: 'live rate' };
+      return fxCache;
+    }
+  } catch { /* fall back */ }
+  return { rates: FX_FALLBACK, source: 'indicative rate' };
+}
+/** Price a USD amount in the payer's own currency (whole minor units). Null means charge in USD. */
+async function localPrice(body: { payer?: unknown }, usdCents: number): Promise<{ currency: string; amount: number; rate: number; source: string } | null> {
+  const cur = PAYER_CURRENCY[String(body?.payer || '')];
+  if (!cur) return null;
+  const { rates, source } = await fxRates();
+  const rate = rates[cur];
+  return { currency: cur, amount: Math.round(usdCents * rate), rate, source };
+}
+
 /** Prepaid wallet top-ups: what the family pays, and the credit it gets ($ for $). */
 const TOPUPS: Record<string, number> = { '10': 1000, '25': 2500, '50': 5000 };
 
@@ -326,6 +356,13 @@ export function registerBillingRoutes(app: Express): void {
     }
   });
 
+  /** Preview what the payer will be charged in their own currency. */
+  app.get('/api/billing/fx', async (req, res) => {
+    const usd = Math.max(0, Math.min(1_000_000, Number(req.query.usd_cents || 0)));
+    const lp = await localPrice({ payer: req.query.payer }, usd);
+    res.json(lp ? { ...lp, usdCents: usd } : { currency: 'usd', amount: usd, rate: 1, source: 'usd', usdCents: usd });
+  });
+
   /** Pay a family member's bill back home from abroad: one-off Checkout payment in USD (adaptive pricing shows local currency). */
   app.post('/api/billing/pay-due', async (req, res) => {
     try {
@@ -336,14 +373,15 @@ export function registerBillingRoutes(app: Express): void {
       const origin = String(req.body?.origin || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
       if (!/^https?:\/\/[^/]+$/.test(origin)) { res.status(400).json({ error: 'Bad origin' }); return; }
       const customer = /^cus_[A-Za-z0-9]+$/.test(String(req.body?.customer || '')) ? String(req.body.customer) : undefined;
+      const lp = await localPrice(req.body, due.usdCents);
       const session = await s.checkout.sessions.create({
         mode: 'payment',
-        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: due.usdCents, product_data: { name: due.name, description: `For ${due.for}. Paid from abroad through Saarthi.` } } }],
+        line_items: [{ quantity: 1, price_data: { currency: lp?.currency ?? 'usd', unit_amount: lp?.amount ?? due.usdCents, product_data: { name: due.name, description: `For ${due.for}. Paid from abroad through Saarthi.` } } }],
         ...(payerFields(req.body) as object),
         success_url: `${origin}/saarthi/app/done.html?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/saarthi/app/pay.html?cancelled=1`,
         billing_address_collection: 'auto',
-        metadata: { app: 'saarthi', kind: 'due', due: String(req.body.due), for: due.for },
+        metadata: { app: 'saarthi', kind: 'due', due: String(req.body.due), for: due.for, usd_cents: String(due.usdCents), ...(lp ? { fx_rate: String(lp.rate), fx_source: lp.source } : {}) },
         payment_intent_data: { metadata: { app: 'saarthi', kind: 'due', due: String(req.body.due) } },
       });
       res.json({ url: session.url });
@@ -407,14 +445,15 @@ export function registerBillingRoutes(app: Express): void {
       if (!cents) { res.status(400).json({ error: 'Pick 10, 25 or 50.' }); return; }
       const origin = String(req.body?.origin || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
       if (!/^https?:\/\/[^/]+$/.test(origin)) { res.status(400).json({ error: 'Bad origin' }); return; }
+      const lp = await localPrice(req.body, cents);
       const session = await s.checkout.sessions.create({
         mode: 'payment',
         ...(payerFields(req.body) as object),
-        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: cents, product_data: { name: `Saarthi family wallet, $${key} top-up`, description: `Covers ${cents / TASK_CENTS} tasks Saarthi completes for your family, at $0.10 each.` } } }],
+        line_items: [{ quantity: 1, price_data: { currency: lp?.currency ?? 'usd', unit_amount: lp?.amount ?? cents, product_data: { name: `Saarthi family wallet, $${key} top-up`, description: `Covers ${cents / TASK_CENTS} tasks Saarthi completes for your family, at $0.10 each.` } } }],
         success_url: `${origin}/saarthi/app/wallet.html?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/saarthi/app/wallet.html?cancelled=1`,
         billing_address_collection: 'auto',
-        metadata: { app: 'saarthi', kind: 'topup', credit_cents: String(cents) },
+        metadata: { app: 'saarthi', kind: 'topup', credit_cents: String(cents), usd_cents: String(cents), ...(lp ? { fx_rate: String(lp.rate), fx_source: lp.source } : {}) },
         payment_intent_data: { metadata: { app: 'saarthi', kind: 'topup' } },
       });
       res.json({ url: session.url });
@@ -481,6 +520,8 @@ export function registerBillingRoutes(app: Express): void {
         plan: session.metadata?.plan ?? 'family',
         amountTotal: session.amount_total,
         currency: session.currency,
+        usdCents: Number(session.metadata?.usd_cents || 0) || null,
+        fxSource: session.metadata?.fx_source ?? null,
         created: session.created,
         nextBill,
         country: session.customer_details?.address?.country ?? null,
