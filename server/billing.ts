@@ -140,6 +140,21 @@ function idOf(v: unknown): string | null {
   return null;
 }
 
+
+/** The customer's active Saarthi subscription, read from Stripe (the source of truth). */
+async function activePlan(s: Stripe, customer: string): Promise<{ plan: string; id: string; nextBill: number | null } | null> {
+  const subs = await s.subscriptions.list({ customer, status: 'active', limit: 10 });
+  const sub = subs.data.find((x) => x.metadata?.app === 'saarthi') ?? subs.data[0];
+  if (!sub) return null;
+  const item = sub.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
+  return { plan: sub.metadata?.plan ?? 'family', id: sub.id, nextBill: item?.current_period_end ?? null };
+}
+
+/** Family dues Saarthi can settle from abroad. Synthetic demo data; amounts in USD cents. */
+const DUES: Record<string, { name: string; for: string; inr: number; usdCents: number }> = {
+  'mummy-health-renewal': { name: "Mummy's health insurance renewal (Star Health)", for: 'Sunita, Pune', inr: 24600, usdCents: 28900 },
+};
+
 /** Register before express.json(): the signature check needs the raw body. */
 export function registerBillingWebhook(app: Express): void {
   app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '1mb' }), (req: Request, res: Response) => {
@@ -194,6 +209,11 @@ export function registerBillingRoutes(app: Express): void {
         res.status(400).json({ error: 'Bad origin' });
         return;
       }
+      const customer = /^cus_[A-Za-z0-9]+$/.test(String(req.body?.customer || '')) ? String(req.body.customer) : undefined;
+      if (customer) {
+        const active = await activePlan(s, customer);
+        if (active) { res.json({ already: true, plan: active.plan }); return; }
+      }
       const cat = await getCatalog(s);
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price: cat[plan], quantity: 1 }];
       if (plan === 'family') lineItems.push({ price: cat.metered });
@@ -201,14 +221,84 @@ export function registerBillingRoutes(app: Express): void {
       const session = await s.checkout.sessions.create({
         mode: 'subscription',
         line_items: lineItems,
+        ...(customer ? { customer } : {}),
         success_url: `${origin}/saarthi/app/paid.html?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/saarthi/app/plan.html?cancelled=1`,
+        cancel_url: `${origin}/saarthi/app/start.html?cancelled=1#plan`,
         billing_address_collection: 'auto',
         allow_promotion_codes: false,
         metadata: { app: 'saarthi', plan },
         subscription_data: { metadata: { app: 'saarthi', plan } },
       });
       res.json({ url: session.url });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  /** Pay a family member's due in India from abroad: one-off Checkout payment in USD (adaptive pricing shows local currency). */
+  app.post('/api/billing/pay-due', async (req, res) => {
+    try {
+      const s = stripe();
+      if (!s) return notConfigured(res);
+      const due = DUES[String(req.body?.due || '')];
+      if (!due) { res.status(400).json({ error: 'Unknown due.' }); return; }
+      const origin = String(req.body?.origin || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+      if (!/^https?:\/\/[^/]+$/.test(origin)) { res.status(400).json({ error: 'Bad origin' }); return; }
+      const customer = /^cus_[A-Za-z0-9]+$/.test(String(req.body?.customer || '')) ? String(req.body.customer) : undefined;
+      const session = await s.checkout.sessions.create({
+        mode: 'payment',
+        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: due.usdCents, product_data: { name: due.name, description: `For ${due.for}. About INR ${due.inr.toLocaleString('en-IN')}.` } } }],
+        ...(customer ? { customer } : { customer_creation: 'always' as const }),
+        success_url: `${origin}/saarthi/app/done.html?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/saarthi/app/pay.html?cancelled=1`,
+        billing_address_collection: 'auto',
+        metadata: { app: 'saarthi', kind: 'due', due: String(req.body.due), for: due.for },
+        payment_intent_data: { metadata: { app: 'saarthi', kind: 'due', due: String(req.body.due) } },
+      });
+      res.json({ url: session.url });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  /** Is this customer already on a paid plan? Read live from Stripe so a paid user is never asked again. */
+  app.get('/api/billing/account', async (req, res) => {
+    try {
+      const s = stripe();
+      if (!s) return notConfigured(res);
+      const customer = String(req.query.customer || '');
+      if (!/^cus_[A-Za-z0-9]+$/.test(customer)) { res.status(400).json({ error: 'customer id required' }); return; }
+      const active = await activePlan(s, customer);
+      res.json({ customer, active: Boolean(active), plan: active?.plan ?? 'free', subscription: active?.id ?? null, nextBill: active?.nextBill ?? null });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  /** Every Saarthi payment, read from Stripe: plans and family dues. Scoped to a customer when one is given. */
+  app.get('/api/billing/transactions', async (req, res) => {
+    try {
+      const s = stripe();
+      if (!s) return notConfigured(res);
+      const raw = String(req.query.customer || '');
+      const customer = /^cus_[A-Za-z0-9]+$/.test(raw) ? raw : undefined;
+      const list = await s.checkout.sessions.list({ limit: 50, ...(customer ? { customer } : {}) });
+      const rows = list.data
+        .filter((x) => x.metadata?.app === 'saarthi' && x.status === 'complete')
+        .map((x) => ({
+          id: x.id,
+          kind: x.metadata?.kind === 'due' ? 'due' : 'plan',
+          label: x.metadata?.kind === 'due' ? (DUES[x.metadata?.due ?? '']?.name ?? 'Family due') : `${x.metadata?.plan === 'plus' ? 'Plus' : 'Family'} plan, first month`,
+          forWhom: x.metadata?.for ?? null,
+          amount: x.amount_total,
+          currency: x.currency,
+          paymentStatus: x.payment_status,
+          country: x.customer_details?.address?.country ?? null,
+          customer: idOf(x.customer),
+          created: x.created,
+          events: (eventsByCustomer.get(idOf(x.customer) ?? '') ?? []).length,
+        }));
+      res.json({ scope: customer ? 'customer' : 'recent', transactions: rows });
     } catch (e) {
       res.status(500).json({ error: (e as Error).message });
     }
@@ -245,6 +335,8 @@ export function registerBillingRoutes(app: Express): void {
       const tasks = customer ? tasksByCustomer.get(customer) ?? 0 : 0;
       res.json({
         status: session.status,
+        customer,
+        kind: session.metadata?.kind ?? 'plan',
         paymentStatus: session.payment_status,
         plan: session.metadata?.plan ?? 'family',
         amountTotal: session.amount_total,

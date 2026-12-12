@@ -961,6 +961,9 @@ async function startServer() {
     res.json({ result: outcome.result });
   });
 
+  // The Saarthi family product is the front door, in dev and in the deployed build.
+  app.get('/', (_req, res) => res.redirect(302, '/saarthi/'));
+
   const isProd = process.env.NODE_ENV === 'production';
   const distDir = path.resolve(__dirname, 'dist');
 

@@ -59,6 +59,7 @@ if (events) {
     if (data.nextBill) set('next', when(data.nextBill, { day: 'numeric', month: 'short', year: 'numeric' }));
     set('amount', `${money(data.amountTotal, data.currency)} ${String(data.currency || '').toUpperCase()}`);
     const paid = data.paymentStatus === 'paid';
+    if (paid) { try { localStorage.setItem('saarthi.plan', JSON.stringify(data.plan === 'plus' ? 'plus' : 'family')); if (data.customer) localStorage.setItem('saarthi.customer', JSON.stringify(data.customer)); } catch (e) {} }
     set('paypill', `${ICON(paid ? 'check' : 'clock')}${paid ? 'Payment confirmed' : 'Payment pending'}`);
     const verified = data.events || [];
     const fromApi = data.apiEvents || [];
