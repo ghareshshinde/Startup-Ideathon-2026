@@ -145,3 +145,32 @@ if (thread) {
     });
   }
 }
+
+/* ---------- setup: add a family member (kept in this browser) ---------- */
+const famList = $('[data-f="family"]');
+const addForm = $('[data-add-member]');
+const FAM_KEY = 'saarthi.family.extra';
+function famRow(m, fresh) {
+  const li = document.createElement('li');
+  li.className = 'row' + (fresh ? ' row-new' : '');
+  li.innerHTML = `<span class="avatar sm" aria-hidden="true">${esc(m.name[0].toUpperCase())}</span><div class="row-main"><span class="row-title">${esc(m.name)}</span><span class="row-sub">${esc(m.rel)}${m.city ? ', ' + esc(m.city) : ''}</span></div><span class="chip">${ICON('language').replace('class="ico"', 'class="ico ico-sm"')}${esc(m.lang)}</span>`;
+  return li;
+}
+if (famList) {
+  const saved = JSON.parse(localStorage.getItem(FAM_KEY) || '[]');
+  saved.forEach((m) => famList.appendChild(famRow(m)));
+}
+if (addForm && famList) {
+  addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#f-name').value.trim();
+    const status = $('[data-f="added"]');
+    if (!name) { $('#f-name').focus(); if (status) status.textContent = 'Add a name first.'; return; }
+    const m = { name, rel: $('#f-rel').value, city: $('#f-city').value.trim(), lang: $('#f-lang').value };
+    famList.appendChild(famRow(m, true));
+    const saved = JSON.parse(localStorage.getItem(FAM_KEY) || '[]');
+    saved.push(m); localStorage.setItem(FAM_KEY, JSON.stringify(saved));
+    addForm.reset();
+    if (status) status.textContent = `${name} added. ${famList.children.length} people in the family. Continue to plan when ready.`;
+  });
+}

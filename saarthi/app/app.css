@@ -132,3 +132,9 @@ body{min-height:100vh;background:radial-gradient(80% 60% at 85% 0%,rgba(244,184,
 .ask-form .input{flex:1;min-width:0}
 .bubble.pending .say p{opacity:.6}
 .timeline .wait .node{opacity:.55}
+
+/* setup: keep the next step in view */
+.flow-actions-sticky{position:sticky;bottom:0;z-index:5;padding:16px 0;margin-top:var(--s4);background:linear-gradient(0deg,var(--ink) 60%,rgba(4,6,11,0))}
+.row-new{animation:rowIn .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.row-new{animation:none}}

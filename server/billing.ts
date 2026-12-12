@@ -98,9 +98,17 @@ function getCatalog(s: Stripe): Promise<Catalog> {
   return catalog;
 }
 
+/** Placeholders such as "sk_test_..." count as unset, so the app falls back to its labelled demo. */
+function realKey(v?: string): string | undefined {
+  return v && /^(sk|rk)_(test|live)_[A-Za-z0-9]{20,}$/.test(v.trim()) ? v.trim() : undefined;
+}
+function realWhsec(v?: string): string | undefined {
+  return v && /^whsec_[A-Za-z0-9]{20,}$/.test(v.trim()) ? v.trim() : undefined;
+}
+
 let client: Stripe | null = null;
 function stripe(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = realKey(process.env.STRIPE_SECRET_KEY);
   if (!key) return null;
   if (!key.startsWith('sk_test_') && !key.startsWith('rk_test_')) {
     // Sandbox only: refuse live keys outright.
@@ -135,7 +143,7 @@ function idOf(v: unknown): string | null {
 /** Register before express.json(): the signature check needs the raw body. */
 export function registerBillingWebhook(app: Express): void {
   app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '1mb' }), (req: Request, res: Response) => {
-    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    const secret = realWhsec(process.env.STRIPE_WEBHOOK_SECRET);
     let s: Stripe | null;
     try {
       s = stripe();
@@ -170,8 +178,8 @@ export function registerBillingWebhook(app: Express): void {
 export function registerBillingRoutes(app: Express): void {
   app.get('/api/billing/config', (_req, res) => {
     res.json({
-      configured: Boolean(process.env.STRIPE_SECRET_KEY),
-      webhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+      configured: Boolean(realKey(process.env.STRIPE_SECRET_KEY)),
+      webhook: Boolean(realWhsec(process.env.STRIPE_WEBHOOK_SECRET)),
       mode: 'test',
     });
   });

@@ -27,9 +27,9 @@
     </section>
     <section class="card" aria-labelledby="fam-h" data-rise>
       <div class="card-head"><h2 id="fam-h" class="h3">Your family</h2><span class="muted num" style="font-size:14px">5 people, 3 cities</span></div>
-      <ul class="list"><li class="row"><span class="avatar ice sm" aria-hidden="true">A</span><div class="row-main"><span class="row-title">Aarav</span><span class="row-sub">You, Toronto</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar ice sm" aria-hidden="true">P</span><div class="row-main"><span class="row-title">Priya</span><span class="row-sub">Spouse, Toronto</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Papa</span><span class="row-sub">Rajesh, father, Pune</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>Hindi</span></li><li class="row"><span class="avatar sm" aria-hidden="true">S</span><div class="row-main"><span class="row-title">Mummy</span><span class="row-sub">Sunita, mother, Pune</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>Hindi</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Rohan</span><span class="row-sub">Son, student, Bengaluru</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li></ul>
+      <ul class="list" data-f="family"><li class="row"><span class="avatar ice sm" aria-hidden="true">A</span><div class="row-main"><span class="row-title">Aarav</span><span class="row-sub">You, Toronto</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar ice sm" aria-hidden="true">P</span><div class="row-main"><span class="row-title">Priya</span><span class="row-sub">Spouse, Toronto</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Papa</span><span class="row-sub">Rajesh, father, Pune</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>Hindi</span></li><li class="row"><span class="avatar sm" aria-hidden="true">S</span><div class="row-main"><span class="row-title">Mummy</span><span class="row-sub">Sunita, mother, Pune</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>Hindi</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Rohan</span><span class="row-sub">Son, student, Bengaluru</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li></ul>
       <div class="divider"></div>
-      <form class="add" aria-labelledby="add-h" onsubmit="return false">
+      <form class="add" aria-labelledby="add-h" data-add-member>
         <h3 id="add-h" class="eyebrow" style="margin-bottom:12px">Add someone</h3>
         <div class="grid-2">
           <div class="field"><label for="f-name">Name</label><input class="input" id="f-name" autocomplete="off" placeholder="For example, Nani"></div>
@@ -41,7 +41,8 @@
         <button class="btn btn-ghost btn-sm" style="margin-top:16px" type="submit"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#plus"/></svg>Add to family</button>
       </form>
     </section>
-    <div class="flow-actions" data-rise>
+    <p class="hint" data-f="added" role="status" aria-live="polite"></p>
+    <div class="flow-actions flow-actions-sticky" data-rise>
       <a class="btn btn-quiet" href="../index.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</a>
       <a class="btn btn-solid" href="plan.html">Continue to plan<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></a>
     </div>
@@ -53,5 +54,6 @@
   </aside>
 </div>
 <script type="module" src="app.js"></script>
+<script type="module" src="live.js"></script>
 </body>
 </html>
