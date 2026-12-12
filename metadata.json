@@ -1,6 +1,10 @@
 {
-  "name": "Saarthi AI Brain",
-  "description": "Phone-first Indian household money intelligence app that masks sensitive identifiers locally and turns financial messages into a clear 30-day cashflow picture, net worth view, and deterministic action cards.",
-  "requestFramePermissions": ["microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Saarthi AI CFO",
+  "description": "Saarthi, the family CFO for families living apart. Pay family bills back home from abroad in your own currency with Stripe.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
