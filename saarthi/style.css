@@ -118,6 +118,7 @@ html.at-close .shade{opacity:0}
 .stats dd{font-size:14px;line-height:1.4;color:var(--muted);margin-top:6px}
 .stats .ill{display:inline-block;margin-left:4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold-2)}
 #savings .stats dt{font-size:clamp(22px,2vw,30px)}
+#savings .stats div:last-child{grid-column:1/-1}
 .stats a,.small a{color:var(--ice);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(169,200,255,.4)}
 .copy p.small{font-size:15px;margin-top:18px}
 .stack{list-style:none;display:grid;gap:8px;margin-top:24px}
