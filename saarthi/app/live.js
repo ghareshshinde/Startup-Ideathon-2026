@@ -27,7 +27,14 @@ if (pay) {
     pay.setAttribute('aria-busy', 'true');
     const { ok, status, data } = await api('/api/billing/checkout', { plan, origin: location.origin });
     pay.removeAttribute('aria-busy');
-    if (ok && data.url) { location.href = data.url; return; }
+    if (ok && data.url) {
+      // Stripe Checkout refuses to run inside an iframe (e.g. the AI Studio preview), so leave the frame.
+      if (window.top !== window.self) {
+        try { window.top.location.href = data.url; return; } catch (e) {}
+        if (window.open(data.url, '_blank', 'noopener')) { say('Checkout opened in a new tab.'); return; }
+      }
+      location.href = data.url; return;
+    }
     if (status === 503) { location.href = 'paid.html?demo=1'; return; }
     say(data.error || 'Checkout could not start. Try again.');
   });
