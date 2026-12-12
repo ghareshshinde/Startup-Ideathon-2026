@@ -7,7 +7,8 @@
  *          meter event through POST /api/billing/usage ($0.10 per task on the Family plan).
  *
  * Keys live only in server env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET. They are never sent
- * to the browser. Price and meter ids are not secrets and default to the sandbox catalogue.
+ * to the browser. Price and meter ids are not secrets and default to the sandbox catalogue;
+ * if they are not in the key's sandbox, the server finds or creates them there (test mode only).
  */
 import express, { type Express, type Request, type Response } from 'express';
 import Stripe from 'stripe';
@@ -27,7 +28,75 @@ type LoggedEvent = { id: string; type: string; created: number; source: 'webhook
 const eventsByCustomer = new Map<string, LoggedEvent[]>();
 const customerBySession = new Map<string, string>();
 const tasksByCustomer = new Map<string, number>();
-let meterEventName: string | null = null;
+
+/**
+ * The sandbox catalogue. Uses the configured ids when they exist in this key's account.
+ * Otherwise it finds or creates them (test mode only), so any hackathon sandbox key works.
+ */
+type Catalog = { plus: string; family: string; metered: string; eventName: string };
+let catalog: Promise<Catalog> | null = null;
+
+async function findOrCreatePrice(
+  s: Stripe,
+  configured: string,
+  lookupKey: string,
+  create: () => Promise<Stripe.Price>,
+): Promise<string> {
+  try {
+    const p = await s.prices.retrieve(configured);
+    if (p.active) return p.id;
+  } catch {
+    /* not in this account */
+  }
+  const found = await s.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
+  if (found.data[0]) return found.data[0].id;
+  return (await create()).id;
+}
+
+async function resolveCatalog(s: Stripe): Promise<Catalog> {
+  let meter: Stripe.Billing.Meter | null = null;
+  try {
+    meter = await s.billing.meters.retrieve(METER_ID);
+  } catch {
+    const all = await s.billing.meters.list({ status: 'active', limit: 100 });
+    meter = all.data.find((m) => m.event_name === 'saarthi_task_completed') ?? null;
+    if (!meter) {
+      meter = await s.billing.meters.create({
+        display_name: 'Saarthi completed family tasks',
+        event_name: 'saarthi_task_completed',
+        default_aggregation: { formula: 'sum' },
+      });
+    }
+  }
+  let productId: string | null = null;
+  const product = async () => {
+    if (!productId) productId = (await s.products.create({ name: 'Saarthi family plan', metadata: { app: 'saarthi' } })).id;
+    return productId;
+  };
+  const plus = await findOrCreatePrice(s, PRICES.plus, 'saarthi_plus', async () =>
+    s.prices.create({ product: await product(), currency: 'usd', unit_amount: 499, recurring: { interval: 'month' }, lookup_key: 'saarthi_plus', nickname: 'Plus' }),
+  );
+  const family = await findOrCreatePrice(s, PRICES.family, 'saarthi_family', async () =>
+    s.prices.create({ product: await product(), currency: 'usd', unit_amount: 999, recurring: { interval: 'month' }, lookup_key: 'saarthi_family', nickname: 'Family' }),
+  );
+  const m = meter;
+  const metered = await findOrCreatePrice(s, PRICES.metered, 'saarthi_task', async () =>
+    s.prices.create({
+      product: await product(),
+      currency: 'usd',
+      unit_amount: TASK_CENTS,
+      recurring: { interval: 'month', usage_type: 'metered', meter: m.id },
+      lookup_key: 'saarthi_task',
+      nickname: 'Completed task',
+    }),
+  );
+  return { plus, family, metered, eventName: meter.event_name };
+}
+
+function getCatalog(s: Stripe): Promise<Catalog> {
+  if (!catalog) catalog = resolveCatalog(s).catch((e) => { catalog = null; throw e; });
+  return catalog;
+}
 
 let client: Stripe | null = null;
 function stripe(): Stripe | null {
@@ -117,8 +186,9 @@ export function registerBillingRoutes(app: Express): void {
         res.status(400).json({ error: 'Bad origin' });
         return;
       }
-      const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price: PRICES[plan], quantity: 1 }];
-      if (plan === 'family') lineItems.push({ price: PRICES.metered });
+      const cat = await getCatalog(s);
+      const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price: cat[plan], quantity: 1 }];
+      if (plan === 'family') lineItems.push({ price: cat.metered });
 
       const session = await s.checkout.sessions.create({
         mode: 'subscription',
@@ -198,9 +268,9 @@ export function registerBillingRoutes(app: Express): void {
         res.status(400).json({ error: 'No paid family found for this session.' });
         return;
       }
-      if (!meterEventName) meterEventName = (await s.billing.meters.retrieve(METER_ID)).event_name;
+      const { eventName } = await getCatalog(s);
       await s.billing.meterEvents.create({
-        event_name: meterEventName,
+        event_name: eventName,
         payload: { stripe_customer_id: customer, value: '1' },
       });
       const tasks = (tasksByCustomer.get(customer) ?? 0) + 1;
