@@ -331,6 +331,8 @@ if (txList) {
 (() => {
   const sel = $('[data-payer]');
   if (!sel) return;
+  // Alex pays from London in the demo, so the pay page starts in GBP.
+  if (!sel.value && !location.pathname.includes('wallet')) sel.value = 'GB';
   const hint = document.createElement('p'); hint.className = 'row-s'; hint.setAttribute('aria-live', 'polite'); hint.style.marginTop = '6px';
   sel.insertAdjacentElement('afterend', hint);
   const wallet = location.pathname.includes('wallet');
@@ -362,7 +364,7 @@ if (txList) {
         const f = await fx(p, 28900);
         const local = fmt(f.amount, f.currency);
         setBtn(payBtn, `Pay ${local} securely`);
-        if (total) total.textContent = `${local} ${String(f.currency).toUpperCase()}`;
+        if (total) total.textContent = `$289.00 USD bill · you pay ${local}`;
         if (note) note.textContent = `Stripe Checkout charges exactly ${local} in ${String(f.currency).toUpperCase()}, so the payer sees no bank conversion fee. Saarthi pays the $289.00 bill back home.`;
         hint.textContent = `This $289.00 bill is charged as ${local} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
       }
