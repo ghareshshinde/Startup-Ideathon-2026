@@ -10,6 +10,8 @@ import { apiRateLimit, guardEgress, securityHeaders } from './server/security.ts
 import { readMoneyMailByRules } from './server/ruleReader.ts';
 import { evaluateHouseholdMoney } from './src/engine/moneyBrain.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
+import { registerBillingRoutes, registerBillingWebhook } from './server/billing.ts';
+import { registerFamilyAI } from './server/familyAgent.ts';
 import {
   attachLiveVoiceServer,
   createLiveEphemeralSession,
@@ -456,8 +458,13 @@ function respondWithRuleReads(
 async function startServer() {
   const app = express();
   app.use(securityHeaders);
+  // Stripe signs the raw body, so the webhook goes before the JSON parser.
+  registerBillingWebhook(app);
   app.use(express.json({ limit: '200kb' }));
   app.use('/api', apiRateLimit);
+
+  registerBillingRoutes(app);
+  registerFamilyAI(app, () => createGeminiClient(), MODEL_NAME);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
