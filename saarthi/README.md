@@ -4,8 +4,8 @@ The front door of the app. `/` redirects here; the earlier app stays at `/?class
 
 | Path | What it is |
 |---|---|
-| `saarthi/index.html` | 3D landing: the AI family CFO for Indians abroad |
-| `saarthi/app/*.html` | Set up, Plan, Paid, Family, Reads, Ask, Parent view (Hindi) |
+| `saarthi/index.html` | 3D landing: the AI family CFO for families living apart |
+| `saarthi/app/*.html` | Set up, Plan, Paid, Family, Reads, Ask, Parent view  |
 | `saarthi/app/live.js` | Wires the pages to the server: Stripe and Gemini |
 | `saarthi/saarthi-ui/` | Reusable kit, no hackathon copy: tokens, components, icons, globe, orb, motion |
 | `saarthi/demo-family.js` | Synthetic demo family for the globe |

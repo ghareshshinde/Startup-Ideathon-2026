@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saarthi, the AI family CFO for Indians abroad</title>
-<meta name="description" content="Saarthi reads your family's mail, policies and accounts in India and tells each person the one thing to do next. Free to start, and family members abroad can pay a bill for anyone in India.">
+<title>Saarthi, the family CFO for families living apart</title>
+<meta name="description" content="Saarthi reads the bills and letters of a family that lives apart, gives each person one next step, and lets the person abroad pay a bill back home in their own currency, on Stripe.">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="theme-color" content="#04060B">
@@ -27,9 +27,10 @@
       <span>Saarthi</span>
     </a>
     <nav aria-label="Main">
-      <a href="#map">Family map</a>
-      <a href="#reads">What it reads</a>
-      <a href="#pay">Pay from abroad</a>
+      <a href="#problem">Problem</a>
+      <a href="#how">How it works</a>
+      <a href="#pay">Stripe</a>
+      <a href="#close">Pricing</a>
     </nav>
     <a class="btn btn-solid btn-sm" href="app/start.html">Get started for free</a>
   </div>
@@ -39,11 +40,12 @@
   <section class="ch hero" id="top" data-ch="0">
     <div class="wrap">
       <div class="copy">
-        <h1 class="split">The AI family CFO <em>for Indians abroad</em></h1>
-        <p class="lede">Saarthi reads your parents' bank mail, insurance letters and loan papers in India, keeps track of who looks after what, and tells each person the one thing to do next. The way Dad always did.</p>
+        <p class="kicker">Make it Count · built on Stripe</p>
+        <h1 class="split">The family CFO <em>for families living apart</em></h1>
+        <p class="lede">You live abroad. Your parents' bills, policies and bank letters land back home. Saarthi reads them, gives each person one clear next step, and lets you pay for them from anywhere, on Stripe.</p>
         <div class="actions">
           <a class="btn btn-solid" href="app/start.html">Get started for free</a>
-          <a class="btn btn-ghost" href="#map">See how it works</a>
+          <a class="btn btn-ghost" href="app/home.html">Open the live demo</a>
         </div>
         <p class="fact"><strong>Free to start.</strong> No card, no inbox access needed to try it.</p>
       </div>
@@ -51,22 +53,30 @@
     <div class="scroll-cue" aria-hidden="true"><span></span></div>
   </section>
 
-  <section class="ch" id="map" data-ch="1">
+  <section class="ch" id="problem" data-ch="1">
     <div class="wrap">
-      <div class="copy">
-        <h2 class="split">Your family, on one map</h2>
-        <p>You in Toronto. Papa and Mummy in Pune. Rohan at college in Bengaluru. Saarthi holds all four of you, and every account and policy between you, in one living picture.</p>
+      <div class="copy wide">
+        <p class="kicker">The problem</p>
+        <h2 class="split">Money crosses borders. <em>The paperwork doesn't.</em></h2>
+        <dl class="stats">
+          <div><dt>$685B</dt><dd>sent home by migrants to low and middle income countries in 2024. <a href="https://blogs.worldbank.org/en/peoplemove/in-2024--remittance-flows-to-low--and-middle-income-countries-ar">World Bank</a></dd></div>
+          <div><dt>14.55%</dt><dd>average bank cost to send $200 abroad. 6.49% across all providers. <a href="https://remittanceprices.worldbank.org/sites/default/files/rpw_main_report_and_annex_q125_1_0.pdf">World Bank, Q1 2025</a></dd></div>
+          <div><dt>1 in 10</dt><dd>retail loans at Indian public sector banks were overdue in March 2023. <a href="https://www.business-standard.com/finance/news/one-in-every-10-retail-borrowers-missing-monthly-payments-rbi-report-123063000203_1.html">RBI Financial Stability Report</a></dd></div>
+          <div><dt>$135B</dt><dd>sent home to India alone in FY25, the world's largest corridor. <a href="https://www.newsonair.gov.in/remittances-by-indians-working-abroad-scale-record-high-of-135-billion-in-fy25/">RBI data</a></dd></div>
+        </dl>
+        <p class="small">The person who can pay is abroad. The person who gets the letter can't always act on it. Bills lapse in the gap.</p>
       </div>
     </div>
   </section>
 
-  <section class="ch" id="reads" data-ch="2">
+  <section class="ch" id="how" data-ch="2">
     <div class="wrap">
       <div class="copy">
-        <h2 class="split">Gemini reads the paperwork</h2>
-        <p>Bank alerts, LIC letters, loan statements, school fee notices and the forwards on the family group. Saarthi's Gemini agent reads each one and records whose responsibility it is.</p>
+        <p class="kicker">How it works · 1</p>
+        <h2 class="split">Saarthi reads the paperwork</h2>
+        <p>Bank alerts, insurance renewals, loan statements and fee notices. Connect an inbox, or upload one letter without giving inbox access. Saarthi records what each item asks and whose job it is.</p>
         <ul class="sources" aria-label="What Saarthi reads">
-          <li>Gmail</li><li>Bank SMS</li><li>Policy PDFs</li><li>Voice notes in Hindi</li>
+          <li>Gmail and Outlook</li><li>Uploaded letters</li><li>Policy PDFs</li><li>Voice notes</li>
         </ul>
       </div>
     </div>
@@ -75,23 +85,31 @@
   <section class="ch" id="steps" data-ch="3">
     <div class="wrap">
       <div class="copy">
+        <p class="kicker">How it works · 2</p>
         <h2 class="split">One next step for each person</h2>
-        <p>No dashboards to learn. Each person gets a single clear task in their own language, and Saarthi follows up until it is done.</p>
+        <p>No dashboards to learn. Each person gets a single task in their own language, on WhatsApp, and Saarthi follows up until it is done.</p>
       </div>
     </div>
     <ol class="tags" aria-label="This week's steps">
-      <li class="tag" data-anchor="parents" data-dy="-118"><span class="who">Papa</span><span class="what">Add Mummy as nominee on the SBI account</span></li>
-      <li class="tag" data-anchor="parents" data-dy="-24"><span class="who">Mummy</span><span class="what" lang="hi">LIC के कागज़ एक फ़ोल्डर में रखें</span></li>
-      <li class="tag" data-anchor="student" data-dy="74"><span class="who">Rohan</span><span class="what">Upload this term's fee receipt</span></li>
+      <li class="tag" data-anchor="parents" data-dy="-118"><span class="who">Dad</span><span class="what">Add Mom as nominee on the savings account</span></li>
+      <li class="tag" data-anchor="parents" data-dy="-24"><span class="who">Mom</span><span class="what">Keep the life insurance papers in one folder</span></li>
+      <li class="tag" data-anchor="student" data-dy="74"><span class="who">Sam</span><span class="what">Upload this term's fee receipt</span></li>
     </ol>
   </section>
 
   <section class="ch" id="pay" data-ch="4">
     <div class="wrap">
-      <div class="copy">
-        <h2 class="split">Pay for the family from abroad</h2>
-        <p>Mummy's insurance renewal is due in Pune. Aarav sees it in Toronto, pays with his card in his own currency, and Stripe confirms it in seconds.</p>
-        <p class="fact"><strong>Start free.</strong> See what Saarthi saved you on one real task before you pay anything.</p>
+      <div class="copy wide">
+        <p class="kicker">How it works · 3, on Stripe</p>
+        <h2 class="split">Pay for the family <em>from anywhere</em></h2>
+        <p>Mom's insurance renewal is due back home. Alex sees it in London and pays it in two taps. Stripe runs every money step.</p>
+        <ul class="stack" aria-label="Stripe products used">
+          <li><b>Checkout</b><span>Bills paid from abroad, top-ups and the Family plan.</span></li>
+          <li><b>Adaptive Pricing</b><span>Shows the price in the payer's currency, rate locked for 24 hours.</span></li>
+          <li><b>Credit grants</b><span>A prepaid family wallet, topped up for $10 or $25.</span></li>
+          <li><b>Billing meter</b><span>Each completed task sends one meter event, $0.10.</span></li>
+          <li><b>Webhooks</b><span>Signed events add wallet credit and log every payment.</span></li>
+        </ul>
       </div>
     </div>
   </section>
@@ -99,10 +117,16 @@
   <section class="ch close" id="close" data-ch="5">
     <div class="wrap">
       <div class="copy center">
-        <h2 class="split">Get started tonight, for free</h2>
-        <p>Connect one inbox, add your parents' numbers, and Saarthi sends the first steps by morning.</p>
+        <p class="kicker">Business model</p>
+        <h2 class="split">Free to start. <em>Pay for what it does.</em></h2>
+        <div class="plans3">
+          <div class="plan"><span class="plan-name">Free</span><span class="plan-price">$0</span><span class="plan-note">3 tasks a month. See what each one saved you.</span></div>
+          <div class="plan plan-main"><span class="plan-name">Pay as you go</span><span class="plan-price">$0.10<small>/task</small></span><span class="plan-note">Top up a family wallet. No subscription.</span></div>
+          <div class="plan"><span class="plan-name">Family</span><span class="plan-price">$9.99<small>/mo</small></span><span class="plan-note">Up to 8 people, any country.</span></div>
+        </div>
         <div class="actions center">
           <a class="btn btn-solid" href="app/start.html">Get started for free</a>
+          <a class="btn btn-ghost" href="app/transactions.html">See the Stripe payment log</a>
         </div>
       </div>
     </div>
@@ -111,8 +135,8 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <span>Saarthi. Built with Gemini, payments by Stripe in test mode.</span>
-    <span>English · <span lang="hi">हिंदी</span></span>
+    <span>Saarthi. Built with Gemini, payments by Stripe in test mode. Sample family data.</span>
+    <span>Figures link to their sources: World Bank and RBI.</span>
   </div>
 </footer>
 

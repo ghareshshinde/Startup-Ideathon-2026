@@ -58,7 +58,7 @@ MOBILE[5] = { ...MOBILE[5], dist: 10.5, sy: -4.1 };
 
 const globe = createGlobe({
   THREE, addons: { EffectComposer, RenderPass, UnrealBloomPass, OutputPass }, topojson,
-  canvas: document.getElementById('world'), landUrl: landUrl, highlightId: 356,
+  canvas: document.getElementById('world'), landUrl: landUrl, highlightId: 826,
   ...FAMILY.globe, states: STATES, mobileStates: MOBILE, pulseArc: 0,
   onFail: () => document.documentElement.classList.add('no-gl'),
 });

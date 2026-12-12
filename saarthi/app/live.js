@@ -68,7 +68,7 @@ if (events) {
       html = fromApi.map((e) => row('clock', `<span class="code">${esc(e.type)}</span>`, `Seen in Stripe at ${when(e.created, { timeStyle: 'medium' })}, waiting for the signed webhook`, 'wait')).join('')
         || row('clock', '<span>Waiting for Stripe to confirm</span>', 'The signed webhook usually lands in a few seconds', 'wait');
     } else if (verified.some((e) => e.type === 'checkout.session.completed')) {
-      html += row('check', '<span>Saarthi switched on 3 people in India</span>', 'Papa, Mummy and Rohan');
+      html += row('check', '<span>Saarthi switched on 3 people back home</span>', 'Dad, Mom and Sam');
     }
     events.innerHTML = html;
     set('usage', `${data.tasks} task${data.tasks === 1 ? '' : 's'}, ${money(data.usageCents)}`);
@@ -120,7 +120,7 @@ if (found) {
   });
 }
 
-/* Ask: voice (Hindi) or typed question, answered by Gemini from the family records */
+/* Ask: voice  or typed question, answered by Gemini from the family records */
 const thread = $('[data-f="thread"]');
 if (thread) {
   const form = $('[data-f="ask-form"]');

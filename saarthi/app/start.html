@@ -27,7 +27,7 @@
     <div class="panel">
       <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-m"><span class="row-t">Gmail</span><span class="row-s">Read only. Saarthi looks for bank, insurance and bill senders, nothing else.</span></div><button class="b b-line b-sm" type="button" data-connect="gmail">Connect Gmail</button></div>
       <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-m"><span class="row-t">Outlook</span><span class="row-s">Same rules as Gmail.</span></div><button class="b b-line b-sm" type="button" data-connect="outlook">Connect Outlook</button></div>
-      <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#message"/></svg></span><div class="row-m"><span class="row-t">WhatsApp for parents</span><span class="row-s">Parents get their one step on WhatsApp, in their language.</span></div><button class="b b-line b-sm" type="button" data-connect="whatsapp">Turn on</button></div>
+      <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#message"/></svg></span><div class="row-m"><span class="row-t">WhatsApp for parents</span><span class="row-s">Parents get their one step on WhatsApp, in their own language.</span></div><button class="b b-line b-sm" type="button" data-connect="whatsapp">Turn on</button></div>
     </div>
     <p class="or">Or, without giving inbox access</p>
     <label class="drop" data-drop>
@@ -43,14 +43,14 @@
 
   <section class="step" data-step="2" aria-labelledby="s2h" hidden>
     <div><p class="eyebrow2">Step 2 of 3</p><h1 id="s2h" class="h1v" style="margin-top:10px">Who's in the family?</h1>
-    <p class="lead" style="margin-top:12px">Add the people Saarthi should look after, in India and abroad.</p></div>
+    <p class="lead" style="margin-top:12px">Add the people Saarthi should look after, wherever they live.</p></div>
     <div class="panel pad"><ul class="rows" data-fam-list></ul></div>
     <form class="panel pad" data-fam-form novalidate>
       <p class="sec-title" style="margin-bottom:14px">Add a person</p>
       <div class="grid3">
         <div class="field"><label for="fn">Name</label><input id="fn" class="inp" name="name" autocomplete="off" required></div>
-        <div class="field"><label for="fr">Relation</label><input id="fr" class="inp" name="rel" placeholder="Mother, brother"></div>
-        <div class="field"><label for="fc">City</label><input id="fc" class="inp" name="city" placeholder="Pune"></div>
+        <div class="field"><label for="fr">Relation</label><input id="fr" class="inp" name="rel" placeholder="Mother, sister"></div>
+        <div class="field"><label for="fc">City</label><input id="fc" class="inp" name="city" placeholder="Lisbon"></div>
       </div>
       <div class="acts" style="padding-top:16px"><span class="status-msg" data-fam-msg role="status"></span><button class="b b-line b-sm" type="submit"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#plus"/></svg>Add to family</button></div>
     </form>
@@ -58,21 +58,21 @@
   </section>
 
   <section class="step" data-step="3" aria-labelledby="s3h" hidden>
-    <div><p class="eyebrow2">Step 3 of 3</p><h1 id="s3h" class="h1v" style="margin-top:10px">Try it free, or cover the whole family</h1>
-    <p class="lead" style="margin-top:12px">Free shows you what Saarthi saves on one real task. Upgrade when it's earned it.</p></div>
+    <div><p class="eyebrow2">Step 3 of 3</p><h1 id="s3h" class="h1v" style="margin-top:10px">Start free. Pay only for what Saarthi does.</h1>
+    <p class="lead" style="margin-top:12px">Free shows you what Saarthi saves on real tasks. Top up a family wallet when you want more, or cover everyone with Family.</p></div>
     <fieldset class="plans2" style="border:0;padding:0"><legend class="sr">Choose a plan</legend>
       <label class="plan2"><input type="radio" name="plan2" value="free" checked><span class="eyebrow2">Free</span><span class="price">$0</span><ul><li>One person, 3 tasks a month</li><li>See what each task saved you</li><li>Upload letters, no inbox needed</li></ul></label>
-      <label class="plan2"><input type="radio" name="plan2" value="plus"><span class="eyebrow2">Plus</span><span class="price">$4.99<span class="muted" style="font-size:15px;font-weight:400"> /month</span></span><ul><li>You plus 2 parents</li><li>Unlimited reads</li><li>WhatsApp steps for parents</li></ul></label>
-      <label class="plan2"><input type="radio" name="plan2" value="family"><span class="eyebrow2">Family</span><span class="price">$9.99<span class="muted" style="font-size:15px;font-weight:400"> /month</span></span><ul><li>Up to 8 people, any country</li><li>Pay family dues from abroad</li><li>$0.10 per completed task</li></ul></label>
+      <label class="plan2"><input type="radio" name="plan2" value="payg"><span class="eyebrow2">Pay as you go</span><span class="price">$0.10<span class="muted" style="font-size:15px;font-weight:400"> /task</span></span><ul><li>Top up a family wallet, $10 or $25</li><li>Each completed task draws $0.10</li><li>No subscription, credit never auto-renews</li></ul></label>
+      <label class="plan2"><input type="radio" name="plan2" value="family"><span class="eyebrow2">Family</span><span class="price">$9.99<span class="muted" style="font-size:15px;font-weight:400"> /month</span></span><ul><li>Up to 8 people, any country</li><li>Pay family bills from abroad</li><li>Tasks metered at $0.10, billed monthly</li></ul></label>
     </fieldset>
-    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Paid plans open Stripe's own checkout. Saarthi never sees your card. Test mode.</span></p>
+    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Top-ups and Family open Stripe's own checkout, shown in your local currency. Saarthi never sees your card. Test mode.</span></p>
     <p class="status-msg" data-plan-msg role="status"></p>
     <div class="acts"><button class="b b-text" type="button" data-next="2"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</button><button class="b b-main" type="button" data-plan-go>Start free <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></div>
   </section>
 </main>
 <footer class="ftr"><div class="wrap2 ftr-row">
-  <span>Saarthi, the family CFO for Indians abroad</span>
-  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="../index.html#pay">Pay from abroad</a><a href="start.html">Set up your family</a><a href="transactions.html">Payments</a></nav>
+  <span>Saarthi, the family CFO for families living apart</span>
+  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="../index.html#pay">Pay from abroad</a><a href="start.html">Set up your family</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
   <span class="mono" style="font-size:12px">Stripe test mode. Sample family data.</span>
 </div></footer>
 <script type="module" src="v2.js"></script>

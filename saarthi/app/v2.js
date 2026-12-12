@@ -5,7 +5,8 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem('saarthi.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('saarthi.' + k, JSON.stringify(v)); } catch {} },
 };
-const PLAN_NAMES = { free: 'Free', plus: 'Plus', family: 'Family' };
+const PLAN_NAMES = { free: 'Free', payg: 'Pay as you go', family: 'Family' };
+const DUE_ID = 'mom-health-renewal';
 const qp = new URLSearchParams(location.search);
 if (PLAN_NAMES[qp.get('plan')]) store.set('plan', qp.get('plan'));
 const plan = () => { const p = store.get('plan', 'free'); return PLAN_NAMES[p] ? p : 'free'; };
@@ -45,6 +46,31 @@ const accountReady = (async () => {
   } catch { return null; }
 })();
 
+
+// Adaptive Pricing: what the payer actually saw and paid in their own currency (from Stripe's presentment details).
+function localPaid(x) {
+  const pd = x && x.presentment;
+  if (pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') {
+    return { text: `paid ${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()} in their own currency` };
+  }
+  const cur = String((x && x.currency) || '').toLowerCase();
+  if (cur && cur !== 'usd') return { text: `paid in ${cur.toUpperCase()}` };
+  return null;
+}
+// Test-mode payer location for Adaptive Pricing (Stripe reads +location_XX from the payer email).
+const payer = () => { const el = $('[data-payer]'); const v = el ? el.value : ''; return /^[A-Z]{2}$/.test(v) ? v : undefined; };
+const money = (c, cur) => (c == null ? '' : `${(c / 100).toFixed(2)} ${String(cur || '').toUpperCase()}`);
+const usdf = c => '$' + ((c || 0) / 100).toFixed(2);
+async function loadWallet(extra = '') {
+  const c = customer();
+  if (!c && !extra) return null;
+  const r = await fetch('/api/billing/wallet?' + (c ? 'customer=' + encodeURIComponent(c) : '') + extra);
+  if (!r.ok) return { error: r.status };
+  const w = await r.json();
+  if (w.customer) store.set('customer', w.customer);
+  return w;
+}
+
 // ---------- start.html wizard ----------
 const steps = $$('[data-step]');
 if (steps.length) {
@@ -83,10 +109,10 @@ if (steps.length) {
 
   // Step 2: family
   const fam = store.get('family', [
-    { name: 'Aarav', rel: 'You', city: 'Toronto' },
-    { name: 'Sunita', rel: 'Mummy', city: 'Pune' },
-    { name: 'Rajesh', rel: 'Papa', city: 'Pune' },
-    { name: 'Rohan', rel: 'Brother', city: 'Bengaluru' },
+    { name: 'Alex', rel: 'You', city: 'London' },
+    { name: 'Maria', rel: 'Mom', city: 'Back home' },
+    { name: 'David', rel: 'Dad', city: 'Back home' },
+    { name: 'Sam', rel: 'Sister', city: 'At college' },
   ]);
   const list = $('[data-fam-list]');
   const render = () => {
@@ -109,12 +135,12 @@ if (steps.length) {
   const arrow = ' <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg>';
   const label = () => {
     const v = $('input[name="plan2"]:checked').value;
-    go.innerHTML = (v === 'free' ? 'Start free' : 'Continue to secure checkout') + arrow;
+    go.innerHTML = (v === 'free' ? 'Start free' : v === 'payg' ? 'Choose a top-up' : 'Continue to secure checkout') + arrow;
   };
   $$('input[name="plan2"]').forEach(r => r.addEventListener('change', label));
   const paidNote = () => {
     const p = plan();
-    if (p === 'free') return;
+    if (p !== 'family') return;
     const r = $(`input[name="plan2"][value="${p}"]`); if (r) { r.checked = true; label(); }
     planMsg.textContent = `You're already on ${PLAN_NAMES[p]}. Payment confirmed by Stripe, nothing more to pay.`;
     go.innerHTML = 'Go to your family' + arrow;
@@ -126,6 +152,7 @@ if (steps.length) {
     if (go.dataset.paid) { location.href = 'home.html'; return; }
     const v = $('input[name="plan2"]:checked').value;
     if (v === 'free') { store.set('plan', 'free'); location.href = 'home.html?plan=free'; return; }
+    if (v === 'payg') { store.set('plan', 'payg'); location.href = 'wallet.html'; return; }
     busy(go, true); planMsg.textContent = 'Opening Stripe checkout…';
     try {
       const r = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: v, origin: location.origin, customer: customer() || undefined }) });
@@ -150,15 +177,18 @@ if (savedTotal) {
   $('[data-plan-name]').textContent = PLAN_NAMES[p];
   $('[data-task-count]').textContent = p === 'free' ? `${tasks.length} of 3` : String(tasks.length);
   if (p !== 'free') { const u = $('[data-upgrade]'); if (u) u.hidden = true; }
-  if (tasks.some(t => t.id === 'mummy-health-renewal')) {
+  if (tasks.some(t => t.id === DUE_ID)) {
     const due = $('.due');
-    if (due) due.outerHTML = `<section class="panel pad" aria-label="Done"><p class="eyebrow2">Done · for Mummy in Pune</p><p class="row-t" style="margin-top:8px">Mummy's health insurance is renewed. Nothing else needs you today.</p></section>`;
+    if (due) due.outerHTML = `<section class="panel pad" aria-label="Done"><p class="eyebrow2">Done · for Mom, back home</p><p class="row-t" style="margin-top:8px">Mom's health insurance is renewed. Nothing else needs you today.</p></section>`;
   }
   const t = $('[data-today]');
   if (t) t.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const rb = $('[data-remind]');
-  if (rb) rb.addEventListener('click', () => { $('[data-remind-msg]').textContent = 'Demo: Papa would get this on WhatsApp. Nothing was sent.'; });
+  if (rb) rb.addEventListener('click', () => { $('[data-remind-msg]').textContent = 'Demo: Dad would get this on WhatsApp. Nothing was sent.'; });
 }
+
+const walMini = $('.wal-mini [data-wal-bal]');
+if (walMini) accountReady.then(() => loadWallet()).then(w => { if (w && !w.error) walMini.textContent = usdf(w.balanceCents); }).catch(() => {});
 
 // ---------- pay.html ----------
 const payBtn = $('[data-pay-due]');
@@ -168,7 +198,7 @@ if (payBtn) {
   payBtn.addEventListener('click', async () => {
     busy(payBtn, true); msg.textContent = 'Opening Stripe checkout…';
     try {
-      const r = await fetch('/api/billing/pay-due', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due: 'mummy-health-renewal', origin: location.origin, customer: customer() || undefined }) });
+      const r = await fetch('/api/billing/pay-due', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due: DUE_ID, origin: location.origin, customer: customer() || undefined, payer: payer() }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url) { goTop(data.url); return; }
       if (r.status === 503) { location.href = 'done.html?demo=1'; return; }
@@ -183,9 +213,13 @@ const doneAmt = $('[data-d="amount"]');
 if (doneAmt) {
   const recordTask = () => {
     const tasks = store.get('tasks', []);
-    if (!tasks.some(t => t.id === 'mummy-health-renewal')) { tasks.push({ id: 'mummy-health-renewal', saved: 18, at: Date.now() }); store.set('tasks', tasks); }
+    if (tasks.some(t => t.id === DUE_ID)) return;
+    tasks.push({ id: DUE_ID, saved: 42, at: Date.now() }); store.set('tasks', tasks);
+    // One completed task = one Stripe meter event (sent once, not on reload).
+    const c = customer(); if (c) fetch('/api/billing/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer: c }) }).catch(() => {});
   };
   if (plan() === 'free') $('[data-free-upsell]').hidden = false;
+  const fxEl = $('[data-sv-fx]'), fxNote = $('[data-sv-fx-note]');
   const sid = qp.get('session_id');
   const set = (k, v) => { const el = $(`[data-d="${k}"]`); if (el) el.textContent = v; };
   if (qp.get('demo')) {
@@ -194,6 +228,8 @@ if (doneAmt) {
     $('[data-billing-link]').href = 'paid.html?session_id=' + encodeURIComponent(sid);
     fetch('/api/billing/status?session_id=' + encodeURIComponent(sid)).then(r => r.json()).then(s => {
       if (s.amountTotal != null) set('amount', `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency || '').toUpperCase()}`);
+      const pd = s.presentment;
+      if (fxEl && pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') { fxEl.textContent = `${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()}`; fxNote.textContent = 'Shown and charged in your currency by Stripe Adaptive Pricing, rate locked for 24 hours.'; }
       if (s.country) set('country', `Card billed in ${s.country}`);
       const ok = s.paymentStatus === 'paid';
       if (ok && s.customer) store.set('customer', s.customer);
@@ -205,10 +241,64 @@ if (doneAmt) {
   }
 }
 
+// ---------- wallet.html ----------
+const walBig = $('.wal-big');
+if (walBig) {
+  const msg = $('[data-wal-msg]');
+  const when = t => new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const paint = w => {
+    if (!w || w.error) return;
+    walBig.textContent = usdf(w.balanceCents);
+    $('[data-wal-granted]').textContent = usdf(w.grantedCents);
+    $('[data-wal-tasks]').textContent = String(w.tasks);
+    $('[data-wal-sub]').textContent = w.grantedCents ? `Covers about ${Math.floor(w.balanceCents / 10)} more tasks. Balance is Stripe credit grants minus metered tasks.` : 'Top up to start paying as you go.';
+    const g = $('[data-wal-grants]');
+    if (w.grants && w.grants.length) g.innerHTML = w.grants.map(x => `<li><div class="row-m"><span class="row-t">${esc(usdf(x.cents))} credit grant</span><span class="row-s">${esc(when(x.created))} · created from ${x.via === 'webhook' ? 'the signed webhook' : 'a direct Stripe check'}</span></div><span class="tag tag-ok">Stripe</span></li>`).join('');
+  };
+  (async () => {
+    await accountReady;
+    const sid = qp.get('session_id');
+    if (qp.get('cancelled')) msg.textContent = 'Top-up cancelled. Nothing was charged.';
+    try {
+      const w = await loadWallet(sid ? '&session_id=' + encodeURIComponent(sid) : '');
+      if (w && w.error === 503) { msg.textContent = 'Stripe keys are not set on this server, so the wallet is in demo mode.'; return; }
+      paint(w);
+      if (sid && w && w.fresh) {
+        const lp = localPaid(w.fresh);
+        msg.textContent = `Top-up confirmed by Stripe: ${usdf(w.fresh.cents)} credit added${lp ? `, ${lp.text}` : ''}.`;
+        if (plan() === 'free') store.set('plan', 'payg');
+        paintPlan();
+      }
+    } catch { msg.textContent = 'Could not reach Stripe. Try again.'; }
+  })();
+  $$('[data-topup]').forEach(b => b.addEventListener('click', async () => {
+    busy(b, true); msg.textContent = 'Opening Stripe checkout…';
+    try {
+      const r = await fetch('/api/billing/topup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: b.dataset.topup, origin: location.origin, customer: customer() || undefined, payer: payer() }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.url) { goTop(d.url); return; }
+      msg.textContent = r.status === 503 ? 'Stripe keys are not set on this server.' : (d.error || 'Checkout could not start.');
+    } catch { msg.textContent = 'Network error. Try again.'; }
+    busy(b, false);
+  }));
+  const tb = $('[data-task]');
+  if (tb) tb.addEventListener('click', async () => {
+    const c = customer();
+    if (!c) { msg.textContent = 'Top up first, so the task has a Stripe customer to bill.'; return; }
+    busy(tb, true);
+    try {
+      const r = await fetch('/api/billing/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer: c }) });
+      const d = await r.json().catch(() => ({}));
+      msg.textContent = r.ok ? 'Task done. Meter event sent to Stripe, $0.10 drawn from the wallet.' : (d.error || 'Could not record the task.');
+      paint(await loadWallet());
+    } catch { msg.textContent = 'Network error. Try again.'; }
+    busy(tb, false);
+  });
+}
+
 // ---------- transactions.html ----------
 const txList = $('[data-tx-list]');
 if (txList) {
-  const money = (c, cur) => (c == null ? '' : `${(c / 100).toFixed(2)} ${String(cur || '').toUpperCase()}`);
   const day = t => new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   (async () => {
     const c = customer();
@@ -219,7 +309,7 @@ if (txList) {
       const rows = d.transactions || [];
       $('[data-tx-scope]').textContent = d.scope === 'customer' ? 'Showing payments from your Stripe customer record.' : 'Showing recent Saarthi payments in this Stripe sandbox.';
       if (!rows.length) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">No payments yet</span><span class="row-s">Pay for a plan or a family bill and it appears here.</span></div></li>'; return; }
-      txList.innerHTML = rows.map(t => `<li><span class="src-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="../saarthi-ui/icons.svg#${t.kind === 'due' ? 'receipt' : 'card'}"/></svg></span><div class="row-m"><span class="row-t">${esc(t.label)}</span><span class="row-s">${esc(day(t.created))}${t.forWhom ? ' · for ' + esc(t.forWhom) : ''}${t.country ? ' · card in ' + esc(t.country) : ''}</span></div><span class="mono" style="text-align:right">${esc(money(t.amount, t.currency))}<br><span class="tag ${t.paymentStatus === 'paid' ? 'tag-ok' : 'tag-warn'}">${t.paymentStatus === 'paid' ? 'Paid' : esc(t.paymentStatus)}</span></span></li>`).join('');
+      txList.innerHTML = rows.map(t => `<li><span class="src-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="../saarthi-ui/icons.svg#${t.kind === 'due' ? 'receipt' : t.kind === 'topup' ? 'plus' : 'card'}"/></svg></span><div class="row-m"><span class="row-t">${esc(t.label)}</span><span class="row-s">${esc(day(t.created))}${t.forWhom ? ' · for ' + esc(t.forWhom) : ''}${t.country ? ' · card in ' + esc(t.country) : ''}${(l => l ? ' · ' + esc(l.text) : '')(localPaid(t))}</span><span class="hooks">${(t.webhooks || []).length ? t.webhooks.map(h => `<span class="hook" title="${esc(h.id)}"><b>${h.source === 'webhook' ? 'signed' : 'server'}</b> ${esc(h.type)}</span>`).join('') : '<span class="hook">no webhook received by this server yet</span>'}</span></div><span class="mono" style="text-align:right">${esc(money(t.amount, t.currency))}<br><span class="tag ${t.paymentStatus === 'paid' ? 'tag-ok' : 'tag-warn'}">${t.paymentStatus === 'paid' ? 'Paid' : esc(t.paymentStatus)}</span></span></li>`).join('');
       const usd = rows.filter(t => t.paymentStatus === 'paid' && t.currency === 'usd').reduce((a, t) => a + (t.amount || 0), 0);
       $('[data-acct-total]').textContent = '$' + (usd / 100).toFixed(2);
       if (!c) { const mine = rows.find(t => t.kind === 'plan' && t.customer); if (mine && mine.customer) store.set('customer', mine.customer); }

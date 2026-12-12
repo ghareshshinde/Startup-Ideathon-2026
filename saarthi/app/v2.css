@@ -157,3 +157,15 @@ body.v2{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)
 .v2 .ico-lg{width:28px;height:28px}
 .v2 a.b-main,.v2 a.b-main:visited{color:var(--action-fg)}
 .v2 [tabindex="-1"]:focus{outline:none}
+.v2 .wal-mini{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.v2 .wal-mini .mono{font-size:18px;font-weight:600}
+.v2 .wal-big{font-size:clamp(40px,6vw,56px);font-weight:600;margin-top:10px;letter-spacing:-.02em}
+.v2 .wal-acts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.v2 .flow{list-style:none;margin:12px 0 0;padding:0;counter-reset:f;display:grid;gap:12px}
+.v2 .flow li{counter-increment:f;display:grid;grid-template-columns:28px 1fr;gap:2px 12px;align-items:start}
+.v2 .flow li::before{content:counter(f);grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:500 12px var(--mono, 'JetBrains Mono', monospace);color:var(--brand)}
+.v2 .flow b{font-weight:600}
+.v2 .flow span{color:var(--t5);font-size:14px}
+.v2 .hooks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v2 .hook{font:500 11px 'JetBrains Mono',monospace;padding:3px 7px;border:1px solid var(--line);border-radius:6px;color:var(--t5)}
+.v2 .hook b{color:var(--gain);font-weight:500}

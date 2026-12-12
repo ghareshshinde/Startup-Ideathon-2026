@@ -22,12 +22,21 @@ const METER_ID = process.env.STRIPE_METER_ID || 'mtr_test_61VurPLYqmXjGcVwD41SN5
 const TASK_CENTS = 10;
 
 type Plan = keyof Pick<typeof PRICES, 'plus' | 'family'>;
-type LoggedEvent = { id: string; type: string; created: number; source: 'webhook' | 'api' };
+type LoggedEvent = { id: string; type: string; created: number; source: 'webhook' | 'api' | 'server' };
 
 /** Webhook events Stripe delivered and we verified, keyed by customer id. */
 const eventsByCustomer = new Map<string, LoggedEvent[]>();
 const customerBySession = new Map<string, string>();
 const tasksByCustomer = new Map<string, number>();
+/** Signed webhook events (and grants we created from them), keyed by checkout session id. */
+const eventsBySession = new Map<string, LoggedEvent[]>();
+function logSession(session: string | null | undefined, ev: LoggedEvent): void {
+  if (!session) return;
+  const list = eventsBySession.get(session) ?? [];
+  if (!list.some((e) => e.id === ev.id)) list.push(ev);
+  list.sort((a, b) => a.created - b.created);
+  eventsBySession.set(session, list);
+}
 
 /**
  * The sandbox catalogue. Uses the configured ids when they exist in this key's account.
@@ -151,9 +160,85 @@ async function activePlan(s: Stripe, customer: string): Promise<{ plan: string; 
 }
 
 /** Family dues Saarthi can settle from abroad. Synthetic demo data; amounts in USD cents. */
-const DUES: Record<string, { name: string; for: string; inr: number; usdCents: number }> = {
-  'mummy-health-renewal': { name: "Mummy's health insurance renewal (Star Health)", for: 'Sunita, Pune', inr: 24600, usdCents: 28900 },
+const DUES: Record<string, { name: string; for: string; usdCents: number }> = {
+  'mom-health-renewal': { name: "Mom's health insurance renewal", for: 'Mom, back home', usdCents: 28900 },
 };
+
+
+
+/** Test-mode payer location: Stripe reads +location_XX in the payer email to show Adaptive Pricing for that country. */
+function payerFields(body: { customer?: unknown; payer?: unknown }): Record<string, unknown> {
+  const payer = String(body?.payer || '');
+  const customer = /^cus_[A-Za-z0-9]+$/.test(String(body?.customer || '')) ? String(body.customer) : '';
+  if (/^[A-Z]{2}$/.test(payer)) return { customer_email: `payer+location_${payer}@example.com`, customer_creation: 'always' };
+  return customer ? { customer } : { customer_creation: 'always' };
+}
+
+/** Prepaid wallet top-ups: what the family pays, and the credit it gets ($ for $). */
+const TOPUPS: Record<string, number> = { '10': 1000, '25': 2500, '50': 5000 };
+
+/**
+ * Turn a paid top-up Checkout session into a Stripe Billing credit grant (idempotent).
+ * Called by the signed webhook and, as a fallback, when the wallet page checks the session.
+ */
+async function grantForSession(s: Stripe, session: Stripe.Checkout.Session, via: 'webhook' | 'api'): Promise<Stripe.Billing.CreditGrant | null> {
+  if (session.metadata?.kind !== 'topup' || session.payment_status !== 'paid') return null;
+  const customer = idOf(session.customer);
+  if (!customer) return null;
+  const existing = await s.billing.creditGrants.list({ customer, limit: 100 });
+  const found = existing.data.find((g) => g.metadata?.session === session.id);
+  if (found) return found;
+  const cents = Number(session.metadata?.credit_cents || 0);
+  if (!cents) return null;
+  const grant = await s.billing.creditGrants.create(
+    {
+      customer,
+      name: `Saarthi family wallet top-up ($${(cents / 100).toFixed(0)})`,
+      category: 'paid',
+      amount: { type: 'monetary', monetary: { currency: 'usd', value: cents } },
+      applicability_config: { scope: { price_type: 'metered' } },
+      metadata: { app: 'saarthi', session: session.id, via },
+    },
+    { idempotencyKey: `saarthi-grant-${session.id}` },
+  );
+  logSession(session.id, { id: grant.id, type: 'billing.credit_grant.created', created: grant.created, source: 'server' });
+  logEvent(customer, { id: grant.id, type: 'billing.credit_grant.created', created: grant.created, source: 'server' });
+  return grant;
+}
+
+/** Wallet balance: credit granted in Stripe minus completed tasks reported to the Stripe meter. */
+async function walletFor(s: Stripe, customer: string) {
+  const grants = await s.billing.creditGrants.list({ customer, limit: 100 });
+  const live = grants.data.filter((g) => !g.voided_at && g.metadata?.app === 'saarthi');
+  const granted = live.reduce((a, g) => a + (g.amount?.monetary?.value ?? 0), 0);
+  let metered = 0;
+  if (live.length) {
+    try {
+      const { eventName } = await getCatalog(s);
+      const meters = await s.billing.meters.list({ status: 'active', limit: 100 });
+      const meter = meters.data.find((m) => m.event_name === eventName);
+      if (meter) {
+        const start = Math.floor(Math.min(...live.map((g) => g.created)) / 60) * 60 - 3600;
+        const end = Math.ceil(Date.now() / 1000 / 60) * 60 + 60;
+        const sums = await s.billing.meters.listEventSummaries(meter.id, { customer, start_time: start, end_time: end, limit: 100 });
+        metered = Math.round(sums.data.reduce((a, x) => a + (x.aggregated_value || 0), 0));
+      }
+    } catch {
+      /* summaries can lag; fall back to tasks seen by this server */
+    }
+  }
+  const tasks = Math.max(metered, tasksByCustomer.get(customer) ?? 0);
+  const used = tasks * TASK_CENTS;
+  return {
+    customer,
+    grantedCents: granted,
+    usedCents: used,
+    balanceCents: Math.max(0, granted - used),
+    tasks,
+    meterReported: metered,
+    grants: live.map((g) => ({ id: g.id, name: g.name, cents: g.amount?.monetary?.value ?? 0, created: g.created, via: g.metadata?.via ?? null })),
+  };
+}
 
 /** Register before express.json(): the signature check needs the raw body. */
 export function registerBillingWebhook(app: Express): void {
@@ -182,10 +267,16 @@ export function registerBillingWebhook(app: Express): void {
 
     const obj = event.data.object as unknown as Record<string, unknown>;
     const customer = idOf(obj.customer);
-    if (event.type === 'checkout.session.completed' && customer) {
-      customerBySession.set(String(obj.id), customer);
+    const logged: LoggedEvent = { id: event.id, type: event.type, created: event.created, source: 'webhook' };
+    if (event.type.startsWith('checkout.session.')) {
+      if (customer) customerBySession.set(String(obj.id), customer);
+      logSession(String(obj.id), logged);
     }
-    logEvent(customer, { id: event.id, type: event.type, created: event.created, source: 'webhook' });
+    logEvent(customer, logged);
+    if (event.type === 'checkout.session.completed') {
+      // Money landed: credit the family wallet from the signed event itself.
+      grantForSession(s, event.data.object as Stripe.Checkout.Session, 'webhook').catch((e) => console.error('credit grant failed', (e as Error).message));
+    }
     res.json({ received: true });
   });
 }
@@ -235,7 +326,7 @@ export function registerBillingRoutes(app: Express): void {
     }
   });
 
-  /** Pay a family member's due in India from abroad: one-off Checkout payment in USD (adaptive pricing shows local currency). */
+  /** Pay a family member's bill back home from abroad: one-off Checkout payment in USD (adaptive pricing shows local currency). */
   app.post('/api/billing/pay-due', async (req, res) => {
     try {
       const s = stripe();
@@ -247,8 +338,8 @@ export function registerBillingRoutes(app: Express): void {
       const customer = /^cus_[A-Za-z0-9]+$/.test(String(req.body?.customer || '')) ? String(req.body.customer) : undefined;
       const session = await s.checkout.sessions.create({
         mode: 'payment',
-        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: due.usdCents, product_data: { name: due.name, description: `For ${due.for}. About INR ${due.inr.toLocaleString('en-IN')}.` } } }],
-        ...(customer ? { customer } : { customer_creation: 'always' as const }),
+        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: due.usdCents, product_data: { name: due.name, description: `For ${due.for}. Paid from abroad through Saarthi.` } } }],
+        ...(payerFields(req.body) as object),
         success_url: `${origin}/saarthi/app/done.html?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/saarthi/app/pay.html?cancelled=1`,
         billing_address_collection: 'auto',
@@ -287,8 +378,11 @@ export function registerBillingRoutes(app: Express): void {
         .filter((x) => x.metadata?.app === 'saarthi' && x.status === 'complete')
         .map((x) => ({
           id: x.id,
-          kind: x.metadata?.kind === 'due' ? 'due' : 'plan',
-          label: x.metadata?.kind === 'due' ? (DUES[x.metadata?.due ?? '']?.name ?? 'Family due') : `${x.metadata?.plan === 'plus' ? 'Plus' : 'Family'} plan, first month`,
+          kind: x.metadata?.kind === 'due' ? 'due' : x.metadata?.kind === 'topup' ? 'topup' : 'plan',
+          label: x.metadata?.kind === 'due' ? (DUES[x.metadata?.due ?? '']?.name ?? 'Family due') : x.metadata?.kind === 'topup' ? `Wallet top-up, $${Number(x.metadata?.credit_cents || 0) / 100} credit` : `${x.metadata?.plan === 'plus' ? 'Plus' : 'Family'} plan, first month`,
+          conversion: (x as unknown as { currency_conversion?: { amount_total?: number; source_currency?: string } }).currency_conversion ?? null,
+          presentment: (x as unknown as { presentment_details?: unknown }).presentment_details ?? null,
+          webhooks: eventsBySession.get(x.id) ?? [],
           forWhom: x.metadata?.for ?? null,
           amount: x.amount_total,
           currency: x.currency,
@@ -296,9 +390,55 @@ export function registerBillingRoutes(app: Express): void {
           country: x.customer_details?.address?.country ?? null,
           customer: idOf(x.customer),
           created: x.created,
-          events: (eventsByCustomer.get(idOf(x.customer) ?? '') ?? []).length,
         }));
       res.json({ scope: customer ? 'customer' : 'recent', transactions: rows });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  /** Prepaid top-up for the family wallet (pay as you go). One-off Checkout; adaptive pricing shows local currency. */
+  app.post('/api/billing/topup', async (req, res) => {
+    try {
+      const s = stripe();
+      if (!s) return notConfigured(res);
+      const key = String(req.body?.amount || '25');
+      const cents = TOPUPS[key];
+      if (!cents) { res.status(400).json({ error: 'Pick 10, 25 or 50.' }); return; }
+      const origin = String(req.body?.origin || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+      if (!/^https?:\/\/[^/]+$/.test(origin)) { res.status(400).json({ error: 'Bad origin' }); return; }
+      const session = await s.checkout.sessions.create({
+        mode: 'payment',
+        ...(payerFields(req.body) as object),
+        line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: cents, product_data: { name: `Saarthi family wallet, $${key} top-up`, description: `Covers ${cents / TASK_CENTS} tasks Saarthi completes for your family, at $0.10 each.` } } }],
+        success_url: `${origin}/saarthi/app/wallet.html?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/saarthi/app/wallet.html?cancelled=1`,
+        billing_address_collection: 'auto',
+        metadata: { app: 'saarthi', kind: 'topup', credit_cents: String(cents) },
+        payment_intent_data: { metadata: { app: 'saarthi', kind: 'topup' } },
+      });
+      res.json({ url: session.url });
+    } catch (e) {
+      res.status(500).json({ error: (e as Error).message });
+    }
+  });
+
+  /** Wallet: credit grants and metered usage from Stripe. With session_id, also confirms a fresh top-up (webhook fallback). */
+  app.get('/api/billing/wallet', async (req, res) => {
+    try {
+      const s = stripe();
+      if (!s) return notConfigured(res);
+      let customer = /^cus_[A-Za-z0-9]+$/.test(String(req.query.customer || '')) ? String(req.query.customer) : '';
+      const sid = String(req.query.session_id || '');
+      let fresh: { cents: number; currency: string | null; amount: number | null; conversion: unknown; presentment: unknown } | null = null;
+      if (/^cs_test_[A-Za-z0-9]+$/.test(sid)) {
+        const session = await s.checkout.sessions.retrieve(sid);
+        customer = idOf(session.customer) || customer;
+        await grantForSession(s, session, 'api');
+        fresh = { cents: Number(session.metadata?.credit_cents || 0), currency: session.currency, amount: session.amount_total, conversion: (session as unknown as { currency_conversion?: unknown }).currency_conversion ?? null, presentment: (session as unknown as { presentment_details?: unknown }).presentment_details ?? null };
+      }
+      if (!customer) { res.status(400).json({ error: 'customer or session_id required' }); return; }
+      res.json({ ...(await walletFor(s, customer)), fresh });
     } catch (e) {
       res.status(500).json({ error: (e as Error).message });
     }
@@ -344,6 +484,9 @@ export function registerBillingRoutes(app: Express): void {
         created: session.created,
         nextBill,
         country: session.customer_details?.address?.country ?? null,
+        conversion: (session as unknown as { currency_conversion?: unknown }).currency_conversion ?? null,
+        presentment: (session as unknown as { presentment_details?: unknown }).presentment_details ?? null,
+        sessionEvents: eventsBySession.get(sessionId) ?? [],
         livemode: session.livemode,
         events: customer ? eventsByCustomer.get(customer) ?? [] : [],
         apiEvents,
@@ -360,7 +503,7 @@ export function registerBillingRoutes(app: Express): void {
       const s = stripe();
       if (!s) return notConfigured(res);
       const sessionId = String(req.body?.sessionId || '');
-      let customer = customerBySession.get(sessionId) ?? null;
+      let customer = /^cus_[A-Za-z0-9]+$/.test(String(req.body?.customer || '')) ? String(req.body.customer) : (customerBySession.get(sessionId) ?? null);
       if (!customer && /^cs_test_[A-Za-z0-9]+$/.test(sessionId)) {
         customer = idOf((await s.checkout.sessions.retrieve(sessionId)).customer);
       }
