@@ -12,12 +12,16 @@ import { guardEgress } from './security.ts';
 type ClientFactory = () => GoogleGenAI;
 
 /** Demo household the pages show. Synthetic data only. */
-export const FAMILY_FACTS = `Family: Aarav (pays, lives in Toronto), Priya (Aarav's wife, Toronto), Papa and Mummy (Pune), Rohan (student, Bengaluru).
-Accounts and papers:
-- SBI savings account, holder Papa. Nominee not set. Next step: add Mummy as nominee on YONO or at the branch, by 20 Dec 2026. Source: SBI mail, 9 Dec 2026.
-- LIC Jeevan Anand policy, holder Mummy. Next instalment Rs 12,480 on 28 Dec 2026, auto-debit from Papa's SBI account. Papers to be kept in one folder. Waiting on the bank to confirm the mandate. Source: LIC letter, 2 Dec 2026.
-- Rohan's college fee, term 2. Fee receipt to upload by 13 Dec 2026. Source: college portal mail, 8 Dec 2026.
-- HDFC credit card statement, holder Priya. Paid in full on 5 Dec 2026. Done. Source: HDFC mail, 1 Dec 2026.`;
+export const FAMILY_FACTS = `Family: Alex (pays, lives in London), Maria who is Mom and David who is Dad (back home in India), Sam (Alex's sister, at college in Bengaluru).
+Money in and out, December 2026 (Indian rupees unless stated):
+- Mom's family health cover, annual renewal. USD 289 (about Rs 24,560) due 15 Dec 2026 to her insurer. If it lapses, her waiting periods restart. Dad's card was declined twice on the insurer's site, so Alex pays it from London in his own currency. Source: insurer email, 9 Dec 2026.
+- Northgate Bank savings account, holder Dad. Nominee not set. Next step: add Mom as nominee in the bank app or at the branch, by 20 Dec 2026. Source: Northgate Bank email, 9 Dec 2026.
+- Sam's college fee, term 2, Rs 85,000 paid on 2 Dec 2026. Fee receipt to upload by 13 Dec 2026. Source: college portal email, 8 Dec 2026.
+- Electricity bill, City Power, Rs 3,240 due 18 Dec 2026, auto-debit from Dad's Northgate account. Source: City Power email, 4 Dec 2026.
+- Mom's monthly SIP, Rs 5,000 debited on 10 Dec 2026. Source: fund house email, 10 Dec 2026.
+- Dad's pension, Rs 42,000 credited on 1 Dec 2026. Source: bank SMS email, 1 Dec 2026.
+- Alex's monthly transfer home, GBP 400, about Rs 42,800, received 5 Dec 2026. Source: bank email, 5 Dec 2026.
+- StreamPlus subscription, Mom, Rs 649 renews 20 Dec 2026. Not used since September. Source: StreamPlus email, 6 Dec 2026.`;
 
 const READ_SCHEMA = {
   type: Type.OBJECT,
@@ -55,7 +59,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         contents: guardEgress(`Family:\n${FAMILY_FACTS}\n\nDocument:\n${text}`, '/api/family/read'),
         config: {
           systemInstruction:
-            'You are Saarthi, an AI family CFO for an Indian family. Read the document, decide which family member it belongs to, and give exactly one plain next step for them. Never ask for or repeat OTPs, PINs or full account numbers.',
+            'You are Saarthi, an AI family CFO for a family that lives apart. Read the document, decide which family member it belongs to, and give exactly one plain next step for them. Never ask for or repeat OTPs, PINs or full account numbers.',
           responseMimeType: 'application/json',
           responseSchema: READ_SCHEMA,
         },
@@ -63,11 +67,11 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
       res.json({ ...JSON.parse((r.text ?? '{}').trim()), readBy: 'gemini' });
     } catch (e) {
       res.json({
-        document: 'SBI nominee letter',
-        owner: 'Papa',
-        nextStep: 'Add Mummy as nominee',
+        document: 'Northgate Bank nominee letter',
+        owner: 'Dad (David)',
+        nextStep: 'Add Mom as nominee',
         dueBy: '20 Dec 2026',
-        where: 'YONO app or SBI branch',
+        where: 'Bank app or branch',
         readBy: 'demo',
         note: (e as Error).message.slice(0, 120),
       });
@@ -87,7 +91,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         model,
         contents: guardEgress(`Family records:\n${FAMILY_FACTS}\n\nQuestion: ${question}`, '/api/family/ask'),
         config: {
-          systemInstruction: `You are Saarthi, an AI family CFO that guides an Indian family the way Dad always did: warm, short, exact. Answer only from the family records, in ${language}, in simple words for an older parent. If the records do not say, say so. Never ask for OTPs or PINs.`,
+          systemInstruction: `You are Saarthi, an AI family CFO that guides a family the way Dad always did: warm, short, exact. Answer only from the family records, in ${language}, in simple words for an older parent. If the records do not say, say so. Never ask for OTPs or PINs.`,
           responseMimeType: 'application/json',
           responseSchema: ASK_SCHEMA,
         },
@@ -95,12 +99,13 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
       res.json({ ...JSON.parse((r.text ?? '{}').trim()), readBy: 'gemini' });
     } catch (e) {
       res.json({
-        answer: 'LIC की अगली किस्त ₹12,480 है, 28 दिसंबर को। यह पापा के SBI खाते से अपने आप कट जाएगी।',
-        answerEn: 'The next LIC instalment is Rs 12,480 on 28 Dec. It will auto-debit from Papa\'s SBI account.',
-        source: 'LIC letter, 2 Dec 2026',
+        answer: 'माँ के हेल्थ कवर का रिन्यूअल $289 है, 15 दिसंबर तक। एलेक्स इसे लंदन से भर सकते हैं।',
+        answerEn: "Mom's health cover renewal is $289, due by 15 Dec. Alex can pay it from London.",
+        source: 'Insurer email, 9 Dec 2026',
         readBy: 'demo',
         note: (e as Error).message.slice(0, 120),
       });
     }
   });
+
 }

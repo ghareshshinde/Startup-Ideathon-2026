@@ -424,10 +424,52 @@ export function sanitizeToolResultNoAccountNumbers(value: unknown): unknown {
   return value;
 }
 
+export interface LiveFamilyContext {
+  /** e.g. "the Carter family" */
+  label: string;
+  /** Spoken first names, e.g. "Alex (you, London), Maria (Mom), David (Dad), Sam" */
+  people: string;
+}
+
+const SHARMA_FAMILY: LiveFamilyContext = {
+  label: 'the Sharma family',
+  people: 'Aarav, Priya, Rajesh who is Papa, Sunita who is Mummy, and Rohan',
+};
+
+/** Builds the spoken family context from the household the page sent, so any demo family works. */
+export function familyContextFromSnapshot(snapshot?: HouseholdSnapshot): LiveFamilyContext {
+  const members = snapshot?.members ?? [];
+  const label = (snapshot as unknown as { familyLabel?: unknown })?.familyLabel;
+  if (!members.length || typeof label !== 'string' || !label.trim()) return SHARMA_FAMILY;
+  const people = members
+    .slice(0, 8)
+    .map((m) => `${String(m.name).slice(0, 40)} (${String(m.shortLabelEn || '').slice(0, 40)})`)
+    .join(', ');
+  return { label: label.trim().slice(0, 60), people };
+}
+
 export function buildLiveSystemInstruction(
   language: Language,
-  todayISO: string
+  todayISO: string,
+  family: LiveFamilyContext = SHARMA_FAMILY
 ): string {
+  if (family !== SHARMA_FAMILY) {
+    const languageRule =
+      language === 'en'
+        ? 'Reply in natural English unless the user switches to Hindi.'
+        : 'Reply in natural Hindi (Devanagari) unless the user switches to English.';
+    return [
+      `You are Saarthi, the calm voice CFO for ${family.label}: ${family.people}. The family lives apart, and you track every rupee, pound or dollar coming in or going out.`,
+      `Today is ${todayISO}.`,
+      'STRICT VOICE RULES:',
+      '1. Always call your household tools (get_overview, get_member, get_account, list_items, simulate_transfer) before stating ANY amount, due date or balance. Amounts are in Indian rupees.',
+      '2. Keep every spoken answer to at most 2 short sentences.',
+      '3. NEVER speak account numbers, last-4 digits, card numbers, PAN, Aadhaar or phone numbers. Name accounts by holder and bank only.',
+      '4. You never move money. If the user approves a payment, repeat the bill, amount and due date and ask for a clear yes. After the yes, say the approval is recorded and they pay from their own bank or UPI app.',
+      `5. ${languageRule}`,
+      `6. PRIVACY BOUNDARY: you only have ${family.label}'s data. Politely decline questions about anyone else.`,
+    ].join('\n');
+  }
   const languageRule =
     language === 'en'
       ? 'The user speaks English unless they clearly switch to Hindi. Respond in natural English (Latin script) unless the user switches to Hindi. Never transliterate English words into Devanagari.'
@@ -456,7 +498,8 @@ export function buildBriefingPrompt(language: Language): string {
 export function buildLiveConnectConfig(
   language: Language,
   todayISO: string,
-  includeLanguageCode = supportsSpeechLanguageCode
+  includeLanguageCode = supportsSpeechLanguageCode,
+  family?: LiveFamilyContext
 ): LiveConnectConfig {
   const speechConfig: NonNullable<LiveConnectConfig['speechConfig']> = {
     voiceConfig: {
@@ -473,7 +516,7 @@ export function buildLiveConnectConfig(
     inputAudioTranscription: {},
     outputAudioTranscription: {},
     tools: [{ functionDeclarations: HOUSEHOLD_FUNCTION_DECLARATIONS }],
-    systemInstruction: buildLiveSystemInstruction(language, todayISO),
+    systemInstruction: buildLiveSystemInstruction(language, todayISO, family),
   };
 }
 
@@ -507,7 +550,7 @@ export async function createLiveEphemeralSession(
   const todayISO = snapshot.todayISO || new Date().toISOString().slice(0, 10);
 
   const ai = createGeminiClient('v1alpha');
-  const liveConfig = buildLiveConnectConfig(language, todayISO);
+  const liveConfig = buildLiveConnectConfig(language, todayISO, supportsSpeechLanguageCode, familyContextFromSnapshot(snapshot));
 
   const authToken = await ai.authTokens.create({
     config: {
@@ -675,7 +718,7 @@ export function attachLiveVoiceServer(
         const ai = createGeminiClient('v1beta');
         const session = await ai.live.connect({
           model: pickedModel,
-          config: buildLiveConnectConfig(language, snapshot.todayISO),
+          config: buildLiveConnectConfig(language, snapshot.todayISO, supportsSpeechLanguageCode, familyContextFromSnapshot(snapshot)),
           callbacks: {
             onopen: () => {
               // Wait for setupComplete before sending ready so client never thinks a failing setup succeeded

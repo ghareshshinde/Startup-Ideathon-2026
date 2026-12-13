@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family money brain, Saarthi</title>
+<meta name="theme-color" content="#04060B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.brain-page{padding:36px 0 96px;display:flex;flex-direction:column;gap:var(--s6)}
+.brain-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--s5)}
+.brain-stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{min-width:112px;padding:12px 16px;border-radius:var(--r-md);background:rgba(17,24,39,.6);box-shadow:inset 0 0 0 1px var(--line)}
+.stat b{display:block;font:600 26px/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat span{font-size:var(--t-xs);color:var(--faint);letter-spacing:.06em;text-transform:uppercase}
+.brain-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:var(--s5);align-items:start}
+@media (max-width:960px){.brain-grid{grid-template-columns:1fr}}
+.brain-stage{position:relative;border-radius:var(--r-lg);overflow:hidden;min-height:440px;
+  background:radial-gradient(120% 90% at 50% 40%,rgba(244,184,96,.10),transparent 55%),radial-gradient(80% 70% at 80% 90%,rgba(169,200,255,.10),transparent 60%),linear-gradient(180deg,#0A0F1A,#04060B);
+  box-shadow:inset 0 0 0 1px var(--line),0 40px 90px -50px rgba(0,0,0,.95)}
+.brain-stage svg{display:block;width:100%;height:auto}
+.brain-shell{fill:rgba(244,184,96,.035);stroke:rgba(255,217,160,.30);stroke-width:1.4}
+.brain-fold{fill:none;stroke:rgba(255,217,160,.10);stroke-width:1.2;stroke-linecap:round}
+.lnk{stroke:rgba(169,200,255,.16);stroke-width:1}
+.lnk.core{stroke:rgba(255,217,160,.30);stroke-width:1.3}
+.lnk.hot{stroke:rgba(255,217,160,.85);stroke-width:2}
+.nd{cursor:pointer;outline:none}
+.nd circle.core{transition:r .25s var(--ease-out)}
+.nd:focus-visible circle.core,.nd.sel circle.core{stroke:#fff;stroke-width:2}
+.nd text{font:500 10.5px var(--display);fill:#EDF1F7;paint-order:stroke;stroke:#04060B;stroke-width:3px;pointer-events:none}
+.nd.fact circle{opacity:.5}
+.halo{animation:pulse 3.2s var(--ease-io) infinite}
+@keyframes pulse{0%,100%{opacity:.2;transform:scale(1)}50%{opacity:.55;transform:scale(1.35)}}
+.legend{position:absolute;left:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.detail{display:flex;flex-direction:column;gap:var(--s4)}
+.detail .kv dd{text-align:right}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ask-chips button{min-height:44px;padding:0 14px;border:0;border-radius:var(--r-pill);background:rgba(169,200,255,.08);box-shadow:inset 0 0 0 1px rgba(169,200,255,.18);color:#D6E3FF;font:500 14px var(--display);cursor:pointer}
+.ask-chips button:hover{background:rgba(169,200,255,.14)}
+@media (prefers-reduced-motion:reduce){.halo{animation:none}}
+</style>
+</head>
+<body class="has-tabbar">
+<a class="skip" href="#main">Skip to content</a>
+<header class="appbar"><div class="wrap appbar-row">
+  <a class="brand " href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="var(--gold)"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="var(--gold)" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav class="tabs" aria-label="Sections"><a class="tab" href="home.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#family"/></svg>Family</a><a class="tab" href="brain.html" aria-current="page"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#signal"/></svg>Brain</a><a class="tab" href="reads.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg>Reads</a><a class="tab" href="ask.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#ask"/></svg>Ask</a></nav>
+  <div class="appbar-end">
+    <span class="chip chip-gold"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg>Masked before AI</span>
+    <span class="avatar ice sm" role="img" aria-label="Signed in as Alex">A</span>
+  </div>
+</div></header>
+<main class="wrap brain-page" id="main">
+  <div class="brain-top">
+    <div data-rise>
+      <p class="eyebrow">Family money brain · read by Gemini</p>
+      <h1 class="h2 split" style="margin-top:10px">Every rupee, <span class="serif">connected</span></h1>
+      <p class="lede" style="margin-top:12px;max-width:40rem">Each person, account, bill and email Saarthi has read, in one picture. Tap a neuron to see what it knows, or ask it out loud.</p>
+    </div>
+    <div class="brain-stats" data-rise aria-label="What the brain holds">
+      <div class="stat"><b data-st="people">4</b><span>People</span></div>
+      <div class="stat"><b data-st="accounts">4</b><span>Accounts</span></div>
+      <div class="stat"><b data-st="items">8</b><span>Money items</span></div>
+      <div class="stat"><b data-st="emails">8</b><span>Emails read</span></div>
+    </div>
+  </div>
+  <div class="brain-grid">
+    <section class="brain-stage" aria-label="Family money brain">
+      <svg data-brain viewBox="0 0 600 440" role="group" aria-label="Network of the family's people, accounts and money items"></svg>
+      <div class="legend" aria-hidden="true"><span><i style="background:#F4B860"></i>People</span><span><i style="background:#A9C8FF"></i>Accounts</span><span><i style="background:#7FD4A8"></i>Money in</span><span><i style="background:#FFD9A0"></i>Money out</span><span><i style="background:#FF9C8A"></i>Needs you</span></div>
+    </section>
+    <aside class="card card-glass detail" aria-live="polite" data-rise>
+      <div class="card-head"><h2 class="h3" data-d-title>The Carter family</h2><span class="chip" data-d-kind>Overview</span></div>
+      <p class="hint" data-d-sub>Alex in London, Mom and Dad back home, Sam at college.</p>
+      <dl class="kv" data-d-kv></dl>
+      <div>
+        <p class="eyebrow" style="margin-bottom:10px">Ask Saarthi</p>
+        <div class="ask-chips"><button type="button" data-q="What needs me this week?">What needs me this week?</button><button type="button" data-q="How much came in this month?">Money in this month</button><button type="button" data-q="Which subscription should Mom cancel?">What to cancel</button></div>
+        <p class="hint" data-d-answer style="margin-top:12px"></p>
+      </div>
+    </aside>
+  </div>
+</main>
+<script type="module" src="app.js"></script>
+<script type="module" src="brain.js"></script>
+<script type="module" src="voice.ts"></script>
+</body>
+</html>

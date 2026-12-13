@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saarthi AI CFO, the family AI CFO for families living apart</title>
-<meta name="description" content="Saarthi reads the bills and letters of a family that lives apart, gives each person one next step, and lets the person abroad pay a bill back home in their own currency, on Stripe.">
+<meta name="description" content="Saarthi reads the bills and letters of a family that lives apart, gives each person one next step, and lets the person abroad pay a bill back home in their own currency, and talk to it in English or Hindi.">
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="theme-color" content="#04060B">
@@ -32,7 +32,7 @@
       <a href="#problem">Problem</a>
       <a href="#how">How it works</a>
       <a href="#savings">Savings</a>
-      <a href="#pay">Stripe</a>
+      <a href="#pay">Pay from abroad</a>
       <a href="#close">Pricing</a>
     </nav>
     <a class="btn btn-solid btn-sm" href="app/start.html">Get started for free</a>
@@ -43,9 +43,9 @@
   <section class="ch hero" id="top" data-ch="0">
     <div class="wrap">
       <div class="copy">
-        <p class="kicker">Make it Count · built on Stripe</p>
+        <p class="kicker">Build with Google Gemini · voice first</p>
         <h1 class="split">The family AI CFO <em>for families living apart</em></h1>
-        <p class="lede">You live abroad. Your parents' bills, policies and bank letters land back home. Saarthi reads them, gives each person one clear next step, and lets you pay for them from anywhere, on Stripe.</p>
+        <p class="lede">You live abroad. Your parents' bills, policies and bank letters land back home. Saarthi reads them, gives each person one clear next step, and lets you pay for them from anywhere. Just ask it, out loud.</p>
         <div class="actions">
           <a class="btn btn-solid" href="app/start.html">Get started for free</a>
           <a class="btn btn-ghost" href="app/home.html">Open the live demo</a>
@@ -119,10 +119,10 @@
   <section class="ch" id="pay" data-ch="5">
     <div class="wrap">
       <div class="copy wide">
-        <p class="kicker">How it works · 3, on Stripe</p>
+        <p class="kicker">How it works · 3</p>
         <h2 class="split">Pay for the family <em>from anywhere</em></h2>
-        <p>Mom's insurance renewal is due back home. Alex sees it in London and pays it in two taps. Stripe runs every money step.</p>
-        <ul class="stack" aria-label="Stripe products used">
+        <p>Mom's insurance renewal is due back home. Alex sees it in London and pays it in two taps, in his own currency.</p>
+        <ul class="stack" aria-label="What runs each step">
           <li><b>Checkout</b><span>Bills paid from abroad, top-ups and the Family plan.</span></li>
           <li><b>Adaptive Pricing</b><span>Shows the price in the payer's currency, rate locked for 24 hours.</span></li>
           <li><b>Credit grants</b><span>A prepaid family wallet, topped up for $10 or $25.</span></li>
@@ -145,7 +145,7 @@
         </div>
         <div class="actions center">
           <a class="btn btn-solid" href="app/start.html">Get started for free</a>
-          <a class="btn btn-ghost" href="app/transactions.html">See the Stripe payment log</a>
+          <a class="btn btn-ghost" href="app/transactions.html">See the payment log</a>
         </div>
       </div>
     </div>
@@ -154,11 +154,12 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <span>Saarthi. Built with Gemini, payments by Stripe in test mode. Sample family data.</span>
+    <span>Saarthi. Built with Google Gemini. Sample family data.</span>
     <span>Figures link to their sources: World Bank and RBI.</span>
   </div>
 </footer>
 
 <script type="module" src="landing.js"></script>
+<script type="module" src="app/voice.ts"></script>
 </body>
 </html>
