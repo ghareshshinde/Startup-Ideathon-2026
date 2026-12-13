@@ -111,7 +111,7 @@ function openPanel() {
   document.body.appendChild(panel);
   log = panel.querySelector('[data-sv-log]');
   stateEl = panel.querySelector('[data-sv-state]');
-  if (log) log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
+  panel.querySelector('[data-sv-end]')?.addEventListener('click', () => stop());
   panel.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) =>
     b.addEventListener('click', () => {
       language = b.dataset.l === 'hi' ? 'hi' : 'en';
