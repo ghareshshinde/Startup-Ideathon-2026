@@ -1,4 +1,4 @@
-/* Demo app wiring: mounts the shared 3D pieces and the few demo interactions. */
+/* App wiring: mounts the shared 3D pieces and page interactions. */
 import { THREE, addons } from '../saarthi-ui/three-kit.js';
 import { createGlobe } from '../saarthi-ui/globe.js';
 import { createOrb } from '../saarthi-ui/orb.js';

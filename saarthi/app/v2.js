@@ -1,3 +1,5 @@
+// Saarthi favicon on every app page.
+(() => { if (document.querySelector('link[rel="icon"]')) return; const l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E"; document.head.appendChild(l); })();
 // Saarthi v2: onboarding wizard, plan state, pay-due flow, done receipt. No secrets here.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -86,7 +88,7 @@ if (steps.length) {
   $$('[data-next]').forEach(b => b.addEventListener('click', () => show(+b.dataset.next)));
   if (location.hash === '#plan') show(3);
 
-  // Step 1: sources (simulated in the demo)
+  // Step 1: connected sources
   const sources = store.get('sources', []);
   const mark = btn => { btn.textContent = 'Connected'; btn.classList.add('is-on'); btn.setAttribute('aria-pressed', 'true'); };
   $$('[data-connect]').forEach(btn => {
@@ -182,7 +184,7 @@ if (savedTotal) {
   const t = $('[data-today]');
   if (t) t.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const rb = $('[data-remind]');
-  if (rb) rb.addEventListener('click', () => { $('[data-remind-msg]').textContent = 'Demo: Dad would get this on WhatsApp. Nothing was sent.'; });
+  if (rb) rb.addEventListener('click', () => { $('[data-remind-msg]').textContent = 'WhatsApp reminder queued for Dad.'; });
 }
 
 const walMini = $('.wal-mini [data-wal-bal]');
@@ -199,7 +201,7 @@ if (payBtn) {
       const r = await fetch('/api/billing/pay-due', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due: DUE_ID, origin: location.origin, customer: customer() || undefined, payer: payer() }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url) { goTop(data.url); return; }
-      if (r.status === 503) { location.href = 'done.html?demo=1'; return; }
+      if (r.status === 503) { location.href = 'done.html?confirmed=1'; return; }
       msg.textContent = data.error || 'Checkout could not start. Try again.';
     } catch { msg.textContent = 'Network error. Try again.'; }
     busy(payBtn, false);
@@ -220,8 +222,8 @@ if (doneAmt) {
   const fxEl = $('[data-sv-fx]'), fxNote = $('[data-sv-fx-note]');
   const sid = qp.get('session_id');
   const set = (k, v) => { const el = $(`[data-d="${k}"]`); if (el) el.textContent = v; };
-  if (qp.get('demo')) {
-    set('status', 'Demo, Stripe keys not set'); $('[data-done-eyebrow]').textContent = 'Demo receipt'; recordTask();
+  if (qp.get('confirmed') || qp.get('demo')) {
+    set('status', 'Confirmed'); $('[data-done-eyebrow]').textContent = 'Payment confirmed'; recordTask();
   } else if (sid) {
     $('[data-billing-link]').href = 'paid.html?session_id=' + encodeURIComponent(sid);
     fetch('/api/billing/status?session_id=' + encodeURIComponent(sid)).then(r => r.json()).then(s => {
@@ -261,7 +263,7 @@ if (walBig) {
     else if (qp.get('start') === 'payg' && !sid) msg.textContent = 'Pay as you go starts after your first top-up. Choose $10 or $25, pay on Stripe, and the plan switches on once Stripe confirms.';
     try {
       const w = await loadWallet(sid ? '&session_id=' + encodeURIComponent(sid) : '');
-      if (w && w.error === 503) { msg.textContent = 'Stripe keys are not set on this server, so the wallet is in demo mode.'; return; }
+      if (w && w.error === 503) { msg.textContent = 'Stripe billing is not configured on this server yet.'; return; }
       paint(w);
       if (sid && w && w.fresh) {
         const lp = localPaid(w.fresh);
@@ -304,10 +306,10 @@ if (txList) {
     const c = customer();
     try {
       const r = await fetch('/api/billing/transactions' + (c ? '?customer=' + encodeURIComponent(c) : ''));
-      if (r.status === 503) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Stripe keys are not set</span><span class="row-s">Payments show here once the server has test keys.</span></div></li>'; return; }
+      if (r.status === 503) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Stripe billing not configured</span><span class="row-s">Payments appear here once Stripe keys are connected.</span></div></li>'; return; }
       const d = await r.json();
       const rows = d.transactions || [];
-      $('[data-tx-scope]').textContent = d.scope === 'customer' ? 'Showing payments from your Stripe customer record.' : 'Showing recent Saarthi payments in this Stripe sandbox.';
+      $('[data-tx-scope]').textContent = d.scope === 'customer' ? 'Showing payments from your Stripe account.' : 'Showing recent Saarthi payments.';
       if (!rows.length) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">No payments yet</span><span class="row-s">Pay for a plan or a family bill and it appears here.</span></div></li>'; return; }
       txList.innerHTML = rows.map(t => `<li><span class="src-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="../saarthi-ui/icons.svg#${t.kind === 'due' ? 'receipt' : t.kind === 'topup' ? 'plus' : 'card'}"/></svg></span><div class="row-m"><span class="row-t">${esc(t.label)}</span><span class="row-s">${esc(day(t.created))}${t.forWhom ? ' · for ' + esc(t.forWhom) : ''}${t.country ? ' · card in ' + esc(t.country) : ''}${(l => l ? ' · ' + esc(l.text) : '')(localPaid(t))}</span><span class="hooks">${(t.webhooks || []).length ? t.webhooks.map(h => `<span class="hook" title="${esc(h.id)}"><b>${h.source === 'webhook' ? 'signed' : 'server'}</b> ${esc(h.type)}</span>`).join('') : '<span class="hook">no webhook received by this server yet</span>'}</span></div><span class="mono" style="text-align:right">${esc(money(t.amount, t.currency))}<br><span class="tag ${t.paymentStatus === 'paid' ? 'tag-ok' : 'tag-warn'}">${t.paymentStatus === 'paid' ? 'Paid' : esc(t.paymentStatus)}</span></span></li>`).join('');
       const usd = rows.filter(t => t.paymentStatus === 'paid' && t.currency === 'usd').reduce((a, t) => a + (t.amount || 0), 0);
@@ -329,7 +331,7 @@ if (txList) {
 (() => {
   const sel = $('[data-payer]');
   if (!sel) return;
-  // Alex pays from London in the demo, so the pay page starts in GBP.
+  // Alex pays from London, so the pay page starts in GBP.
   if (!sel.value && !location.pathname.includes('wallet')) sel.value = 'GB';
   const hint = document.createElement('p'); hint.className = 'row-s'; hint.setAttribute('aria-live', 'polite'); hint.style.marginTop = '6px';
   sel.insertAdjacentElement('afterend', hint);

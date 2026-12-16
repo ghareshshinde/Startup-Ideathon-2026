@@ -127,7 +127,7 @@ if (!svg.empty()) {
     try {
       const r = await fetch('/api/family/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: b.dataset.q, language: 'en' }) });
       const d = await r.json();
-      ans.textContent = `${d.answer || d.error || 'No answer.'}${d.source ? ` (${d.source})` : ''}${d.readBy === 'demo' ? ' · demo answer' : ''}`;
+      ans.textContent = `${d.answer || d.error || 'No answer.'}${d.source ? ` (${d.source})` : ''}`;
     } catch { ans.textContent = 'Could not reach Saarthi. Try again.'; }
   }));
 }

@@ -81,7 +81,7 @@ if (list && head && paper && found) {
     try {
       const by = await read(INBOX);
       const n = [...results.values()].reduce((a, x) => a + x.length, 0);
-      msg.textContent = `Read ${INBOX.length} emails ${by === 'gemini' ? 'with Gemini' : 'with rules (Gemini not reachable)'}. Found ${n} money items. Sample inbox for the demo, Gmail OAuth is read only.`;
+      msg.textContent = `Read ${INBOX.length} emails ${by === 'gemini' ? 'with Gemini' : 'with local rules'}. Found ${n} money items. Gmail OAuth is read only.`;
       if (readTag) readTag.textContent = by === 'gemini' ? '(live)' : '(rules)';
       render(); show(INBOX[0]);
       btn.innerHTML = `${ICON('check')}Gmail read`;

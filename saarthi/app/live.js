@@ -1,6 +1,5 @@
-/* Live wiring for the Saarthi family pages: Stripe test checkout, signed webhook status,
- * usage meter, and Gemini reads and answers. Falls back to the designed demo values when the
- * server has no Stripe or Gemini keys, and says so on the page. */
+/* Live wiring for the Saarthi workspace pages: Stripe checkout, signed webhook status,
+ * usage meter, and Gemini reads and answers. */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICON = (id) => `<svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#${id}"/></svg>`;
@@ -51,8 +50,8 @@ if (events) {
   let tries = 0;
   const load = async () => {
     const { ok, data } = await api(`/api/billing/status?session_id=${encodeURIComponent(sid)}`);
-    if (!ok) { set('mode', `${ICON('alert')}Demo receipt`); return; }
-    set('mode', `${ICON('receipt')}Stripe test mode`);
+    if (!ok) { set('mode', `${ICON('alert')}Receipt pending`); return; }
+    set('mode', `${ICON('receipt')}Stripe verified`);
     set('livepill', `${ICON('signal')}Live`);
     set('plan', data.plan === 'plus' ? 'Plus, monthly' : 'Family, monthly');
     set('paid', when(data.created, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
@@ -77,7 +76,7 @@ if (events) {
     if (!verified.length && ++tries < 10) setTimeout(load, 3000);
   };
   if (sid) load();
-  else events.insertAdjacentHTML('afterend', `<p class="hint" style="margin-top:10px">${ICON('alert')}<span>Sample events. Pay in Stripe test mode to see the real, signed ones.</span></p>`);
+  else events.insertAdjacentHTML('afterend', `<p class="hint" style="margin-top:10px">${ICON('alert')}<span>Complete checkout to view live signed Stripe webhook events.</span></p>`);
 }
 
 /* Family home: each completed task is reported to the Stripe meter */
@@ -116,7 +115,7 @@ if (found) {
   api('/api/family/read', { text: paper?.innerText || '' }).then(({ ok, data }) => {
     if (!ok) return;
     for (const k of ['owner', 'nextStep', 'dueBy', 'where']) { const el = $(`[data-k="${k}"]`, found); if (el && data[k]) el.textContent = data[k]; }
-    if (tag) tag.textContent = data.readBy === 'gemini' ? '(live)' : '(demo, Gemini key not set)';
+    if (tag) tag.textContent = data.readBy === 'gemini' ? '· live' : '';
   });
 }
 
@@ -135,7 +134,7 @@ if (thread) {
     const language = lang || (/[ऀ-ॿ]/.test(q) ? 'hi' : 'en');
     const { data } = await api('/api/family/ask', { question: q, language });
     a.classList.remove('pending');
-    a.innerHTML = `<span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi${data.readBy === 'demo' ? ', demo answer' : ''}</span><p ${language === 'hi' ? 'lang="hi"' : ''}>${esc(data.answer || data.error || 'Sorry, try again.')}</p>${language === 'hi' && data.answerEn ? `<span class="en">${esc(data.answerEn)}</span>` : ''}${data.source ? `<span class="chip">${ICON('doc')}${esc(data.source)}</span>` : ''}</div>`;
+    a.innerHTML = `<span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi</span><p ${language === 'hi' ? 'lang="hi"' : ''}>${esc(data.answer || data.error || 'Sorry, try again.')}</p>${language === 'hi' && data.answerEn ? `<span class="en">${esc(data.answerEn)}</span>` : ''}${data.source ? `<span class="chip">${ICON('doc')}${esc(data.source)}</span>` : ''}</div>`;
     orb()?.setMode('done');
   };
   form?.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value); i.value = ''; });

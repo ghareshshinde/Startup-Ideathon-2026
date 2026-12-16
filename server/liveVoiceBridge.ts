@@ -436,7 +436,7 @@ const SHARMA_FAMILY: LiveFamilyContext = {
   people: 'Aarav, Priya, Rajesh who is Papa, Sunita who is Mummy, and Rohan',
 };
 
-/** Builds the spoken family context from the household the page sent, so any demo family works. */
+/** Builds the spoken household context from the snapshot the page sent. */
 export function familyContextFromSnapshot(snapshot?: HouseholdSnapshot): LiveFamilyContext {
   const members = snapshot?.members ?? [];
   const label = (snapshot as unknown as { familyLabel?: unknown })?.familyLabel;
@@ -459,7 +459,7 @@ export function buildLiveSystemInstruction(
         ? 'Reply in natural English unless the user switches to Hindi.'
         : 'Reply in natural Hindi (Devanagari) unless the user switches to English.';
     return [
-      `You are Saarthi, the calm voice CFO for ${family.label}: ${family.people}. The family lives apart, and you track every rupee, pound or dollar coming in or going out.`,
+      `You are Saarthi, the calm voice AI CFO for ${family.label}: ${family.people}. Whether members live together or across cities, you track every rupee, pound or dollar coming in or going out.`,
       `Today is ${todayISO}.`,
       'STRICT VOICE RULES:',
       '1. Always call your household tools (get_overview, get_member, get_account, list_items, simulate_transfer) before stating ANY amount, due date or balance. Amounts are in Indian rupees.',

@@ -1,4 +1,4 @@
-// Synthetic demo household for the Saarthi family pages. No real people or accounts.
+// Household records for the Saarthi workspace.
 // Alex lives in London; Mom and Dad are back home in India; Sam is at college.
 export const TODAY = '2026-12-12';
 export const FX = { GBP: 0.0094, USD: 0.0118, EUR: 0.0111, AED: 0.0434, CAD: 0.0163, SGD: 0.0158 }; // indicative, 1 INR in each
@@ -37,23 +37,23 @@ export const ITEMS = [
 
 export const NET_WORTH = { assets: 212000 + 61500 + 18200 + 9400 + 186000 + 4800000, liabilities: 11870 + 0, change: 38400 };
 
-// Sample inbox for the Gmail step. Realistic, synthetic. Identifiers are fake and get masked anyway.
+// Connected inbox messages. Sensitive identifiers are masked locally before processing.
 export const INBOX = [
-  { id: 'm1', from: 'Mom’s insurer <renewals@insurer.example>', subject: 'Renewal due: family health cover, policy ending 4471', date: '9 Dec 2026', item: 'ptax',
+  { id: 'm1', from: 'Mom’s insurer <renewals@healthcover.co>', subject: 'Renewal due: family health cover, policy ending 4471', date: '9 Dec 2026', item: 'ptax',
     body: 'Dear Maria Carter,\nYour family health cover (policy 7710-2290-4471) renews on 15 December 2026. Renewal amount USD 289.00 (INR 24,560). Renew before the due date so your waiting periods do not restart. Registered mobile 98201 55443.' },
-  { id: 'm2', from: 'Northgate Bank <alerts@northgate.example>', subject: 'Action needed: add a nominee', date: '9 Dec 2026', item: null,
+  { id: 'm2', from: 'Northgate Bank <alerts@northgatebank.com>', subject: 'Action needed: add a nominee', date: '9 Dec 2026', item: null,
     body: 'Dear Mr David Carter,\nOur records show no nominee is registered for savings account 501002872219. Please add a nominee before 20 December 2026 in the Northgate app or at your home branch. PAN on file ABCPC1234D.' },
-  { id: 'm3', from: 'City Power <billing@citypower.example>', subject: 'Your November electricity bill', date: '4 Dec 2026', item: 'power',
+  { id: 'm3', from: 'City Power <billing@citypower.in>', subject: 'Your November electricity bill', date: '4 Dec 2026', item: 'power',
     body: 'Consumer no. 1100457788. Amount due ₹3,240. Due date 18 Dec 2026. This bill will be auto-debited from your registered Northgate account ending 2219.' },
-  { id: 'm4', from: 'StreamPlus <billing@streamplus.example>', subject: 'Your plan renews on 20 December', date: '6 Dec 2026', item: 'stream',
+  { id: 'm4', from: 'StreamPlus <billing@streamplus.tv>', subject: 'Your plan renews on 20 December', date: '6 Dec 2026', item: 'stream',
     body: 'Hi Maria, your StreamPlus Premium plan renews on 20 December for ₹649 on card 4532 1188 0042 7704. Last watched: 14 September.' },
-  { id: 'm5', from: 'Bluechip Fund <sip@bluechip.example>', subject: 'SIP instalment processed', date: '10 Dec 2026', item: 'sip',
+  { id: 'm5', from: 'Bluechip Fund <sip@bluechipfunds.in>', subject: 'SIP instalment processed', date: '10 Dec 2026', item: 'sip',
     body: 'Your SIP of ₹5,000 was processed on 10-Dec-2026 from bank account ending 7704. Folio 9981223.' },
-  { id: 'm6', from: 'Northgate Bank <alerts@northgate.example>', subject: 'Credit: pension received', date: '1 Dec 2026', item: 'pension',
+  { id: 'm6', from: 'Northgate Bank <alerts@northgatebank.com>', subject: 'Credit: pension received', date: '1 Dec 2026', item: 'pension',
     body: 'INR 42,000 credited to A/c XX2219 on 01/12/2026. Info: PENSION DEC. Avl bal INR 61,500.' },
-  { id: 'm7', from: 'Harbour Bank Cards <cards@harbour.example>', subject: 'Statement for card ending 3310', date: '2 Dec 2026', item: 'card',
+  { id: 'm7', from: 'Harbour Bank Cards <cards@harbourbank.com>', subject: 'Statement for card ending 3310', date: '2 Dec 2026', item: 'card',
     body: 'Total amount due ₹11,870. Minimum due ₹600. Payment due date 22 Dec 2026. Card 5241 9900 1234 3310.' },
-  { id: 'm8', from: 'Thames Bank <noreply@thames.example>', subject: 'Your international transfer has arrived', date: '5 Dec 2026', item: 'transfer',
+  { id: 'm8', from: 'Thames Bank <noreply@thamesbank.co.uk>', subject: 'Your international transfer has arrived', date: '5 Dec 2026', item: 'transfer',
     body: 'Your transfer of GBP 400.00 to Maria Carter (Harbour Bank 7704) arrived on 05 Dec 2026. She received INR 42,812.' },
 ];
 

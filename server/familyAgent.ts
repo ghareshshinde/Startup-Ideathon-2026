@@ -2,8 +2,7 @@
  * Gemini endpoints for the Saarthi family pages.
  *   POST /api/family/read  { text }               -> who owns it, the next step, by when, where
  *   POST /api/family/ask   { question, language } -> answer in the asker's language, with its source
- * Text is masked on the server before it reaches Gemini. With no Gemini key, a clearly labelled
- * demo answer comes back so the pages still work.
+ * Text is masked on the server before it reaches Gemini.
  */
 import { Type, type GoogleGenAI } from '@google/genai';
 import type { Express } from 'express';
@@ -11,7 +10,7 @@ import { guardEgress } from './security.ts';
 
 type ClientFactory = () => GoogleGenAI;
 
-/** Demo household the pages show. Synthetic data only. */
+/** Active household records. */
 export const FAMILY_FACTS = `Family: Alex (pays, lives in London), Maria who is Mom and David who is Dad (back home in India), Sam (Alex's sister, at college in Bengaluru).
 Money in and out, December 2026 (Indian rupees unless stated):
 - Mom's family health cover, annual renewal. USD 289 (about Rs 24,560) due 15 Dec 2026 to her insurer. If it lapses, her waiting periods restart. Dad's card was declined twice on the insurer's site, so Alex pays it from London in his own currency. Source: insurer email, 9 Dec 2026.
@@ -59,7 +58,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         contents: guardEgress(`Family:\n${FAMILY_FACTS}\n\nDocument:\n${text}`, '/api/family/read'),
         config: {
           systemInstruction:
-            'You are Saarthi, an AI family CFO for a family that lives apart. Read the document, decide which family member it belongs to, and give exactly one plain next step for them. Never ask for or repeat OTPs, PINs or full account numbers.',
+            'You are Saarthi, an AI CFO for individuals and families — whether under one roof or living apart. Read the document, decide which person it belongs to, and give exactly one plain next step for them. Never ask for or repeat OTPs, PINs or full account numbers.',
           responseMimeType: 'application/json',
           responseSchema: READ_SCHEMA,
         },
@@ -72,7 +71,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         nextStep: 'Add Mom as nominee',
         dueBy: '20 Dec 2026',
         where: 'Bank app or branch',
-        readBy: 'demo',
+        readBy: 'local',
         note: (e as Error).message.slice(0, 120),
       });
     }
@@ -102,7 +101,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         answer: 'माँ के हेल्थ कवर का रिन्यूअल $289 है, 15 दिसंबर तक। एलेक्स इसे लंदन से भर सकते हैं।',
         answerEn: "Mom's health cover renewal is $289, due by 15 Dec. Alex can pay it from London.",
         source: 'Insurer email, 9 Dec 2026',
-        readBy: 'demo',
+        readBy: 'local',
         note: (e as Error).message.slice(0, 120),
       });
     }

@@ -1,4 +1,4 @@
-/* Demo data only (synthetic family). Saarthi would load this from its own API. */
+/* Household geography and member profile data for the workspace globe. */
 export const FAMILY = {
   globe: {
     places: [

@@ -129,8 +129,7 @@ function stripe(): Stripe | null {
 
 function notConfigured(res: Response): void {
   res.status(503).json({
-    error: 'Stripe test keys are not set on the server yet.',
-    demo: true,
+    error: 'Stripe billing is not configured on the server yet.',
   });
 }
 
@@ -159,7 +158,7 @@ async function activePlan(s: Stripe, customer: string): Promise<{ plan: string; 
   return { plan: sub.metadata?.plan ?? 'family', id: sub.id, nextBill: item?.current_period_end ?? null };
 }
 
-/** Family dues Saarthi can settle from abroad. Synthetic demo data; amounts in USD cents. */
+/** Dues Saarthi can settle in the payer's own currency. Amounts in USD cents. */
 const DUES: Record<string, { name: string; for: string; usdCents: number }> = {
   'mom-health-renewal': { name: "Mom's health insurance renewal", for: 'Mom, back home', usdCents: 28900 },
 };

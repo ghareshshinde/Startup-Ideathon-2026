@@ -104,7 +104,7 @@ function openPanel() {
     <div class="sv-head"><div><b>Saarthi voice</b><div class="sv-state" data-sv-state aria-live="polite">Starting</div></div>
       <div class="sv-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="hi" aria-pressed="false">हिं</button></div></div>
     <div class="sv-log" data-sv-log aria-live="polite">
-      <div class="sv-hint">Ask about your family's money, in English or Hindi. Try:
+      <div class="sv-hint">Ask about your finances or your family's money, in English or Hindi. Try:
         <ul><li>What needs me this week?</li><li>How much came in this month?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
     </div>
     <div class="sv-foot"><span>Gemini Live · masked before AI</span><button type="button" data-sv-end>End</button></div>`;

@@ -1,6 +1,6 @@
 {
   "name": "Saarthi AI CFO",
-  "description": "Saarthi, the family CFO for families living apart. Pay family bills back home from abroad in your own currency with Stripe.",
+  "description": "Saarthi, your AI CFO for individuals and families — under one roof or across borders. Reads bills and letters, gives each person one clear next step, and pays bills in your own currency with Stripe.",
   "requestFramePermissions": [
     "microphone"
   ],
