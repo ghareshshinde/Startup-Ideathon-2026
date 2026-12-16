@@ -1,17 +1,17 @@
 /**
  * Paper drawer API.
  *   POST /api/papers/read { image, sampleId?, seen?, known?, today? } -> { paper, verdict, readBy }
- * Gemini 4 Hydrogen looks at the photo twice: once to copy the fields, once to check each value
- * against the paper. Values the second look cannot see are blanked. The verdict is plain code.
+ * Gemini 4 Hydrogen reads the photo twice, separately and at the same time. A value the two
+ * readings disagree on is blanked and asked about. The verdict is plain code.
  * Photos are held in memory for the request only. They are never written to disk or logged.
  */
 import express, { type Express, type Request, type Response } from 'express';
 import { ThinkingLevel, Type, type GoogleGenAI } from '@google/genai';
-import { cleanFields, isISO, judgePaper, PAPER_KINDS, type KnownItem, type PaperFields } from '../src/engine/paperVerdict.ts';
+import { cleanFields, disagreements, isISO, judgePaper, PAPER_KINDS, type KnownItem, type PaperFields } from '../src/engine/paperVerdict.ts';
 import { SAMPLE_PAPERS } from '../src/engine/samplePapers.ts';
 
 const MAX_IMAGE_CHARS = 4_000_000; // about 3 MB of JPEG
-const READ_TIMEOUT_MS = 25_000;
+const READ_TIMEOUT_MS = 40_000;
 const S = (description: string) => ({ type: Type.STRING, nullable: true, description });
 const N = (description: string) => ({ type: Type.NUMBER, nullable: true, description });
 
@@ -36,16 +36,6 @@ const READ_SCHEMA = {
     },
   },
   required: ['kind', 'issuer', 'holder', 'amount', 'keyDate', 'nominee', 'quotes'],
-};
-const CHECK_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    notConfirmed: {
-      type: Type.ARRAY,
-      items: { type: Type.STRING, enum: ['issuer', 'holder', 'amount', 'maturityAmount', 'units', 'issueDate', 'keyDate', 'lastEntryDate', 'nominee'] },
-    },
-  },
-  required: ['notConfirmed'],
 };
 const READ_PROMPT = [
   'This photo shows one paper from an Indian family\'s cupboard. Copy what is printed or handwritten on it.',
@@ -76,12 +66,10 @@ async function readWithGemini(ai: GoogleGenAI, model: string, image: { data: str
     }));
     return JSON.parse(r.text ?? '{}') as Record<string, unknown>;
   };
-  const raw = await call([photo, { text: READ_PROMPT }], READ_SCHEMA);
-  // Second look: a separate call that only sees the photo and the claims, not how they were reached.
-  const claims = JSON.stringify(Object.fromEntries(Object.entries(raw).filter(([k, v]) => k !== 'quotes' && v !== null)));
-  const check = await call([photo, { text: `Check these claims against the photo, one by one. List every field whose value you cannot clearly see on the paper. Claims: ${claims}` }], CHECK_SCHEMA);
-  const unsure = Array.isArray(check.notConfirmed) ? check.notConfirmed.map(String) : [];
-  return cleanFields(raw, unsure);
+  const read = () => call([photo, { text: READ_PROMPT }], READ_SCHEMA);
+  // Two separate readings at the same time. A value counts only when both agree.
+  const [one, two] = await Promise.all([read(), read()]);
+  return cleanFields(one, disagreements(cleanFields(one), cleanFields(two)));
 }
 
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());

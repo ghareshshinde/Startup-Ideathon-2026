@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanFields, judgePaper, rupees, span, totals, type PaperFields } from '../src/engine/paperVerdict.ts';
+import { cleanFields, disagreements, judgePaper, rupees, span, totals, type PaperFields } from '../src/engine/paperVerdict.ts';
+import { SAMPLE_PAPERS } from '../src/engine/samplePapers.ts';
+const SAMPLE = (id: string) => SAMPLE_PAPERS.find((x) => x.id === id)!.fields;
 import { PaperDetector } from '../src/engine/paperDetector.ts';
 
 const today = '2026-12-18';
@@ -83,4 +85,23 @@ test('two pale papers that look alike are both read, a shaky hand is not', () =>
   assert.equal(hold(page(1)), 1);
   assert.equal(hold(page(1)), 0);
   assert.equal(hold(page(3)), 1);
+});
+
+test('printed titles and capitals never reach the next step', () => {
+  const p = cleanFields({ ...SAMPLE('fd'), issuer: 'HARBOUR BANK', holder: 'Mr. DAVID CARTER' });
+  assert.equal(p.holder, 'David Carter'); assert.equal(p.issuer, 'Harbour Bank');
+  assert.match(judgePaper(p, '2026-12-16').next, /^David takes/);
+  assert.equal(cleanFields({ kind: 'bill', issuer: 'LIC', holder: 'SMT MARIA CARTER' }).issuer, 'LIC');
+});
+test('a value two readings disagree on is asked about, not used', () => {
+  const a = cleanFields(SAMPLE('bond')), b = cleanFields({ ...SAMPLE('bond'), maturityAmount: 412000, issuer: 'EVERGREEN LIFE' });
+  assert.deepEqual(disagreements(a, b), ['maturityAmount']);
+  assert.equal(cleanFields(SAMPLE('bond'), disagreements(a, b)).maturityAmount, null);
+});
+
+test('an unclear maturity amount is asked, never replaced by the deposit amount', () => {
+  for (const id of ['fd', 'bond']) {
+    const v = judgePaper(cleanFields(SAMPLE(id), ['maturityAmount']), '2026-12-16');
+    assert.equal(v.bucket, 'ask'); assert.equal(v.amount, null);
+  }
 });

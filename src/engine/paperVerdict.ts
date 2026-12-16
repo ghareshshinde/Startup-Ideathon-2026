@@ -91,6 +91,11 @@ export const inMail = (p: PaperFields, known: KnownItem[]) =>
     : null;
 
 const first = (s: string | null) => (s ? s.trim().split(/\s+/)[0] : null);
+/** "MR DAVID CARTER" and "Mr. David Carter" both become "David Carter". */
+const person = (s: string | null) => tidy(s?.replace(/^\s*((mr|mrs|ms|miss|shri|smt|sri|dr|master|kum)\b\.?\s*)+/i, '') || null);
+const KEEP = new Set(['SBI', 'LIC', 'HDFC', 'ICICI', 'IDBI', 'PNB', 'UCO', 'BSNL', 'MTNL', 'NTPC', 'ONGC', 'DLF', 'ITC', 'TCS', 'UTI', 'NSC', 'PPF']);
+/** Printed capitals read as shouting. Short known names stay as they are. */
+const tidy = (s: string | null) => (s && s === s.toUpperCase() && /[A-Z]{4}/.test(s) ? s.replace(/[A-Z]+/g, (w) => (KEEP.has(w) ? w : w[0] + w.slice(1).toLowerCase())) : s);
 
 export function judgePaper(p: PaperFields, todayISO: string, seen: PaperFields[] = [], known: KnownItem[] = []): Verdict {
   const issuer = p.issuer || 'an issuer I could not read';
@@ -116,6 +121,7 @@ export function judgePaper(p: PaperFields, todayISO: string, seen: PaperFields[]
     case 'fixed_deposit': {
       if (p.amount === null && p.maturityAmount === null) return ask('the amount', 'रकम');
       if (!p.keyDate) return ask('the maturity date', 'मैच्योरिटी की तारीख');
+      if (p.unsure.includes('maturityAmount')) return ask('the maturity amount', 'मैच्योरिटी की रकम');
       const amt = p.maturityAmount ?? p.amount!;
       const nom = p.nominee === 'blank' ? ' No nominee is written on it either.' : '';
       const nomHi = p.nominee === 'blank' ? ' इस पर नॉमिनी भी नहीं लिखा है।' : '';
@@ -133,6 +139,7 @@ export function judgePaper(p: PaperFields, todayISO: string, seen: PaperFields[]
     }
     case 'insurance_policy': {
       if (!p.keyDate) return ask('the maturity date', 'मैच्योरिटी की तारीख');
+      if (p.unsure.includes('maturityAmount')) return ask('the maturity amount', 'मैच्योरिटी की रकम');
       const amt = p.maturityAmount ?? p.amount;
       if (amt === null) return ask('the amount', 'रकम');
       const left = daysBetween(todayISO, p.keyDate);
@@ -213,6 +220,15 @@ const number = (v: unknown) => {
   return typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 1e10 ? n : null;
 };
 
+/** Fields where two separate readings of the same photo do not match. */
+export function disagreements(a: PaperFields, b: PaperFields): string[] {
+  const out: string[] = [];
+  for (const k of ['amount', 'maturityAmount', 'units', 'issueDate', 'keyDate', 'lastEntryDate', 'nominee'] as const) if (a[k] !== b[k]) out.push(k);
+  if (a.issuer && !sameName(a.issuer, b.issuer)) out.push('issuer');
+  if (a.holder && !sameName(a.holder, b.holder)) out.push('holder');
+  return out;
+}
+
 /** Clean the model's proposal. Anything that is not a plain value becomes null and gets asked. */
 export function cleanFields(raw: Record<string, unknown>, unsure: string[] = []): PaperFields {
   const date = (v: unknown) => (isISO(v) ? v : null);
@@ -220,7 +236,7 @@ export function cleanFields(raw: Record<string, unknown>, unsure: string[] = [])
   const ref = text(raw.refTail, 24)?.replace(/[^A-Za-z0-9]/g, '') ?? '';
   const f: PaperFields = {
     kind: (PAPER_KINDS as readonly string[]).includes(String(raw.kind)) ? (raw.kind as PaperKind) : 'other',
-    issuer: text(raw.issuer), holder: text(raw.holder),
+    issuer: tidy(text(raw.issuer)), holder: person(text(raw.holder)),
     amount: number(raw.amount), maturityAmount: number(raw.maturityAmount), units: number(raw.units),
     issueDate: date(raw.issueDate), keyDate: date(raw.keyDate), lastEntryDate: date(raw.lastEntryDate),
     nominee: raw.nominee === 'named' || raw.nominee === 'blank' ? raw.nominee : 'not_shown',

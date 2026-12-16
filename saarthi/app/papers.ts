@@ -23,8 +23,8 @@ let nextId = found.reduce((a, f) => Math.max(a, f.id), 0) + 1;
 let busy = false, muted = false;
 
 const COPY = {
-  en: { off: 'Camera is off', wait: 'Hold a paper in front of the camera', still: 'Hold it still', settling: 'Hold it there', same: 'Got this one. Show the next paper', reading: 'Reading it, then checking it again', blocked: 'Camera is blocked. Allow it in the browser, or use a photo.', none: 'No camera found. Use a photo instead.' },
-  hi: { off: 'कैमरा बंद है', wait: 'कागज़ कैमरे के सामने रखिए', still: 'थोड़ा स्थिर रखिए', settling: 'बस ऐसे ही', same: 'यह पढ़ लिया। अगला कागज़ दिखाइए', reading: 'पढ़ रहा हूँ, फिर दोबारा जाँचूँगा', blocked: 'कैमरा बंद है। ब्राउज़र में अनुमति दीजिए, या फ़ोटो चुनिए।', none: 'कैमरा नहीं मिला। फ़ोटो चुनिए।' },
+  en: { off: 'Camera is off', wait: 'Hold a paper in front of the camera', still: 'Hold it still', settling: 'Hold it there', same: 'Got this one. Show the next paper', reading: 'Reading it twice to be sure', blocked: 'Camera is blocked. Allow it in the browser, or use a photo.', none: 'No camera found. Use a photo instead.' },
+  hi: { off: 'कैमरा बंद है', wait: 'कागज़ कैमरे के सामने रखिए', still: 'थोड़ा स्थिर रखिए', settling: 'बस ऐसे ही', same: 'यह पढ़ लिया। अगला कागज़ दिखाइए', reading: 'पक्का करने के लिए दो बार पढ़ रहा हूँ', blocked: 'कैमरा बंद है। ब्राउज़र में अनुमति दीजिए, या फ़ोटो चुनिए।', none: 'कैमरा नहीं मिला। फ़ोटो चुनिए।' },
 };
 const setState = (t: string) => { if (stateEl.textContent !== t) stateEl.textContent = t; };
 const tagOf: Record<Verdict['bucket'], [string, string]> = { in: ['tag-ok', 'Coming in'], out: ['tag', 'Going out'], held: ['tag-info', 'Safe'], check: ['tag-warn', 'Check this'], ask: ['tag-warn', "Couldn't read it all"] };
@@ -123,7 +123,7 @@ function toJpeg(src: CanvasImageSource, w: number, h: number, max: number, q: nu
 async function showStill(src: string, sampleId?: string) {
   if (busy) return false;
   $('[data-idle]').hidden = true; still.hidden = true; still.src = src; void still.offsetWidth; still.hidden = false;
-  try { const i = await loadImg(src); return await read(toJpeg(i, i.naturalWidth, i.naturalHeight, 1600, 0.86), sampleId); }
+  try { const i = await loadImg(src); return await read(toJpeg(i, i.naturalWidth, i.naturalHeight, 1400, 0.84), sampleId); }
   catch (e) { setState(e instanceof Error ? e.message : 'That file could not be opened.'); return false; }
 }
 
@@ -153,7 +153,7 @@ function tick() {
   if (busy || !video.videoWidth) return;
   sg.drawImage(video, 0, 0, 48, 36);
   const s = detector.push(toGray(sg.getImageData(0, 0, 48, 36).data));
-  if (s === 'snap') { still.hidden = true; void read(toJpeg(video, video.videoWidth, video.videoHeight, 1600, 0.86)); return; }
+  if (s === 'snap') { still.hidden = true; void read(toJpeg(video, video.videoWidth, video.videoHeight, 1400, 0.84)); return; }
   setState(COPY[lang][({ moving: 'still', empty: 'wait', same: 'same', settling: 'settling' } as const)[s]]);
 }
 async function startLive() {
