@@ -7,7 +7,8 @@ const fake = (script: (send: (m: object) => void, n: number) => void) => {
   const sent: object[] = []; let closed = 0;
   const ai = { live: { connect: async ({ callbacks }: { callbacks: { onmessage: (m: object) => void } }) => {
     setTimeout(() => callbacks.onmessage({ setupComplete: {} }), 1);
-    return { sendRealtimeInput: (x: object) => { sent.push(x); if ('text' in x) setTimeout(() => script(callbacks.onmessage, sent.length), 1); }, close: () => { closed++; } };
+    const go = (x: object) => { sent.push(x); setTimeout(() => script(callbacks.onmessage, sent.length), 1); };
+    return { sendRealtimeInput: go, sendClientContent: go, close: () => { closed++; } };
   } } } as unknown as GoogleGenAI;
   return { ai, sent, closed: () => closed };
 };
@@ -16,10 +17,11 @@ const result = { toolCall: { functionCalls: [{ name: 'save_result', args: { kind
 
 test('sends the photo once, takes the tool call as the answer and closes', async () => {
   const f = fake((m) => m(result));
-  assert.deepEqual(await askLive(f.ai, Q), { kind: 'bill' }); assert.equal(f.sent.length, 2); assert.equal(f.closed(), 1);
+  assert.deepEqual(await askLive(f.ai, Q), { kind: 'bill' }); assert.equal(f.closed(), 1);
+  assert.equal(f.sent.length, 1); assert.match(JSON.stringify(f.sent[0]), /inlineData.*"text":"t"/); // one message, photo first
 });
 test('asks once more if it talks instead of saving, then gives up', async () => {
-  const good = fake((m, n) => m(n > 2 ? result : { serverContent: { turnComplete: true } }));
+  const good = fake((m, n) => m(n > 1 ? result : { serverContent: { turnComplete: true } }));
   assert.deepEqual(await askLive(good.ai, Q), { kind: 'bill' });
   await assert.rejects(askLive(fake((m) => m({ serverContent: { turnComplete: true } })).ai, Q), /no result/);
   await assert.rejects(askLive(fake(() => {}).ai, { ...Q, timeoutMs: 30 }), /TIMEOUT/);

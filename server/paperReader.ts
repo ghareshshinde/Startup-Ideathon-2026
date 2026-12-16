@@ -75,7 +75,7 @@ async function readWithGemini({ create, model, liveModel }: Clients, image: { da
     const m = await picked;
     if (!m) throw new Error('No Live model');
     const r = await askLive(create('v1beta'), { model: m, system: READ_PROMPT, text: 'Copy this paper into save_result.', image, schema: READ_SCHEMA });
-    if (!r.kind) throw new Error('Live gave an empty reading');
+    if (!r.kind || (r.kind === 'other' && !r.issuer && !r.holder)) throw new Error('Live did not see the paper');
     return r;
   };
   const H = ['Gemini 4 Hydrogen', hydrogen] as [string, typeof hydrogen], L = ['Gemini 4 Live', live] as [string, typeof live];
@@ -112,7 +112,7 @@ export function registerPaperDrawer(app: Express, createClient: (apiVersion?: st
     try {
       const key = sample ? crypto.createHash('sha256').update(image.data).digest('hex') : '';
       const r = (key && sampleReadings.get(key)) || await readWithGemini({ create: createClient, model, liveModel }, image);
-      if (key && sampleReadings.size < 60) sampleReadings.set(key, r);
+      if (key && sampleReadings.size < 60 && r.paper.kind !== 'other' && !r.paper.unsure.length) sampleReadings.set(key, r);
       reply(r.paper, 'gemini', r.readers);
     } catch (err) {
       const m = err instanceof Error ? err.message : '';

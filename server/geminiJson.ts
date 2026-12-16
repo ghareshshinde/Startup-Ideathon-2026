@@ -26,8 +26,10 @@ export async function askLive(ai: GoogleGenAI, q: LiveAsk): Promise<Record<strin
       const send = () => {
         if (!session || !ready || sent) return;
         sent = true;
-        if (q.image) session.sendRealtimeInput({ video: q.image });
-        session.sendRealtimeInput({ text: q.text });
+        // Photo and question must travel as one ordered message. Sent as a video frame followed at once
+        // by text, Live answers before it has looked (checked against gemini-4-live, 17 Dec 2026).
+        if (q.image) session.sendClientContent({ turns: [{ role: 'user', parts: [{ inlineData: q.image }, { text: q.text }] }], turnComplete: true });
+        else session.sendRealtimeInput({ text: q.text });
       };
       ai.live.connect({
         model: q.model,
