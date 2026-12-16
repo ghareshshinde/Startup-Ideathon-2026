@@ -17,6 +17,13 @@ const plan = () => { const p = store.get('plan', 'free'); return PLAN_NAMES[p] ?
 
 function busy(btn, on) { if (!btn) return; btn.setAttribute('aria-busy', on ? 'true' : 'false'); btn.disabled = !!on; }
 function goTop(url) {
+  try {
+    const u = new URL(url, location.href);
+    if (u.origin === location.origin) {
+      location.href = u.href;
+      return;
+    }
+  } catch {}
   // Stripe Checkout refuses to run inside an iframe (e.g. the AI Studio preview), so leave the frame.
   if (window.top !== window.self) {
     try { window.top.location.href = url; return; } catch (e) {}
@@ -26,7 +33,7 @@ function goTop(url) {
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const customer = () => { const c = store.get('customer', ''); return /^cus_[A-Za-z0-9]+$/.test(c) ? c : ''; };
+const customer = () => { const c = store.get('customer', ''); return /^cus_[A-Za-z0-9_]+$/.test(c) ? c : ''; };
 const paintPlan = () => $$('[data-plan-tag]').forEach(el => { el.textContent = PLAN_NAMES[plan()] + ' plan'; });
 paintPlan();
 // Stripe is the source of truth: if this browser has paid before, confirm the live subscription.
@@ -131,32 +138,57 @@ if (steps.length) {
     famMsg.textContent = `${name} added.`;
   });
 
-  // Step 3: plan
-  const go = $('[data-plan-go]'), planMsg = $('[data-plan-msg]');
+  // Step 3: plan ($0 Free default; paid plans require Stripe Checkout completion)
+  const go = $('[data-plan-go]'), planMsg = $('[data-plan-msg]'), paygPick = $('[data-payg-pick]');
   const arrow = ' <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg>';
+  const topupAmt = () => ($('input[name="topup_amt"]:checked')?.value || '10');
   const label = () => {
-    const v = $('input[name="plan2"]:checked').value;
-    go.innerHTML = (v === 'free' ? 'Start free' : v === 'payg' ? 'Choose a top-up' : 'Continue to secure checkout') + arrow;
+    const v = $('input[name="plan2"]:checked')?.value || 'free';
+    if (paygPick) paygPick.hidden = v !== 'payg';
+    if (go.dataset.paid && v === plan()) {
+      go.innerHTML = 'Go to your family' + arrow;
+      return;
+    }
+    go.innerHTML = (v === 'free'
+      ? 'Start free'
+      : v === 'payg'
+      ? `Pay $${topupAmt()} with Stripe`
+      : 'Continue to Stripe checkout') + arrow;
   };
-  $$('input[name="plan2"]').forEach(r => r.addEventListener('change', label));
+  $$('input[name="plan2"]').forEach(r => r.addEventListener('change', () => {
+    delete go.dataset.paid;
+    if (planMsg && !qp.get('cancelled')) planMsg.textContent = '';
+    label();
+  }));
+  $$('input[name="topup_amt"]').forEach(r => r.addEventListener('change', label));
   const paidNote = () => {
     const p = plan();
-    if (p !== 'family') return;
-    const r = $(`input[name="plan2"][value="${p}"]`); if (r) { r.checked = true; label(); }
+    if (p === 'free') {
+      const fr = $('input[name="plan2"][value="free"]');
+      if (fr) fr.checked = true;
+      label();
+      return;
+    }
+    const r = $(`input[name="plan2"][value="${p}"]`);
+    if (r) r.checked = true;
     planMsg.textContent = `You're already on ${PLAN_NAMES[p]}. Payment confirmed, nothing more to pay.`;
-    go.innerHTML = 'Go to your family' + arrow;
     go.dataset.paid = '1';
+    label();
   };
   paidNote(); accountReady.then(paidNote);
-  if (qp.get('cancelled')) planMsg.textContent = 'Checkout cancelled. Nothing was charged.';
+  if (qp.get('cancelled')) planMsg.textContent = 'Stripe checkout cancelled. Nothing was charged — you remain on the $0 Free plan.';
   if (go) go.addEventListener('click', async () => {
-    if (go.dataset.paid) { location.href = 'home.html'; return; }
-    const v = $('input[name="plan2"]:checked').value;
+    const v = $('input[name="plan2"]:checked')?.value || 'free';
+    if (go.dataset.paid && v === plan()) { location.href = 'home.html'; return; }
     if (v === 'free') { store.set('plan', 'free'); location.href = 'home.html?plan=free'; return; }
-    if (v === 'payg') { location.href = 'wallet.html?start=payg'; return; }
-    busy(go, true); planMsg.textContent = 'Opening secure checkout…';
+    busy(go, true);
+    planMsg.textContent = 'Opening Stripe checkout…';
     try {
-      const r = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: v, origin: location.origin, customer: customer() || undefined }) });
+      const endpoint = v === 'payg' ? '/api/billing/topup' : '/api/billing/checkout';
+      const payload = v === 'payg'
+        ? { amount: topupAmt(), origin: location.origin, customer: customer() || undefined, cancelPath: '/saarthi/app/start.html?cancelled=1#plan' }
+        : { plan: 'family', origin: location.origin, customer: customer() || undefined, cancelPath: '/saarthi/app/start.html?cancelled=1#plan' };
+      const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.already) { store.set('plan', data.plan); location.href = 'home.html'; return; }
       if (r.ok && data.url) { goTop(data.url); return; }
@@ -298,7 +330,12 @@ if (walBig) {
   const tb = $('[data-task]');
   if (tb) tb.addEventListener('click', async () => {
     const c = customer();
-    if (!c) { msg.textContent = 'Top up first, so there is a balance to use.'; return; }
+    if (!c) { msg.textContent = 'Top up via Stripe first, so there is a balance to use.'; return; }
+    const current = await loadWallet().catch(() => null);
+    if (!current || current.error || (current.balanceCents || 0) < 10) {
+      msg.textContent = 'Top up via Stripe first, so there is a balance to use.';
+      return;
+    }
     busy(tb, true);
     try {
       const r = await fetch('/api/billing/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer: c }) });

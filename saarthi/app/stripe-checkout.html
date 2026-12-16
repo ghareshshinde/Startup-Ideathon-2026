@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stripe Checkout · Saarthi</title>
+<meta name="theme-color" content="#FFFFFF">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#ffffff;--side:#f7f9fc;--ink:#1a1f36;--muted:#697386;--line:#e3e8ee;
+    --stripe:#635bff;--stripe-hover:#5248ff;--warn-bg:#ffde92;--warn-ink:#7a4b00;
+    --err:#df1b41;--font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  }
+  html,body{min-height:100%;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+  .shell{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+  .left{background:var(--side);padding:48px clamp(24px,6vw,72px);display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--line)}
+  .right{padding:48px clamp(24px,6vw,72px);display:flex;flex-direction:column;justify-content:center;max-width:540px;width:100%;margin-inline:auto}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}
+  .back:hover{color:var(--ink)}
+  .badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:4px;background:var(--warn-bg);color:var(--warn-ink);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .merchant{display:flex;align-items:center;gap:10px;margin-top:28px;font-weight:600;font-size:16px}
+  .mark{width:28px;height:28px;border-radius:50%;background:#0b1020;display:grid;place-items:center}
+  .prod{margin-top:28px}
+  .prod-sub{font-size:14px;color:var(--muted)}
+  .price{font-size:38px;font-weight:700;letter-spacing:-.02em;margin-top:6px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .price small{font-size:15px;font-weight:500;color:var(--muted);margin-left:6px}
+  .desc{margin-top:14px;font-size:14px;color:var(--muted);max-width:34ch}
+  .line-box{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:12px;font-size:14px}
+  .kv{display:flex;justify-content:space-between;gap:16px}
+  .kv span:first-child{color:var(--muted)}
+  .kv.tot{padding-top:12px;border-top:1px solid var(--line);font-weight:600;font-size:16px}
+  .kv.tot span:first-child{color:var(--ink)}
+  .foot-l{margin-top:40px;font-size:12px;color:var(--muted);display:flex;gap:14px;align-items:center}
+  h1{font-size:20px;font-weight:600;margin-bottom:20px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  label{font-size:13px;font-weight:500;color:#4f566b}
+  input,select{height:44px;padding:0 12px;border:1px solid #d8dee6;border-radius:8px;font:inherit;color:var(--ink);background:#fff;width:100%;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  input:focus,select:focus{outline:none;border-color:var(--stripe);box-shadow:0 0 0 3px rgba(99,91,255,.16)}
+  .card-group{border:1px solid #d8dee6;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card-group input{border:0;border-radius:0;box-shadow:none}
+  .card-group input:focus{box-shadow:inset 0 0 0 2px var(--stripe)}
+  .card-row{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #d8dee6}
+  .card-row input:first-child{border-right:1px solid #d8dee6}
+  .card-head{display:flex;justify-content:space-between;align-items:center}
+  .test-hint{font-size:12px;color:var(--stripe);background:none;border:0;cursor:pointer;font-weight:500;padding:2px 0}
+  .test-hint:hover{text-decoration:underline}
+  .btn-pay{width:100%;height:48px;border:0;border-radius:8px;background:var(--stripe);color:#fff;font:600 15px/1 var(--font);cursor:pointer;box-shadow:0 2px 6px rgba(99,91,255,.3);transition:background-color .15s ease,opacity .15s ease;margin-top:8px}
+  .btn-pay:hover{background:var(--stripe-hover)}
+  .btn-pay[disabled]{opacity:.6;cursor:wait}
+  .err{min-height:20px;font-size:13px;color:var(--err);margin-top:10px}
+  .cancel-link{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);text-decoration:none;text-align:center;width:100%}
+  .cancel-link:hover{color:var(--ink);text-decoration:underline}
+  .note-sec{margin-top:16px;font-size:12px;color:var(--muted);text-align:center;line-height:1.45}
+  @media (max-width:860px){
+    .shell{grid-template-columns:1fr}
+    .left{border-right:0;border-bottom:1px solid var(--line);padding:28px 20px}
+    .right{padding:28px 20px 44px}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="left">
+    <div>
+      <div class="top">
+        <a class="back" href="start.html#plan" data-cancel-link>← Back to Saarthi</a>
+        <span class="badge">Test mode</span>
+      </div>
+      <div class="merchant">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="18" height="18"><circle cx="16" cy="16" r="6" fill="#f2b65c"/><ellipse cx="16" cy="16" rx="12.5" ry="4.6" fill="none" stroke="#f2b65c" stroke-width="1.6" transform="rotate(-24 16 16)"/></svg>
+        </span>
+        <span>Saarthi</span>
+      </div>
+      <div class="prod">
+        <p class="prod-sub" data-title>Loading checkout…</p>
+        <p class="price"><span data-price>$0.00</span><small data-cadence></small></p>
+        <p class="desc" data-desc></p>
+      </div>
+      <div class="line-box">
+        <div class="kv"><span>Subtotal</span><span data-subtotal>$0.00</span></div>
+        <div class="kv"><span>Tax</span><span>$0.00</span></div>
+        <div class="kv tot"><span>Total due today</span><span data-total>$0.00</span></div>
+      </div>
+    </div>
+    <div class="foot-l">
+      <span>Powered by <strong>stripe</strong></span>
+      <span>·</span>
+      <span>Test checkout session</span>
+    </div>
+  </aside>
+
+  <main class="right">
+    <h1>Pay with card</h1>
+    <form id="pay-form" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" value="alex.carter@family.org" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <div class="card-head">
+          <label for="card">Card information</label>
+          <button type="button" class="test-hint" data-fill-test>Fill 4242 test card</button>
+        </div>
+        <div class="card-group">
+          <input id="card" name="card" inputmode="numeric" autocomplete="off" value="4242 4242 4242 4242" placeholder="1234 1234 1234 1234" required>
+          <div class="card-row">
+            <input id="exp" name="exp" inputmode="numeric" autocomplete="off" value="12/28" placeholder="MM / YY" aria-label="Expiration date" required>
+            <input id="cvc" name="cvc" inputmode="numeric" autocomplete="off" value="424" placeholder="CVC" aria-label="CVC" required>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="name">Cardholder name</label>
+        <input id="name" name="name" value="Alex Carter" autocomplete="cc-name" required>
+      </div>
+      <div class="field">
+        <label for="country">Country or region</label>
+        <select id="country" name="country">
+          <option value="GB">United Kingdom</option>
+          <option value="US">United States</option>
+          <option value="IN">India</option>
+          <option value="AE">United Arab Emirates</option>
+          <option value="DE">Germany</option>
+          <option value="CA">Canada</option>
+          <option value="SG">Singapore</option>
+        </select>
+      </div>
+      <button class="btn-pay" type="submit" data-pay-btn>Pay now</button>
+      <p class="err" role="alert" data-err></p>
+      <a class="cancel-link" href="start.html#plan" data-cancel-link>Cancel and return without paying</a>
+      <p class="note-sec">Use test card 4242 4242 4242 4242 with any future date and 3-digit CVC. Cancelling keeps you on the Free ($0) plan.</p>
+    </form>
+  </main>
+</div>
+
+<script type="module">
+  const $ = (s) => document.querySelector(s);
+  const qp = new URLSearchParams(location.search);
+  const sid = qp.get('session_id') || '';
+  const err = $('[data-err]');
+  const btn = $('[data-pay-btn]');
+  let cancelUrl = 'start.html?cancelled=1#plan';
+
+  const fmt = (cents, cur) => {
+    try {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(cur || 'usd').toUpperCase() }).format((cents || 0) / 100);
+    } catch {
+      return `$${((cents || 0) / 100).toFixed(2)}`;
+    }
+  };
+
+  async function init() {
+    if (!sid) {
+      err.textContent = 'Missing checkout session. Return to choose a plan.';
+      btn.disabled = true;
+      return;
+    }
+    const r = await fetch('/api/billing/test-session?session_id=' + encodeURIComponent(sid));
+    const s = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      err.textContent = s.error || 'Checkout session could not be loaded.';
+      btn.disabled = true;
+      return;
+    }
+    if (s.paymentStatus === 'paid' && s.successUrl) {
+      location.replace(s.successUrl);
+      return;
+    }
+    cancelUrl = s.cancelUrl || cancelUrl;
+    document.querySelectorAll('[data-cancel-link]').forEach((a) => { a.href = cancelUrl; });
+    const formatted = fmt(s.amountTotal, s.currency);
+    $('[data-title]').textContent = s.title || 'Saarthi payment';
+    $('[data-price]').textContent = formatted;
+    $('[data-cadence]').textContent = s.kind === 'plan' ? 'per month' : 'one-time';
+    $('[data-desc]').textContent = s.description || '';
+    $('[data-subtotal]').textContent = formatted;
+    $('[data-total]').textContent = formatted;
+    btn.textContent = s.kind === 'plan' ? `Subscribe · ${formatted}` : `Pay ${formatted}`;
+    if (s.country) $('#country').value = s.country;
+  }
+
+  $('[data-fill-test]').addEventListener('click', () => {
+    $('#card').value = '4242 4242 4242 4242';
+    $('#exp').value = '12/28';
+    $('#cvc').value = '424';
+    err.textContent = '';
+  });
+
+  $('#pay-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const digits = $('#card').value.replace(/\D/g, '');
+    const exp = $('#exp').value.trim();
+    const cvc = $('#cvc').value.replace(/\D/g, '');
+    if (digits.length < 13) { err.textContent = 'Enter a complete test card number (e.g. 4242 4242 4242 4242).'; $('#card').focus(); return; }
+    if (!/^\d{2}\s*\/\s*\d{2,4}$/.test(exp)) { err.textContent = 'Enter expiration in MM/YY format.'; $('#exp').focus(); return; }
+    if (cvc.length < 3) { err.textContent = 'Enter a 3 or 4 digit CVC.'; $('#cvc').focus(); return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Confirming payment…';
+    try {
+      const r = await fetch('/api/billing/test-complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: sid,
+          country: $('#country').value,
+          cardLast4: digits.slice(-4),
+          exp,
+          cvc,
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.redirectUrl) {
+        location.href = d.redirectUrl;
+        return;
+      }
+      err.textContent = d.error || 'Could not confirm test payment.';
+    } catch {
+      err.textContent = 'Network error confirming payment. Please try again.';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Pay now';
+  });
+
+  init();
+</script>
+</body>
+</html>

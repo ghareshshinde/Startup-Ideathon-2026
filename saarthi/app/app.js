@@ -42,12 +42,27 @@ const orbs = [...document.querySelectorAll('[data-orb]')].map(stage => {
 document.querySelectorAll('.split').forEach(splitWords);
 rise();
 
-/* plan page: total follows the chosen plan */
+/* plan page: total and CTA follow the chosen plan */
 const totals = document.querySelectorAll('[data-total]');
-document.querySelectorAll('input[name="plan"]').forEach(r => r.addEventListener('change', () => {
+const syncPlanSummary = (r) => {
+  if (!r) return;
   totals.forEach(t => (t.textContent = r.dataset.price));
   const n = document.querySelector('[data-plan-name]'); if (n) n.textContent = r.dataset.name;
-}));
+  const bd = document.querySelector('[data-billing-detail]');
+  const td = document.querySelector('[data-task-detail]');
+  const btn = document.querySelector('[data-checkout]');
+  const isFree = r.value === 'free' || r.dataset.name === 'Free';
+  if (bd) bd.textContent = isFree ? 'No charge · start free' : `${r.dataset.price} a month`;
+  if (td) td.textContent = isFree ? '3 free tasks included a month' : (r.dataset.name === 'Family' ? '$0.10 each, shown on the invoice' : 'Included with Plus');
+  if (btn) {
+    btn.innerHTML = isFree
+      ? 'Start free<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg>'
+      : '<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg>Continue to Stripe checkout';
+  }
+};
+const checkedPlan = document.querySelector('input[name="plan"]:checked');
+if (checkedPlan) syncPlanSummary(checkedPlan);
+document.querySelectorAll('input[name="plan"]').forEach(r => r.addEventListener('change', () => syncPlanSummary(r)));
 
 /* ask page: mic toggles the listening state */
 const mic = document.querySelector('.mic');

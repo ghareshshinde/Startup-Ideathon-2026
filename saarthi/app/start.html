@@ -65,7 +65,19 @@
       <label class="plan2"><input type="radio" name="plan2" value="payg"><span class="eyebrow2">Pay as you go</span><span class="price">$0.10<span class="muted" style="font-size:15px;font-weight:400"> /task</span></span><ul><li>Top up a family wallet, $10 or $25</li><li>Each completed task draws $0.10</li><li>No subscription, credit never auto-renews</li></ul></label>
       <label class="plan2"><input type="radio" name="plan2" value="family"><span class="eyebrow2">Family</span><span class="price">$9.99<span class="muted" style="font-size:15px;font-weight:400"> /month</span></span><ul><li>Up to 8 people, together or across borders</li><li>Pay bills locally or from abroad</li><li>Tasks metered at $0.10, billed monthly</li></ul></label>
     </fieldset>
-    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Top-ups and Family open a secure checkout, shown in your local currency. Saarthi never sees your card.</span></p>
+    <div class="panel pad" data-payg-pick hidden>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <p class="row-t">Initial wallet top-up required via Stripe</p>
+          <p class="row-s">Choose your opening credit. Pay as you go activates once Stripe confirms payment.</p>
+        </div>
+        <div style="display:flex;gap:10px">
+          <label class="b b-line b-sm" style="gap:6px;cursor:pointer"><input type="radio" name="topup_amt" value="10" checked> $10</label>
+          <label class="b b-line b-sm" style="gap:6px;cursor:pointer"><input type="radio" name="topup_amt" value="25"> $25</label>
+        </div>
+      </div>
+    </div>
+    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Paid plans require completing Stripe Checkout first. Saarthi never sees your card.</span></p>
     <p class="status-msg" data-plan-msg role="status"></p>
     <div class="acts"><button class="b b-text" type="button" data-next="2"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</button><button class="b b-main" type="button" data-plan-go>Start free <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></div>
   </section>

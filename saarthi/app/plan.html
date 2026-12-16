@@ -23,28 +23,31 @@
     </div>
     <fieldset class="plans-pick" data-rise style="border:0">
       <legend class="sr">Choose a plan</legend>
-      <label class="plan-opt"><input type="radio" name="plan" data-price="$4.99" data-name="Plus"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
+      <label class="plan-opt" style="grid-column:1/-1"><input type="radio" name="plan" value="free" checked data-price="$0.00" data-name="Free"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
+        <span class="eyebrow">Free</span><span class="price num">$0<small>forever</small></span>
+        <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>One person, 3 tasks a month</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Upload letters with no card required</li></ul></label>
+      <label class="plan-opt"><input type="radio" name="plan" value="plus" data-price="$4.99" data-name="Plus"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
         <span class="eyebrow">Plus</span><span class="price num">$4.99<small>a month</small></span>
         <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>You and one parent</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Steps on WhatsApp</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>One inbox read</li></ul></label>
-      <label class="plan-opt"><input type="radio" name="plan" checked data-price="$9.99" data-name="Family"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
+      <label class="plan-opt"><input type="radio" name="plan" value="family" data-price="$9.99" data-name="Family"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
         <span class="eyebrow" style="color:var(--gold-2)">Family</span><span class="price num">$9.99<small>a month</small></span>
         <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Up to 6 people</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>their language and English voice</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>$0.10 for each task the family completes</li></ul></label>
     </fieldset>
     <section class="card" aria-labelledby="sum-h" data-rise>
       <h2 id="sum-h" class="h3" style="margin-bottom:8px">Summary</h2>
       <dl class="kv">
-        <div><dt>Plan</dt><dd data-plan-name>Family</dd></div>
-        <div><dt>Then each month, on the 12th</dt><dd><span data-total>$9.99</span> plus completed tasks</dd></div>
-        <div><dt>Completed tasks</dt><dd>$0.10 each, shown on the invoice</dd></div>
-        <div class="total"><dt>Due today</dt><dd class="num"><span data-total>$9.99</span> USD</dd></div>
+        <div><dt>Plan</dt><dd data-plan-name>Free</dd></div>
+        <div><dt>Monthly billing</dt><dd data-billing-detail>No charge · start free</dd></div>
+        <div><dt>Completed tasks</dt><dd data-task-detail>3 free tasks included a month</dd></div>
+        <div class="total"><dt>Due today</dt><dd class="num"><span data-total>$0.00</span> USD</dd></div>
       </dl>
     </section>
     <div class="flow-actions" data-rise>
       <a class="btn btn-quiet" href="setup.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back to family</a>
-      <a class="btn btn-solid" href="paid.html" data-checkout><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg>Continue to secure checkout</a>
+      <button class="btn btn-solid" type="button" data-checkout>Start free<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button>
     </div>
     <p class="hint" role="status" data-f="checkout-msg" hidden></p>
-    <p class="hint" data-rise><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>You pay on a secure checkout page. Saarthi never sees your card.</span></p>
+    <p class="hint" data-rise><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>Paid plans require completing Stripe Checkout first. Saarthi never sees your card.</span></p>
   </main>
   <aside class="flow-stage" aria-label="Family map">
     <a class="brand flow-brand" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="var(--gold)"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="var(--gold)" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>

@@ -14,22 +14,37 @@ async function api(path, body) {
   return { ok: r.ok, status: r.status, data };
 }
 
-/* Plan: open Stripe hosted Checkout */
+/* Plan: $0 Free starts immediately; paid plans require Stripe Checkout completion */
 const pay = $('[data-checkout]');
 if (pay) {
   const msg = $('[data-f="checkout-msg"]');
   const say = (t) => { msg.hidden = false; msg.innerHTML = `${ICON('alert')}<span>${esc(t)}</span>`; };
-  if (new URLSearchParams(location.search).has('cancelled')) say('Checkout was cancelled. Nothing was charged.');
+  if (new URLSearchParams(location.search).has('cancelled')) say('Stripe checkout was cancelled. Nothing was charged — you remain on the $0 Free plan.');
   pay.addEventListener('click', async (e) => {
     e.preventDefault();
-    const plan = $('input[name="plan"]:checked')?.dataset.name === 'Plus' ? 'plus' : 'family';
+    const chosen = $('input[name="plan"]:checked');
+    const isFree = !chosen || chosen.value === 'free' || chosen.dataset.name === 'Free';
+    if (isFree) {
+      try { localStorage.setItem('saarthi.plan', JSON.stringify('free')); } catch {}
+      location.href = 'home.html?plan=free';
+      return;
+    }
+    const plan = chosen.value === 'plus' || chosen.dataset.name === 'Plus' ? 'plus' : 'family';
     pay.setAttribute('aria-busy', 'true');
-    const { ok, status, data } = await api('/api/billing/checkout', { plan, origin: location.origin });
+    const { ok, status, data } = await api('/api/billing/checkout', {
+      plan,
+      origin: location.origin,
+      cancelPath: '/saarthi/app/plan.html?cancelled=1',
+    });
     pay.removeAttribute('aria-busy');
     if (ok && data.url) {
-      // Stripe Checkout refuses to run inside an iframe (e.g. the AI Studio preview), so leave the frame.
+      try {
+        const u = new URL(data.url, location.href);
+        if (u.origin === location.origin) { location.href = u.href; return; }
+      } catch {}
+      // Stripe hosted Checkout refuses to run inside an iframe, so leave the frame for stripe.com URLs.
       if (window.top !== window.self) {
-        try { window.top.location.href = data.url; return; } catch (e) {}
+        try { window.top.location.href = data.url; return; } catch (err) {}
         if (window.open(data.url, '_blank', 'noopener')) { say('Checkout opened in a new tab.'); return; }
       }
       location.href = data.url; return;
@@ -47,19 +62,34 @@ if (events) {
   const set = (f, html) => { const el = $(`[data-f="${f}"]`); if (el) el.innerHTML = html; };
   const row = (icon, title, sub, cls = '') => `<li class="${cls}"><span class="node">${ICON(icon)}</span><div class="row-main">${title}<span class="row-sub num">${esc(sub)}</span></div></li>`;
   const label = { 'checkout.session.completed': 'Checkout completed', 'customer.subscription.created': 'Subscription created', 'invoice.paid': 'First invoice paid' };
+  const lockPaidView = (reason) => {
+    try { localStorage.setItem('saarthi.plan', JSON.stringify('free')); } catch {}
+    set('paypill', `${ICON('alert')}Payment required`);
+    set('mode', `${ICON('alert')}Unpaid`);
+    set('livepill', `${ICON('alert')}Locked`);
+    const h = $('.paid-hero .h1'); if (h) h.textContent = 'Complete checkout to activate';
+    const lead = $('.paid-hero .lede'); if (lead) lead.textContent = reason;
+    const goHome = $('.paid-actions a.btn-solid');
+    if (goHome) { goHome.href = 'start.html#plan'; goHome.innerHTML = `Choose a plan${ICON('arrow-right')}`; }
+    events.innerHTML = row('alert', '<span>No confirmed Stripe payment yet</span>', reason, 'wait');
+  };
   let tries = 0;
   const load = async () => {
     const { ok, data } = await api(`/api/billing/status?session_id=${encodeURIComponent(sid)}`);
-    if (!ok) { set('mode', `${ICON('alert')}Receipt pending`); return; }
+    if (!ok) { lockPaidView('We could not verify this checkout session. Complete Stripe checkout to unlock a paid plan.'); return; }
+    const paid = data.paymentStatus === 'paid';
+    if (!paid) {
+      lockPaidView('This Stripe checkout session has not been paid yet.');
+      return;
+    }
     set('mode', `${ICON('receipt')}Verified`);
     set('livepill', `${ICON('signal')}Live`);
     set('plan', data.plan === 'plus' ? 'Plus, monthly' : 'Family, monthly');
     set('paid', when(data.created, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
     if (data.nextBill) set('next', when(data.nextBill, { day: 'numeric', month: 'short', year: 'numeric' }));
     set('amount', `${money(data.amountTotal, data.currency)} ${String(data.currency || '').toUpperCase()}`);
-    const paid = data.paymentStatus === 'paid';
-    if (paid) { try { localStorage.setItem('saarthi.plan', JSON.stringify(data.plan === 'plus' ? 'plus' : 'family')); if (data.customer) localStorage.setItem('saarthi.customer', JSON.stringify(data.customer)); } catch (e) {} }
-    set('paypill', `${ICON(paid ? 'check' : 'clock')}${paid ? 'Payment confirmed' : 'Payment pending'}`);
+    try { localStorage.setItem('saarthi.plan', JSON.stringify(data.plan === 'plus' ? 'plus' : 'family')); if (data.customer) localStorage.setItem('saarthi.customer', JSON.stringify(data.customer)); } catch (e) {}
+    set('paypill', `${ICON('check')}Payment confirmed`);
     const verified = data.events || [];
     const fromApi = data.apiEvents || [];
     let html = verified.map((e) => row('check', `<span class="code">${esc(e.type)}</span>`, `${label[e.type] || 'Event'}, ${when(e.created, { timeStyle: 'medium' })}, signature verified`)).join('');
@@ -76,7 +106,7 @@ if (events) {
     if (!verified.length && ++tries < 10) setTimeout(load, 3000);
   };
   if (sid) load();
-  else events.insertAdjacentHTML('afterend', `<p class="hint" style="margin-top:10px">${ICON('alert')}<span>Complete checkout to view the signed payment events.</span></p>`);
+  else lockPaidView('Complete Stripe checkout first to switch on a paid plan.');
 }
 
 /* Family home: each completed task is reported to the Stripe meter */
