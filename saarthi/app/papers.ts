@@ -11,7 +11,7 @@ import { computeRmsLevel, createSafeAudioContext, downsampleTo16k, float32ToPcm1
 import type { HouseholdSnapshot } from '../../src/types/money';
 import { ITEMS, MEMBERS, TODAY, snapshot, store } from './family-data.js';
 
-type Found = { id: number; paper: PaperFields; verdict: Verdict; readBy: 'gemini' | 'sample' };
+type Found = { id: number; paper: PaperFields; verdict: Verdict; readBy: 'gemini' | 'sample'; readers?: string[] };
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
@@ -46,13 +46,13 @@ function paint() {
   $('[data-unpriced]').textContent = t.unpriced ? `Plus ${t.unpriced} paper${t.unpriced > 1 ? 's' : ''} whose value today isn't printed on it` : '';
   $('[data-empty]').hidden = found.length > 0;
   $('[data-save-row]').hidden = !found.length;
-  $('[data-list]').innerHTML = [...found].reverse().map(({ id, paper, verdict: v, readBy }) => {
+  $('[data-list]').innerHTML = [...found].reverse().map(({ id, paper, verdict: v, readBy, readers }) => {
     const quotes = Object.entries(paper.quotes).map(([k, q]) => `<p>${esc(FIELD[k] ?? k)}: “${esc(q)}”</p>`).join('');
     const tag = v.duplicateOf ? ['tag-info', 'Counted once'] : tagOf[v.bucket];
     return `<li><span class="pp-t">${esc(v.title)}</span><span class="mono">${v.amount === null ? '' : esc(rupees(v.amount))}</span>
       <p class="pp-say" lang="${lang}">${esc(lang === 'hi' ? v.sayHi : v.say)}</p>
       ${v.missing ? fixForm(id, v.missing) : v.next === 'Nothing to do.' ? '' : `<p class="pp-next" lang="${lang}"><b>${lang === 'hi' ? 'अगला कदम:' : 'Next:'}</b> ${esc(lang === 'hi' ? v.nextHi ?? v.next : v.next)}</p>`}
-      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${readBy === 'gemini' && !paper.unsure.length ? '<span class="tag tag-ok">Read twice, both agree</span>' : ''}${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
+      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${readBy === 'gemini' && !paper.unsure.length ? `<span class="tag tag-ok">${readers?.length === 2 && readers[0] !== readers[1] ? `${readers[0]} and ${readers[1].replace("Gemini 4 ", "")} agree` : "Read twice, both agree"}</span>` : ''}${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
   }).join('');
 }
 $('[data-list]').addEventListener('click', (e) => {
@@ -123,7 +123,7 @@ async function read(image: string, sampleId?: string): Promise<boolean> {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'That photo could not be read. Try again.');
-    if (d.verdict.duplicateOf !== 'drawer') { found.push({ id: nextId++, paper: d.paper, verdict: d.verdict, readBy: d.readBy }); $('[data-save-msg]').textContent = ''; paint(); }
+    if (d.verdict.duplicateOf !== 'drawer') { found.push({ id: nextId++, paper: d.paper, verdict: d.verdict, readBy: d.readBy, readers: d.readers }); $('[data-save-msg]').textContent = ''; paint(); }
     const last = found[found.length - 1];
     const sameAgain = d.verdict.duplicateOf === 'drawer' && !sampleId && last && samePaper(last.paper, d.paper);
     if (!sameAgain) speak(d.verdict); // the same paper, just held differently, needs no comment

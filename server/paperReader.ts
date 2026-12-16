@@ -1,14 +1,16 @@
 /**
  * Paper drawer API.
  *   POST /api/papers/read { image, sampleId?, seen?, known?, today? } -> { paper, verdict, readBy }
- * Gemini 4 Hydrogen reads the photo twice, separately and at the same time. A value the two
- * readings disagree on is blanked and asked about. The verdict is plain code.
+ * Gemini 4 Hydrogen and Gemini 4 Live each read the photo, separately and at the same time. A value
+ * the two readings disagree on is blanked and asked about. The verdict is plain code.
  * Photos are held in memory for the request only. They are never written to disk or logged.
  */
+import crypto from 'node:crypto';
 import express, { type Express, type Request, type Response } from 'express';
 import { ThinkingLevel, Type, type GoogleGenAI } from '@google/genai';
 import { cleanFields, disagreements, isISO, judgePaper, PAPER_KINDS, type KnownItem, type PaperFields } from '../src/engine/paperVerdict.ts';
 import { SAMPLE_PAPERS } from '../src/engine/samplePapers.ts';
+import { askLive, firstOf } from './geminiJson.ts';
 
 const MAX_IMAGE_CHARS = 4_000_000; // about 3 MB of JPEG
 const READ_TIMEOUT_MS = 40_000;
@@ -56,31 +58,38 @@ const withTimeout = <T,>(p: Promise<T>) => {
   return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('TIMEOUT')), READ_TIMEOUT_MS); })]).finally(() => clearTimeout(t));
 };
 
-async function readWithGemini(ai: GoogleGenAI, model: string, image: { data: string; mimeType: string }): Promise<PaperFields> {
-  const photo = { inlineData: image };
-  const call = async (parts: object[], schema: object) => {
-    const r = await withTimeout(ai.models.generateContent({
+type Reading = { paper: PaperFields; readers: string[] };
+type Clients = { create: (apiVersion?: string) => GoogleGenAI; model: string; liveModel: () => Promise<string | undefined> };
+
+async function readWithGemini({ create, model, liveModel }: Clients, image: { data: string; mimeType: string }): Promise<Reading> {
+  const hydrogen = async () => {
+    const r = await withTimeout(create().models.generateContent({
       model,
-      contents: [{ role: 'user', parts }],
-      config: { responseMimeType: 'application/json', responseSchema: schema, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
+      contents: [{ role: 'user', parts: [{ inlineData: image }, { text: READ_PROMPT }] }],
+      config: { responseMimeType: 'application/json', responseSchema: READ_SCHEMA, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
     }));
     return JSON.parse(r.text ?? '{}') as Record<string, unknown>;
   };
-  const once = () => call([photo, { text: READ_PROMPT }], READ_SCHEMA);
-  // Gemini's per-minute limit clears quickly, so wait a moment and try once more before giving up.
-  const read = () => once().catch(async (e) => {
-    if (!/RESOURCE_EXHAUSTED|429|UNAVAILABLE|503/.test(e instanceof Error ? e.message : '')) throw e;
-    await new Promise((ok) => setTimeout(ok, 4_000));
-    return once();
-  });
+  const picked = liveModel();
+  const live = async () => {
+    const m = await picked;
+    if (!m) throw new Error('No Live model');
+    const r = await askLive(create(), { model: m, system: READ_PROMPT, text: 'Copy this paper into save_result.', image, schema: READ_SCHEMA });
+    if (!r.kind) throw new Error('Live gave an empty reading');
+    return r;
+  };
+  const H = ['Gemini 4 Hydrogen', hydrogen] as [string, typeof hydrogen], L = ['Gemini 4 Live', live] as [string, typeof live];
   // Two separate readings at the same time. A value counts only when both agree.
-  const [one, two] = await Promise.all([read(), read()]);
-  return cleanFields(one, disagreements(cleanFields(one), cleanFields(two)));
+  const [one, two] = await Promise.all([firstOf([H, L, L]), firstOf([L, H, L])]);
+  return { paper: cleanFields(one.value, disagreements(cleanFields(one.value), cleanFields(two.value))), readers: [one.by, two.by] };
 }
+
+/** Readings of the six made-up sample papers only, so showing them again in a demo is instant. Never a family's own paper. */
+const sampleReadings = new Map<string, Reading>();
 
 const indiaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
-export function registerPaperDrawer(app: Express, createClient: () => GoogleGenAI, model: string): void {
+export function registerPaperDrawer(app: Express, createClient: (apiVersion?: string) => GoogleGenAI, model: string, liveModel: () => Promise<string | undefined>): void {
   // Photos need a bigger body than the rest of the API, so this route has its own parser.
   app.post('/api/papers/read', express.json({ limit: '4mb' }), async (req: Request, res: Response) => {
     const today = isISO(req.body?.today) ? req.body.today : indiaToday();
@@ -89,7 +98,7 @@ export function registerPaperDrawer(app: Express, createClient: () => GoogleGenA
       .filter((k: KnownItem) => k && typeof k.name === 'string' && typeof k.provider === 'string' && typeof k.amount === 'number')
       .map((k: KnownItem) => ({ name: k.name.slice(0, 80), provider: k.provider.slice(0, 80), amount: k.amount }));
     const helper = typeof req.body?.helper === 'string' && req.body.helper.trim() ? req.body.helper.trim().slice(0, 40) : undefined;
-    const reply = (paper: PaperFields, readBy: 'gemini' | 'sample') => res.json({ paper, verdict: judgePaper(paper, today, seen, known, helper), readBy });
+    const reply = (paper: PaperFields, readBy: 'gemini' | 'sample', readers: string[] = []) => res.json({ paper, verdict: judgePaper(paper, today, seen, known, helper), readBy, readers });
 
     const image = parseImage(req.body?.image);
     const sample = SAMPLE_PAPERS.find((s) => s.id === req.body?.sampleId);
@@ -101,7 +110,10 @@ export function registerPaperDrawer(app: Express, createClient: () => GoogleGenA
       return;
     }
     try {
-      reply(await readWithGemini(createClient(), model, image), 'gemini');
+      const key = sample ? crypto.createHash('sha256').update(image.data).digest('hex') : '';
+      const r = (key && sampleReadings.get(key)) || await readWithGemini({ create: createClient, model, liveModel }, image);
+      if (key && sampleReadings.size < 60) sampleReadings.set(key, r);
+      reply(r.paper, 'gemini', r.readers);
     } catch (err) {
       const m = err instanceof Error ? err.message : '';
       const busy = /RESOURCE_EXHAUSTED|429|TIMEOUT|UNAVAILABLE|503/.test(m);

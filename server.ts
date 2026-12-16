@@ -463,11 +463,12 @@ async function startServer() {
   registerBillingWebhook(app);
   app.use('/api', apiRateLimit);
   // Photos are larger than the rest of the API allows, so the paper route brings its own parser.
-  registerPaperDrawer(app, () => createGeminiClient(), MODEL_NAME);
+  const liveModel = async () => { const s = await getLiveVoiceStatus().catch(() => null); return s?.ok ? s.model ?? undefined : undefined; };
+  registerPaperDrawer(app, createGeminiClient, MODEL_NAME, liveModel);
   app.use(express.json({ limit: '200kb' }));
 
   registerBillingRoutes(app);
-  registerFamilyAI(app, () => createGeminiClient(), MODEL_NAME);
+  registerFamilyAI(app, createGeminiClient, MODEL_NAME, liveModel);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
