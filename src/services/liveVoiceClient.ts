@@ -195,6 +195,10 @@ export interface EphemeralLiveCallbacks {
 export interface EphemeralLiveHandle {
   model: string;
   sendAudio16kBase64: (base64: string) => void;
+  /** One JPEG camera frame, at most one a second. */
+  sendVideoFrame: (base64Jpeg: string) => void;
+  /** A finished turn of text for the model to act on. */
+  sendText: (text: string) => void;
   sendBriefing: (language: Language) => void;
   sendLanguageHint: (language: Language) => void;
   close: () => void;
@@ -228,7 +232,7 @@ function buildClientBriefingPrompt(language: Language): string {
 export async function connectEphemeralLiveSession(params: {
   snapshot: HouseholdSnapshot;
   language: Language;
-  mode: 'chat' | 'briefing';
+  mode: 'chat' | 'briefing' | 'papers';
   getLatestSnapshot: () => HouseholdSnapshot;
   getLatestLanguage: () => Language;
   callbacks: EphemeralLiveCallbacks;
@@ -509,6 +513,22 @@ export async function connectEphemeralLiveSession(params: {
           });
         } catch {
           // ignore transient send errors during teardown
+        }
+      },
+      sendVideoFrame: (base64Jpeg: string) => {
+        if (!session || isClosedIntentionally || !setupReady) return;
+        try {
+          session.sendRealtimeInput({ video: { data: base64Jpeg, mimeType: 'image/jpeg' } });
+        } catch {
+          // a dropped frame is fine, the next one follows in a second
+        }
+      },
+      sendText: (text: string) => {
+        if (!session || isClosedIntentionally || !setupReady) return;
+        try {
+          session.sendRealtimeInput({ text });
+        } catch (err) {
+          logVoiceFailure('Live text', err);
         }
       },
       sendBriefing: (lang: Language) => {

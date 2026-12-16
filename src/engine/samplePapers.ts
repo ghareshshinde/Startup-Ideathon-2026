@@ -1,0 +1,10 @@
+/** Six made-up papers for the demo. No real person, bank or company. */
+export interface SamplePaper { id: string; label: string; fields: Record<string, unknown> }
+export const SAMPLE_PAPERS: SamplePaper[] = [
+  { id: 'fd', label: 'Fixed deposit receipt', fields: { kind: 'fixed_deposit', issuer: 'Harbour Bank', holder: 'David Carter', amount: 200000, maturityAmount: 244478, issueDate: '2021-03-12', keyDate: '2024-03-12', nominee: 'blank', refTail: '7714', quotes: { maturityAmount: 'Maturity value Rs 2,44,478', keyDate: 'Maturity date 12/03/2024', nominee: 'Nominee ........' } } },
+  { id: 'bond', label: 'Insurance bond', fields: { kind: 'insurance_policy', issuer: 'Evergreen Life', holder: 'David Carter', amount: 300000, maturityAmount: 412500, issueDate: '2007-01-10', keyDate: '2027-01-10', nominee: 'named', refTail: '2208', quotes: { maturityAmount: 'Amount payable on maturity Rs 4,12,500', keyDate: 'Date of maturity 10 January 2027' } } },
+  { id: 'shares', label: 'Share certificate', fields: { kind: 'share_certificate', issuer: 'Deccan Cotton Mills Ltd', holder: 'George Carter', amount: null, units: 100, issueDate: '1994-07-22', keyDate: null, nominee: 'not_shown', refTail: '0386', quotes: { units: 'One hundred (100) equity shares of Rs 10 each' } } },
+  { id: 'passbook', label: 'Old passbook', fields: { kind: 'passbook', issuer: 'Northgate Bank', holder: 'Maria Carter', amount: 38412, lastEntryDate: '2019-08-21', keyDate: null, nominee: 'not_shown', refTail: '5530', quotes: { amount: 'Balance 38,412.00', lastEntryDate: '21/08/2019' } } },
+  { id: 'note', label: 'Handwritten note', fields: { kind: 'money_lent', issuer: 'Ravi', holder: 'David Carter', amount: 50000, issueDate: '2025-06-03', keyDate: '2026-11-08', nominee: 'not_shown', refTail: null, quotes: { amount: 'Gave Ravi Rs 50,000', keyDate: 'will return by Diwali, 8 Nov 2026' } } },
+  { id: 'bill', label: 'Electricity bill', fields: { kind: 'bill', issuer: 'City Power', holder: 'David Carter', amount: 3240, keyDate: '2026-12-24', nominee: 'not_shown', refTail: '7788', quotes: { amount: 'Amount due Rs 3,240', keyDate: 'Due date 24 Dec 2026' } } },
+];
