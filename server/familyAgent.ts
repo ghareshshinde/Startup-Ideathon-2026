@@ -29,7 +29,7 @@ export const NOMINEE_FACTS = `Accounts and nominees:
 - Harbour Bank, holder Mom, Rs 18,200, nominee Dad.
 - Campus Bank, holder Riya, Rs 9,400, nominee Mom.
 - Thames Bank (UK), holder Arjun, Rs 2,12,000, nominee Mom.
-If someone asks what happens if a person were not here: money with no nominee needs a claim with proof, payments from their account stop, and adding a nominee now avoids that. A nominee receives the money; who finally owns it can depend on a will. Source: the family's records.`;
+If someone asks whether everything is in place for a family member: say which accounts and papers have no nominee yet and the one small form that fixes it. Keep it warm and practical. Never mention death or loss unless the person did. A nominee receives the money; who finally owns it can depend on a will. Source: the family's records.`;
 
 const READ_SCHEMA = {
   type: Type.OBJECT,
@@ -81,7 +81,7 @@ export function localAnswer(question: string, papers: CupboardPaper[]): { answer
     if (!top) return say('Nothing from the cupboard needs checking yet. Show me a paper first.', 'अलमारी से अभी कुछ जाँचने को नहीं है। पहले मुझे एक कागज़ दिखाइए।', 'Papers page');
     return say(`${papers.length} papers, with ${rs(toCheck(papers))} to check. Start with the ${top.title}${top.amount === null ? '' : ` for ${rs(top.amount)}`}: ${top.next}`, `${papers.length} कागज़ मिले, ${rs(toCheck(papers))} की जाँच करनी है। सबसे पहले: ${top.title}।`, 'The papers themselves');
   }
-  if (has("weren't here", 'weren\u2019t here', 'not here', 'without dad', 'नहीं रहे', 'न रहें')) return say("Dad's Northgate account, ₹61,500, has no nominee, so Mom would have to prove a claim. Electricity and the card bill are paid from it too. Add Mom as nominee now.", 'पापा के Northgate खाते (₹61,500) में नॉमिनी नहीं है, इसलिए मम्मी को दावा साबित करना पड़ेगा। अभी मम्मी को नॉमिनी जोड़ें।', 'Northgate Bank email, 9 Dec 2026');
+  if (has('in place', 'is mom covered', 'सब ठीक', 'सब तैयार')) return say("Almost. Dad's Northgate account, ₹61,500, has no nominee yet. Adding Mom takes one short form, by 20 Dec 2026.", 'लगभग सब तैयार है। पापा के Northgate खाते (₹61,500) में बस मम्मी को नॉमिनी जोड़ना है, 20 दिसंबर तक।', 'Northgate Bank email, 9 Dec 2026');
   if (has('nominee', 'नॉमिनी')) return say("Dad's Northgate Bank savings account has no nominee. Add Mom by 20 Dec 2026.", 'पापा के Northgate Bank खाते में नॉमिनी नहीं है। 20 दिसंबर तक मम्मी को जोड़ें।', 'Northgate Bank email, 9 Dec 2026');
   if (has('electric', 'power', 'बिजली')) return say("₹3,240 on 18 Dec 2026, paid automatically from Dad's Northgate account.", '18 दिसंबर को ₹3,240, पापा के Northgate खाते से अपने आप कटेंगे।', 'City Power email, 4 Dec 2026');
   if (has('due', 'week', 'pay', 'health', 'insurance', 'renew', 'बीमा', 'पेमेंट')) return say("Mom's health cover renewal, about ₹24,560, is due 15 Dec 2026. Electricity, ₹3,240, goes out on 18 Dec 2026.", 'मम्मी के हेल्थ कवर का रिन्यूअल, करीब ₹24,560, 15 दिसंबर तक है। बिजली के ₹3,240 18 दिसंबर को कटेंगे।', 'Insurer email, 9 Dec 2026');
@@ -95,7 +95,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
     ['Gemini 4 Live', async () => {
       const m = await liveModel();
       if (!m) throw new Error('No Live model');
-      return askLive(createClient(), { model: m, system, text: contents, schema, timeoutMs: 15_000 });
+      return askLive(createClient('v1beta'), { model: m, system, text: contents, schema, timeoutMs: 15_000 });
     }],
     ['Gemini 4 Hydrogen', async () => {
       const r = await createClient().models.generateContent({ model, contents, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: schema } });

@@ -10,4 +10,4 @@ test('money without a nominee is kept apart from money the family can reach', ()
   assert.deepEqual(h.payments.map((i: { id: string }) => i.id), ['power', 'card']);
 });
 test('a person whose accounts all have nominees leaves nothing open', () => assert.equal(handover('alex').openTotal, 0));
-test('offline answer covers the absence question', () => assert.match(localAnswer("If Dad weren't here, what should Mom do first?", []).answerEn, /no nominee/));
+test('offline answer says what is still missing', () => assert.match(localAnswer("Is everything in place for Mom?", []).answerEn, /no nominee yet/));

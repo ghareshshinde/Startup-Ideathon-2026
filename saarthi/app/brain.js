@@ -146,7 +146,7 @@ export function createFamilyMap(canvas, { mini = false, onPick = () => {}, onFra
   }
   const base = () => { const a = W() / H(); return mini ? Math.max(7.6, 11.4 / a) : a < 1.15 ? Math.max(8.4, 10.4 / a) : H() < 800 ? 9.7 : 8.8; };
   function home() { view.td = base(); if (!picked) view.tx = off.x; }
-  const matches = (n) => filter === 'gone' ? n.kind === 'person' ? n.id !== gone.id : gone.tone.has(n.id) : filter === 'all' || (filter === 'needs' && n.risk) || (filter === 'papers' && n.kind === 'paper') || (filter === 'in' && n.dir === 'in' && n.kind !== 'person') || (filter === 'out' && n.dir === 'out' && n.kind !== 'person');
+  const matches = (n) => filter === 'gone' ? n.kind === 'person' || gone.tone.has(n.id) : filter === 'all' || (filter === 'needs' && n.risk) || (filter === 'papers' && n.kind === 'paper') || (filter === 'in' && n.dir === 'in' && n.kind !== 'person') || (filter === 'out' && n.dir === 'out' && n.kind !== 'person');
   const near = (id) => new Set([id, ...graph.links.filter((l) => l.a === id || l.b === id).flatMap((l) => [l.a, l.b])]);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   function project(id) { const m = M[id]; m.g.getWorldPosition(tmp); const depth = tmp.z; tmp.project(camera); return { x: (tmp.x * 0.5 + 0.5) * W(), y: (-tmp.y * 0.5 + 0.5) * H(), depth, lit: m.lit * clamp(m.born) }; }
@@ -219,14 +219,14 @@ if (stage) {
   const known = ACCOUNTS.reduce((a, x) => a + x.balance, 0) + ITEMS.reduce((a, i) => a + (i.currentValue ?? 0), 0);
   const call = (id) => ({ alex: 'you', maria: 'Mom', david: 'Dad' })[id] ?? memberName(id);
   const without = (id) => {
-    const h = handover(id, papers), next = id === 'maria' ? 'Dad' : 'Mom', who = call(id), were = who === 'you' ? 'you weren’t' : `${who} weren’t`;
+    const h = handover(id, papers), next = id === 'maria' ? 'Dad' : 'Mom', who = call(id), his = who === 'you' ? 'your' : who + '’s';
     const tone = new Map([...h.open.map((a) => [a.id, COL.risk]), ...h.blank.map((p) => ['paper-' + p.id, COL.risk]), ...h.ready.map((a) => [a.id, COL.in]), ...h.named.map((p) => ['paper-' + p.id, COL.in]), ...h.unknown.map((p) => ['paper-' + p.id, COL.out]), ...h.payments.map((i) => [i.id, COL.out]), ...h.income.map((i) => [i.id, COL.out])]);
     filterNow = 'gone'; map?.setFilter('gone', { id, tone }); document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === 'gone'))); Object.values(btn).forEach((b) => b.setAttribute('aria-pressed', 'false'));
-    panel.t.textContent = `If ${were} here`; panel.p.scrollTop = 0;
-    panel.s.textContent = h.openTotal ? `${next} would have to prove a claim to ${inr(h.openTotal)}, because no nominee is written on it. Adding one now avoids that.` : 'Every account has a nominee, so the family could reach the money.';
-    const steps = [...h.open.map((a) => `Add ${next} as nominee at ${a.bank}`), ...h.blank.map((p) => `Ask about the nominee on the ${p.verdict.title.toLowerCase().startsWith('fixed') ? 'old deposit' : PAPER[p.paper.kind].toLowerCase()}`), ...(h.payments.length ? [`Show ${next} the ${h.payments.length} bill${h.payments.length > 1 ? 's' : ''} paid from this account`] : []), ...(h.namedHere.length && !h.open.length ? [`Name a second nominee where only ${who === 'you' ? 'you are' : who + ' is'} named`] : [])].slice(0, 3);
-    panel.kv.innerHTML = kv([['No nominee yet', money(h.openTotal, h.openTotal ? 'amt-due' : '')], ['Family can reach', money(h.readyTotal, 'amt-in')], ...(h.unknown.length ? [['Nominee not shown', `${h.unknown.length} paper${h.unknown.length > 1 ? 's' : ''}`]] : []), ['Payments to move', h.payments.length ? money(h.payments.reduce((a, i) => a + i.amount, 0)) : 'None'], ...(h.income.length ? [['Income that changes', money(h.income.reduce((a, i) => a + i.amount, 0))]] : [])])
-      + (steps.length ? `<div class="todo"><dt>Fix it while everyone is here</dt><dd><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></dd></div>` : '');
+    panel.t.textContent = 'Is everything in place?'; panel.p.scrollTop = 0;
+    panel.s.textContent = h.openTotal ? `Almost. ${inr(h.openTotal)} in ${his} name has no nominee yet. Adding ${next} takes one short form.` : `Yes. Everything in ${his} name has a nominee.`;
+    const steps = [...h.open.map((a) => `Add ${next} as nominee at ${a.bank}`), ...h.blank.map((p) => `Ask about the nominee on the ${p.verdict.title.toLowerCase().startsWith('fixed') ? 'old deposit' : PAPER[p.paper.kind].toLowerCase()}`), ...(h.payments.length ? [`Show ${next} where the ${h.payments.length} bill${h.payments.length > 1 ? 's are' : ' is'} paid from`] : []), ...(h.namedHere.length && !h.open.length ? [`Name a second nominee where only ${who === 'you' ? 'you are' : who + ' is'} named`] : [])].slice(0, 3);
+    panel.kv.innerHTML = kv([['No nominee yet', money(h.openTotal, h.openTotal ? 'amt-due' : '')], ['Nominee in place', money(h.readyTotal, 'amt-in')], ...(h.unknown.length ? [['Nominee not shown', `${h.unknown.length} paper${h.unknown.length > 1 ? 's' : ''}`]] : []), [`Bills paid from ${his} account`, h.payments.length ? money(h.payments.reduce((a, i) => a + i.amount, 0)) : 'None'], ...(h.income.length ? [[`Comes into ${his} account`, money(h.income.reduce((a, i) => a + i.amount, 0))]] : [])])
+      + (steps.length ? `<div class="todo"><dt>Small things to do together</dt><dd><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></dd></div>` : '');
     panel.a.innerHTML = `${id === 'david' ? '<a class="b b-main" href="parent.html">Show Dad his step, in Hindi</a>' : ''}<button class="b b-line" type="button" data-back>See the whole family</button>`;
   };
   const overview = () => {
@@ -243,7 +243,7 @@ if (stage) {
     if (n.kind === 'person') {
       const its = ITEMS.filter((i) => i.ownerMemberId === n.id), mine = map ? map.graph.nodes.filter((x) => x.kind === 'paper' && x.owner === n.id) : [], sum = (q) => its.filter((i) => i.dir === q).reduce((a, i) => a + i.amount, 0);
       panel.t.textContent = n.id === 'alex' ? `${d.name} (you)` : `${d.name} (${n.label})`; panel.s.textContent = { alex: 'In London. Looks after the family’s money from far away.', maria: 'Back home in Pune.', david: 'Back home in Pune. Most of the cupboard is in his name.', sam: 'At college in Bengaluru.' }[n.id] ?? d.shortLabelEn;
-      panel.kv.innerHTML = kv([['Money in', money(sum('in'), 'amt-in')], ['Money out', money(sum('out'))], ['Accounts', esc(ACCOUNTS.filter((a) => a.holderId === n.id).map((a) => a.bank).join(', ') || 'None')], ...(mine.length ? [['From the cupboard', `${mine.length} paper${mine.length > 1 ? 's' : ''}`]] : [])]); panel.a.innerHTML = `<button class="b b-main" type="button" data-without="${n.id}">What if ${call(n.id) === 'you' ? 'you weren’t' : call(n.id) + ' weren’t'} here?</button>` + back;
+      panel.kv.innerHTML = kv([['Money in', money(sum('in'), 'amt-in')], ['Money out', money(sum('out'))], ['Accounts', esc(ACCOUNTS.filter((a) => a.holderId === n.id).map((a) => a.bank).join(', ') || 'None')], ...(mine.length ? [['From the cupboard', `${mine.length} paper${mine.length > 1 ? 's' : ''}`]] : [])]); panel.a.innerHTML = `<button class="b b-main" type="button" data-without="${n.id}">Is everything in place?</button>` + back;
     } else if (n.kind === 'account') {
       panel.t.textContent = d.bank; panel.s.textContent = `Held by ${memberName(d.holderId)}. The number is hidden, ending ${d.last4}.`;
       panel.kv.innerHTML = kv([['Balance', money(d.balance)], ['Nominee', d.nominee ? esc(call(d.nominee) === 'you' ? 'You' : call(d.nominee)) : '<span class="amt-due">Not set</span>'], ['Pays or receives', esc(ITEMS.filter((i) => i.accountId === d.id).map((i) => i.name.split(',')[0]).join(', ') || 'Nothing yet')]]); panel.a.innerHTML = back;
@@ -292,7 +292,7 @@ if (stage) {
   });
   const again = $('[data-replay]'); if (again) { again.hidden = !papers.length || !map; again.addEventListener('click', () => { map.pick(null); map.replay(); }); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') map?.pick(null); });
-  overview(); const ask = new URLSearchParams(location.search).get('without'); if (MEMBERS.some((m) => m.id === ask)) without(ask);
+  overview(); const ask = new URLSearchParams(location.search).get('check'); if (MEMBERS.some((m) => m.id === ask)) without(ask);
   store.set('mapSeen', papers.map((p) => 'paper-' + p.id));
 }
 /* a small live copy for the Family page */

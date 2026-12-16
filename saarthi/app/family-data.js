@@ -45,7 +45,7 @@ export const ITEMS = [
   { id: 'card', category: 'Liability', name: 'Credit card statement', provider: 'Harbour Bank card', amount: 11870, date: day('2026-12-22'), frequency: 'monthly', owner: 'Father', ownerMemberId: 'david', accountId: 'acc-david', confidence: 0.9, sourceQuotes: q('₹11,870', `${say('2026-12-22')}`), explanationEn: 'Pay in full to avoid interest.', explanationHi: 'पूरा भरें।', outstanding: 11870, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
 ];
 
-/** If this person weren't here: what the family could reach, what would need proving, what would stop. Plain sums over the records. */
+/** Is everything in this person's name in place: nominees set, nominees missing, bills and income on their account. Plain sums over the records. */
 export function handover(id, papers = []) {
   const first = MEMBERS.find((m) => m.id === id)?.name.toLowerCase();
   const own = papers.filter((p) => String(p.paper.holder ?? '').trim().split(/\s+/).some((w) => w.toLowerCase() === first) && p.verdict.bucket !== 'out');

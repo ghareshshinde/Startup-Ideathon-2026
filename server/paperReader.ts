@@ -74,7 +74,7 @@ async function readWithGemini({ create, model, liveModel }: Clients, image: { da
   const live = async () => {
     const m = await picked;
     if (!m) throw new Error('No Live model');
-    const r = await askLive(create(), { model: m, system: READ_PROMPT, text: 'Copy this paper into save_result.', image, schema: READ_SCHEMA });
+    const r = await askLive(create('v1beta'), { model: m, system: READ_PROMPT, text: 'Copy this paper into save_result.', image, schema: READ_SCHEMA });
     if (!r.kind) throw new Error('Live gave an empty reading');
     return r;
   };
