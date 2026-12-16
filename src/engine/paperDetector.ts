@@ -4,7 +4,8 @@
  * last still.
  */
 export interface DetectorOptions { still: number; novel: number; detail: number; hold: number }
-export const DETECTOR_DEFAULTS: DetectorOptions = { still: 4, novel: 14, detail: 18, hold: 3 };
+// Measured at 48x36: one paper in a shaky hand differs by about 1.3, two different pale papers by 9.9 or more.
+export const DETECTOR_DEFAULTS: DetectorOptions = { still: 4, novel: 7, detail: 18, hold: 3 };
 
 export function toGray(rgba: Uint8ClampedArray): Uint8Array {
   const g = new Uint8Array(rgba.length / 4);

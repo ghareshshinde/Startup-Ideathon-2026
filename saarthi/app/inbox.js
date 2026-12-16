@@ -3,7 +3,7 @@
  * emails), then sent to POST /api/read, which masks again on the server and asks Gemini to
  * extract each money item. With no Gemini key or quota, the server reads with rules and says so. */
 import { maskSensitiveData } from '../../src/engine/masker.ts';
-import { INBOX, MEMBERS, inr } from './family-data.js';
+import { INBOX, MEMBERS, inr, TODAY, inDays } from './family-data.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -46,7 +46,7 @@ if (list && head && paper && found) {
     $('#dd-h').textContent = it ? `${it.name}` : 'No money item in this email';
     const rows = it
       ? [['Owner', OWNER[it.owner] || it.owner], ['Amount', `${inr(it.amount)}${it.sourceQuotes?.amount ? ` · "${it.sourceQuotes.amount}"` : ''}`], ['Date', it.date], ['Money', it.category === 'Income' ? '<span class="dir-in">Coming in</span>' : '<span class="dir-out">Going out</span>']]
-      : [['Owner', 'Dad (David)'], ['Next step', 'Add Mom as nominee'], ['By', '20 Dec'], ['Money', 'No amount, an action']];
+      : [['Owner', 'Dad (David)'], ['Next step', 'Add Mom as nominee'], ['By', inDays(8)], ['Money', 'No amount, an action']];
     found.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('');
     const src = found.nextElementSibling;
     if (src && src.classList.contains('hint')) src.innerHTML = `<span class="mask-chip">${ICON('shield')}${Object.values(receipt.breakdown || {}).reduce((a, b) => a + b, 0)} identifiers masked before AI</span> · Gmail, ${esc(m.date)}`;
@@ -68,7 +68,7 @@ if (list && head && paper && found) {
 
   const read = async (mails) => {
     const messages = mails.map((m) => ({ id: m.id, maskedText: maskedOf(m).maskedText }));
-    const r = await fetch('/api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, referenceDate: '2026-12-12' }) });
+    const r = await fetch('/api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, referenceDate: TODAY }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || `Read failed (${r.status})`);
     (d.results || []).forEach((x) => results.set(x.messageId, x.items || []));

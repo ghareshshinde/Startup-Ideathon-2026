@@ -1,3 +1,4 @@
+import './dates';
 // Saarthi favicon on every app page.
 (() => { if (document.querySelector('link[rel="icon"]')) return; const l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E"; document.head.appendChild(l); })();
 // Saarthi v2: onboarding wizard, plan state, pay-due flow, done receipt. No secrets here.
@@ -104,7 +105,7 @@ if (steps.length) {
   if (up) up.addEventListener('change', () => {
     const f = up.files && up.files[0]; if (!f) return;
     store.set('upload', { name: f.name, at: Date.now() });
-    upMsg.textContent = `Read "${f.name}". Found 1 item: a health insurance renewal due 15 Dec.`;
+    upMsg.textContent = `Added "${f.name}". Open Reads to see what it says.`;
   });
 
   // Step 2: family
@@ -142,7 +143,7 @@ if (steps.length) {
     const p = plan();
     if (p !== 'family') return;
     const r = $(`input[name="plan2"][value="${p}"]`); if (r) { r.checked = true; label(); }
-    planMsg.textContent = `You're already on ${PLAN_NAMES[p]}. Payment confirmed by Stripe, nothing more to pay.`;
+    planMsg.textContent = `You're already on ${PLAN_NAMES[p]}. Payment confirmed, nothing more to pay.`;
     go.innerHTML = 'Go to your family' + arrow;
     go.dataset.paid = '1';
   };
@@ -153,7 +154,7 @@ if (steps.length) {
     const v = $('input[name="plan2"]:checked').value;
     if (v === 'free') { store.set('plan', 'free'); location.href = 'home.html?plan=free'; return; }
     if (v === 'payg') { location.href = 'wallet.html?start=payg'; return; }
-    busy(go, true); planMsg.textContent = 'Opening Stripe checkout…';
+    busy(go, true); planMsg.textContent = 'Opening secure checkout…';
     try {
       const r = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: v, origin: location.origin, customer: customer() || undefined }) });
       const data = await r.json().catch(() => ({}));
@@ -184,7 +185,20 @@ if (savedTotal) {
   const t = $('[data-today]');
   if (t) t.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const rb = $('[data-remind]');
-  if (rb) rb.addEventListener('click', () => { $('[data-remind-msg]').textContent = 'WhatsApp reminder queued for Dad.'; });
+  if (rb) rb.addEventListener('click', () => { window.open('https://wa.me/?text=' + encodeURIComponent("Dad, Mom's health cover renewal is due this week. Can you try it once more on the insurer's site? Alex"), '_blank', 'noopener'); $('[data-remind-msg]').textContent = 'Opened WhatsApp with the message ready. Pick Dad and send.'; });
+}
+
+// Papers saved from the drawer
+const ppHome = $('[data-papers-home]');
+if (ppHome) {
+  const list = store.get('papers', []).filter(p => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask');
+  if (list.length) {
+    const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+    const check = list.filter(p => p.verdict.bucket === 'check').reduce((a, p) => a + (p.verdict.amount || 0), 0);
+    $('[data-pp-lead]').textContent = check ? `${inr(check)} to check with a bank or person, from ${list.length} paper${list.length > 1 ? 's' : ''}.` : `${list.length} paper${list.length > 1 ? 's' : ''} read and kept with the family.`;
+    $('[data-pp-rows]').innerHTML = list.slice(0, 4).map(p => `<li><div class="row-m"><span class="row-t">${esc(p.verdict.title)}</span><span class="row-s">${esc(p.verdict.next)}</span></div><span class="mono">${p.verdict.amount ? esc(inr(p.verdict.amount)) : ''}</span></li>`).join('');
+    $('[data-pp-cta]').lastChild.textContent = 'Show more papers';
+  }
 }
 
 const walMini = $('.wal-mini [data-wal-bal]');
@@ -196,12 +210,12 @@ if (payBtn) {
   const msg = $('[data-pay-msg]');
   if (qp.get('cancelled')) msg.textContent = 'Payment cancelled. Nothing was charged.';
   payBtn.addEventListener('click', async () => {
-    busy(payBtn, true); msg.textContent = 'Opening Stripe checkout…';
+    busy(payBtn, true); msg.textContent = 'Opening secure checkout…';
     try {
       const r = await fetch('/api/billing/pay-due', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ due: DUE_ID, origin: location.origin, customer: customer() || undefined, payer: payer() }) });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url) { goTop(data.url); return; }
-      if (r.status === 503) { location.href = 'done.html?confirmed=1'; return; }
+      if (r.status === 503) { msg.textContent = 'Card payments are switched off here, so nothing was charged. You can pay on the insurer\'s own site.'; busy(payBtn, false); return; }
       msg.textContent = data.error || 'Checkout could not start. Try again.';
     } catch { msg.textContent = 'Network error. Try again.'; }
     busy(payBtn, false);
@@ -222,21 +236,19 @@ if (doneAmt) {
   const fxEl = $('[data-sv-fx]'), fxNote = $('[data-sv-fx-note]');
   const sid = qp.get('session_id');
   const set = (k, v) => { const el = $(`[data-d="${k}"]`); if (el) el.textContent = v; };
-  if (qp.get('confirmed') || qp.get('demo')) {
-    set('status', 'Confirmed'); $('[data-done-eyebrow]').textContent = 'Payment confirmed'; recordTask();
-  } else if (sid) {
+  if (sid) {
     $('[data-billing-link]').href = 'paid.html?session_id=' + encodeURIComponent(sid);
     fetch('/api/billing/status?session_id=' + encodeURIComponent(sid)).then(r => r.json()).then(s => {
       if (s.amountTotal != null) set('amount', `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency || '').toUpperCase()}`);
       const pd = s.presentment;
-      if (fxEl && s.currency && String(s.currency).toLowerCase() !== 'usd' && s.amountTotal != null) { fxEl.textContent = `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency).toUpperCase()}`; fxNote.textContent = `Charged in your currency at Stripe Checkout${s.usdCents ? `, for a $${(s.usdCents / 100).toFixed(2)} bill` : ''} (${s.fxSource || 'live rate'}).`; }
-      else if (fxEl && pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') { fxEl.textContent = `${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()}`; fxNote.textContent = 'Shown and charged in your currency by Stripe Adaptive Pricing, rate locked for 24 hours.'; }
+      if (fxEl && s.currency && String(s.currency).toLowerCase() !== 'usd' && s.amountTotal != null) { fxEl.textContent = `${(s.amountTotal / 100).toFixed(2)} ${String(s.currency).toUpperCase()}`; fxNote.textContent = `Charged in your currency at checkout${s.usdCents ? `, for a $${(s.usdCents / 100).toFixed(2)} bill` : ''} (${s.fxSource || 'live rate'}).`; }
+      else if (fxEl && pd && pd.presentment_currency && String(pd.presentment_currency).toLowerCase() !== 'usd') { fxEl.textContent = `${(pd.presentment_amount / 100).toFixed(2)} ${String(pd.presentment_currency).toUpperCase()}`; fxNote.textContent = 'Shown and charged in your currency with the rate locked for 24 hours.'; }
       if (s.country) set('country', `Card billed in ${s.country}`);
       const ok = s.paymentStatus === 'paid';
       if (ok && s.customer) store.set('customer', s.customer);
       set('status', ok ? 'Paid' : (s.paymentStatus || s.status || 'Unknown'));
-      if (ok) recordTask(); else $('[data-done-eyebrow]').textContent = 'Waiting for Stripe';
-    }).catch(() => set('status', 'Could not reach Stripe'));
+      if (ok) recordTask(); else $('[data-done-eyebrow]').textContent = 'Waiting for the payment';
+    }).catch(() => set('status', 'Could not reach payments'));
   } else {
     set('status', 'No payment found'); $('[data-done-eyebrow]').textContent = 'No payment yet';
   }
@@ -252,46 +264,46 @@ if (walBig) {
     walBig.textContent = usdf(w.balanceCents);
     $('[data-wal-granted]').textContent = usdf(w.grantedCents);
     $('[data-wal-tasks]').textContent = String(w.tasks);
-    $('[data-wal-sub]').textContent = w.grantedCents ? `Covers about ${Math.floor(w.balanceCents / 10)} more tasks. Balance is Stripe credit grants minus metered tasks.` : 'Top up to start paying as you go.';
+    $('[data-wal-sub]').textContent = w.grantedCents ? `Covers about ${Math.floor(w.balanceCents / 10)} more tasks. Balance is your top-ups minus the tasks used.` : 'Top up to start paying as you go.';
     const g = $('[data-wal-grants]');
-    if (w.grants && w.grants.length) g.innerHTML = w.grants.map(x => `<li><div class="row-m"><span class="row-t">${esc(usdf(x.cents))} credit grant</span><span class="row-s">${esc(when(x.created))} · created from ${x.via === 'webhook' ? 'the signed webhook' : 'a direct Stripe check'}</span></div><span class="tag tag-ok">Stripe</span></li>`).join('');
+    if (w.grants && w.grants.length) g.innerHTML = w.grants.map(x => `<li><div class="row-m"><span class="row-t">${esc(usdf(x.cents))} credit grant</span><span class="row-s">${esc(when(x.created))} · created from ${x.via === 'webhook' ? 'the signed webhook' : 'a direct check'}</span></div><span class="tag tag-ok">Added</span></li>`).join('');
   };
   (async () => {
     await accountReady;
     const sid = qp.get('session_id');
     if (qp.get('cancelled')) msg.textContent = 'Top-up cancelled. Nothing was charged.';
-    else if (qp.get('start') === 'payg' && !sid) msg.textContent = 'Pay as you go starts after your first top-up. Choose $10 or $25, pay on Stripe, and the plan switches on once Stripe confirms.';
+    else if (qp.get('start') === 'payg' && !sid) msg.textContent = 'Pay as you go starts after your first top-up. Choose $10 or $25, pay, and the plan switches on once the payment is confirmed.';
     try {
       const w = await loadWallet(sid ? '&session_id=' + encodeURIComponent(sid) : '');
-      if (w && w.error === 503) { msg.textContent = 'Stripe billing is not configured on this server yet.'; return; }
+      if (w && w.error === 503) { msg.textContent = 'Card payments are switched off here.'; return; }
       paint(w);
       if (sid && w && w.fresh) {
         const lp = localPaid(w.fresh);
-        msg.textContent = `Top-up confirmed by Stripe: ${usdf(w.fresh.cents)} credit added${lp ? `, ${lp.text}` : ''}.`;
+        msg.textContent = `Top-up confirmed: ${usdf(w.fresh.cents)} credit added${lp ? `, ${lp.text}` : ''}.`;
         if (plan() === 'free') store.set('plan', 'payg');
         paintPlan();
       }
-    } catch { msg.textContent = 'Could not reach Stripe. Try again.'; }
+    } catch { msg.textContent = 'Could not reach payments. Try again.'; }
   })();
   $$('[data-topup]').forEach(b => b.addEventListener('click', async () => {
-    busy(b, true); msg.textContent = 'Opening Stripe checkout…';
+    busy(b, true); msg.textContent = 'Opening secure checkout…';
     try {
       const r = await fetch('/api/billing/topup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: b.dataset.topup, origin: location.origin, customer: customer() || undefined, payer: payer() }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.url) { goTop(d.url); return; }
-      msg.textContent = r.status === 503 ? 'Stripe keys are not set on this server.' : (d.error || 'Checkout could not start.');
+      msg.textContent = r.status === 503 ? 'Card payments are switched off here.' : (d.error || 'Checkout could not start.');
     } catch { msg.textContent = 'Network error. Try again.'; }
     busy(b, false);
   }));
   const tb = $('[data-task]');
   if (tb) tb.addEventListener('click', async () => {
     const c = customer();
-    if (!c) { msg.textContent = 'Top up first, so the task has a Stripe customer to bill.'; return; }
+    if (!c) { msg.textContent = 'Top up first, so there is a balance to use.'; return; }
     busy(tb, true);
     try {
       const r = await fetch('/api/billing/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ customer: c }) });
       const d = await r.json().catch(() => ({}));
-      msg.textContent = r.ok ? 'Task done. Meter event sent to Stripe, $0.10 drawn from the wallet.' : (d.error || 'Could not record the task.');
+      msg.textContent = r.ok ? 'Task done. $0.10 drawn from the wallet.' : (d.error || 'Could not record the task.');
       paint(await loadWallet());
     } catch { msg.textContent = 'Network error. Try again.'; }
     busy(tb, false);
@@ -306,20 +318,20 @@ if (txList) {
     const c = customer();
     try {
       const r = await fetch('/api/billing/transactions' + (c ? '?customer=' + encodeURIComponent(c) : ''));
-      if (r.status === 503) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Stripe billing not configured</span><span class="row-s">Payments appear here once Stripe keys are connected.</span></div></li>'; return; }
+      if (r.status === 503) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Card payments are switched off here</span><span class="row-s">Payments appear here once they are switched on.</span></div></li>'; return; }
       const d = await r.json();
       const rows = d.transactions || [];
-      $('[data-tx-scope]').textContent = d.scope === 'customer' ? 'Showing payments from your Stripe account.' : 'Showing recent Saarthi payments.';
+      $('[data-tx-scope]').textContent = d.scope === 'customer' ? 'Showing payments from your account.' : 'Showing recent Saarthi payments.';
       if (!rows.length) { txList.innerHTML = '<li><div class="row-m"><span class="row-t">No payments yet</span><span class="row-s">Pay for a plan or a family bill and it appears here.</span></div></li>'; return; }
       txList.innerHTML = rows.map(t => `<li><span class="src-ico" aria-hidden="true"><svg class="ico ico-sm"><use href="../saarthi-ui/icons.svg#${t.kind === 'due' ? 'receipt' : t.kind === 'topup' ? 'plus' : 'card'}"/></svg></span><div class="row-m"><span class="row-t">${esc(t.label)}</span><span class="row-s">${esc(day(t.created))}${t.forWhom ? ' · for ' + esc(t.forWhom) : ''}${t.country ? ' · card in ' + esc(t.country) : ''}${(l => l ? ' · ' + esc(l.text) : '')(localPaid(t))}</span><span class="hooks">${(t.webhooks || []).length ? t.webhooks.map(h => `<span class="hook" title="${esc(h.id)}"><b>${h.source === 'webhook' ? 'signed' : 'server'}</b> ${esc(h.type)}</span>`).join('') : '<span class="hook">no webhook received by this server yet</span>'}</span></div><span class="mono" style="text-align:right">${esc(money(t.amount, t.currency))}<br><span class="tag ${t.paymentStatus === 'paid' ? 'tag-ok' : 'tag-warn'}">${t.paymentStatus === 'paid' ? 'Paid' : esc(t.paymentStatus)}</span></span></li>`).join('');
       const usd = rows.filter(t => t.paymentStatus === 'paid' && t.currency === 'usd').reduce((a, t) => a + (t.amount || 0), 0);
       $('[data-acct-total]').textContent = '$' + (usd / 100).toFixed(2);
       if (!c) { const mine = rows.find(t => t.kind === 'plan' && t.customer); if (mine && mine.customer) store.set('customer', mine.customer); }
-    } catch { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Could not reach Stripe</span><span class="row-s">Try again in a moment.</span></div></li>'; }
+    } catch { txList.innerHTML = '<li><div class="row-m"><span class="row-t">Could not reach payments</span><span class="row-s">Try again in a moment.</span></div></li>'; }
     const a = await accountReady;
     if (a && a.active) {
       $('[data-acct-plan]').textContent = PLAN_NAMES[a.plan] || 'Family';
-      $('[data-acct-note]').textContent = 'Active subscription, confirmed by Stripe.';
+      $('[data-acct-note]').textContent = 'Active subscription, confirmed.';
       if (a.nextBill) $('[data-acct-next]').textContent = new Date(a.nextBill * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
       const u = $('[data-upgrade]'); if (u) u.hidden = true;
     }
@@ -359,14 +371,14 @@ if (txList) {
         const res = await Promise.all(topups.map((b) => fx(p, Number(b.dataset.topup) * 100)));
         res.forEach((f, i) => setBtn(topups[i], `Top up ${fmt(f.amount, f.currency)}`));
         const f = res[0];
-        if (f) hint.textContent = `Top-ups are charged in ${String(f.currency).toUpperCase()} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}). Your wallet is credited in USD.`;
+        if (f) hint.textContent = `Top-ups are charged in ${String(f.currency).toUpperCase()} at checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}). Your wallet is credited in USD.`;
       } else {
         const f = await fx(p, 28900);
         const local = fmt(f.amount, f.currency);
         setBtn(payBtn, `Pay ${local} securely`);
         if (total) total.textContent = `$289.00 USD bill · you pay ${local}`;
-        if (note) note.textContent = `Stripe Checkout charges exactly ${local} in ${String(f.currency).toUpperCase()}, so the payer sees no bank conversion fee. Saarthi pays the $289.00 bill back home.`;
-        hint.textContent = `This $289.00 bill is charged as ${local} at Stripe Checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
+        if (note) note.textContent = `You are charged exactly ${local} in ${String(f.currency).toUpperCase()}, so the payer sees no bank conversion fee. Saarthi pays the $289.00 bill back home.`;
+        hint.textContent = `This $289.00 bill is charged as ${local} at checkout (1 USD = ${Number(f.rate).toFixed(4)} ${String(f.currency).toUpperCase()}, ${f.source}).`;
       }
     } catch { reset(); }
   };

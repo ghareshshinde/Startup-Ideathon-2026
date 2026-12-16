@@ -51,7 +51,7 @@ if (events) {
   const load = async () => {
     const { ok, data } = await api(`/api/billing/status?session_id=${encodeURIComponent(sid)}`);
     if (!ok) { set('mode', `${ICON('alert')}Receipt pending`); return; }
-    set('mode', `${ICON('receipt')}Stripe verified`);
+    set('mode', `${ICON('receipt')}Verified`);
     set('livepill', `${ICON('signal')}Live`);
     set('plan', data.plan === 'plus' ? 'Plus, monthly' : 'Family, monthly');
     set('paid', when(data.created, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
@@ -64,8 +64,8 @@ if (events) {
     const fromApi = data.apiEvents || [];
     let html = verified.map((e) => row('check', `<span class="code">${esc(e.type)}</span>`, `${label[e.type] || 'Event'}, ${when(e.created, { timeStyle: 'medium' })}, signature verified`)).join('');
     if (!verified.length) {
-      html = fromApi.map((e) => row('clock', `<span class="code">${esc(e.type)}</span>`, `Seen in Stripe at ${when(e.created, { timeStyle: 'medium' })}, waiting for the signed webhook`, 'wait')).join('')
-        || row('clock', '<span>Waiting for Stripe to confirm</span>', 'The signed webhook usually lands in a few seconds', 'wait');
+      html = fromApi.map((e) => row('clock', `<span class="code">${esc(e.type)}</span>`, `Seen at ${when(e.created, { timeStyle: 'medium' })}, waiting for the signed webhook`, 'wait')).join('')
+        || row('clock', '<span>Waiting for the payment to confirm</span>', 'The signed webhook usually lands in a few seconds', 'wait');
     } else if (verified.some((e) => e.type === 'checkout.session.completed')) {
       html += row('check', '<span>Saarthi switched on 3 people back home</span>', 'Dad, Mom and Sam');
     }
@@ -76,7 +76,7 @@ if (events) {
     if (!verified.length && ++tries < 10) setTimeout(load, 3000);
   };
   if (sid) load();
-  else events.insertAdjacentHTML('afterend', `<p class="hint" style="margin-top:10px">${ICON('alert')}<span>Complete checkout to view live signed Stripe webhook events.</span></p>`);
+  else events.insertAdjacentHTML('afterend', `<p class="hint" style="margin-top:10px">${ICON('alert')}<span>Complete checkout to view the signed payment events.</span></p>`);
 }
 
 /* Family home: each completed task is reported to the Stripe meter */

@@ -76,6 +76,7 @@ export function snapshot(language = 'en') {
     items: ITEMS.map(({ dir, status, ...it }) => it),
     language,
     todayISO: TODAY,
+    papers: store.get('papers', []).map(({ verdict: v }) => ({ title: v.title, amount: v.amount ? inr(v.amount) : null, state: v.bucket === 'check' ? 'check this' : v.bucket, say: v.say, next: v.next })),
   };
 }
 

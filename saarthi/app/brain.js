@@ -2,7 +2,7 @@
  * laid out by a d3 force simulation inside a brain silhouette. Each real entity carries a
  * small cluster of dim "fact" neurons so the network reads as dense as it really is. */
 import * as d3 from 'd3';
-import { MEMBERS, ACCOUNTS, ITEMS, INBOX, inr } from './family-data.js';
+import { MEMBERS, ACCOUNTS, ITEMS, INBOX, inr, store } from './family-data.js';
 
 const svg = d3.select('[data-brain]');
 if (!svg.empty()) {
@@ -30,6 +30,14 @@ if (!svg.empty()) {
     if (it.accountId) links.push({ source: it.accountId, target: it.id, kind: 'cross' });
   });
   INBOX.forEach((m) => { add({ id: 'src-' + m.id, kind: 'source', r: 4.5, color: COL.source, data: m }); if (m.item) links.push({ source: 'src-' + m.id, target: m.item, kind: 'cross' }); });
+  // Papers shown in the drawer hang off the person they belong to.
+  const papers = store.get('papers', []).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask');
+  const ownerOf = (holder) => MEMBERS.find((m) => holder && m.name.split(' ')[0].toLowerCase() === holder.trim().split(/\s+/)[0].toLowerCase())?.id ?? 'david';
+  papers.forEach((p) => {
+    const v = p.verdict;
+    add({ id: 'paper-' + p.id, kind: 'cupboard', r: 9, color: v.bucket === 'check' ? COL.risk : v.bucket === 'in' ? COL.in : COL.account, label: ({ fixed_deposit: 'Old deposit', insurance_policy: 'Policy bond', share_certificate: 'Shares', passbook: 'Passbook', money_lent: 'Money lent', bill: 'Bill', receipt: 'Receipt' })[p.paper.kind] ?? 'Paper', data: p });
+    links.push({ source: ownerOf(p.paper.holder), target: 'paper-' + p.id, kind: 'core' });
+  });
   links.push({ source: 'alex', target: 'maria', kind: 'core' }, { source: 'maria', target: 'david', kind: 'core' }, { source: 'alex', target: 'sam', kind: 'core' });
   // dim fact neurons around each real entity
   nodes.filter((n) => n.kind !== 'source').forEach((n) => {
@@ -94,7 +102,7 @@ if (!svg.empty()) {
       const inn = its.filter((i) => i.dir === 'in').reduce((a, i) => a + i.amount, 0), out = its.filter((i) => i.dir === 'out').reduce((a, i) => a + i.amount, 0);
       $('[data-d-title]').textContent = d.data.name; $('[data-d-kind]').textContent = 'Person';
       $('[data-d-sub]').textContent = d.data.shortLabelEn;
-      $('[data-d-kv]').innerHTML = kv([['Money in, Dec', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out, Dec', `<span class="num">${inr(out)}</span>`], ['Items tracked', its.length], ['Accounts', ACCOUNTS.filter((a) => a.holderId === d.id).map((a) => a.bank).join(', ') || 'None']]);
+      $('[data-d-kv]').innerHTML = kv([['Money in', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out', `<span class="num">${inr(out)}</span>`], ['Items tracked', its.length], ['Accounts', ACCOUNTS.filter((a) => a.holderId === d.id).map((a) => a.bank).join(', ') || 'None']]);
     } else if (d.kind === 'account') {
       $('[data-d-title]').textContent = d.data.bank; $('[data-d-kind]').textContent = 'Account';
       $('[data-d-sub]').textContent = `Held by ${name(d.data.holderId)}. Number masked, ending ${d.data.last4}.`;
@@ -104,6 +112,11 @@ if (!svg.empty()) {
       $('[data-d-title]').textContent = it.name; $('[data-d-kind]').textContent = it.dir === 'in' ? 'Money in' : 'Money out';
       $('[data-d-sub]').textContent = it.explanationEn;
       $('[data-d-kv]').innerHTML = kv([['Amount', `<span class="num">${inr(it.amount)}</span>`], ['Date', it.date], ['Owner', name(it.ownerMemberId)], ['From', it.provider], ['Status', it.status === 'paid' ? 'Done' : it.status === 'at_risk' ? 'Needs you' : 'Due'], ['Gemini quoted', `"${it.sourceQuotes.amount}"`]]);
+    } else if (d.kind === 'cupboard') {
+      const v = d.data.verdict, safe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      $('[data-d-title]').textContent = v.title; $('[data-d-kind]').textContent = 'Paper';
+      $('[data-d-sub]').textContent = v.say;
+      $('[data-d-kv]').innerHTML = kv([['Amount', v.amount ? `<span class="num">${inr(v.amount)}</span>` : 'Not printed on it'], ['Next step', safe(v.next)], ['Found in', 'The family cupboard']]);
     } else if (d.kind === 'source') {
       $('[data-d-title]').textContent = d.data.subject; $('[data-d-kind]').textContent = 'Email';
       $('[data-d-sub]').textContent = `${d.data.from.replace(/<.*>/, '').trim()}, ${d.data.date}. Masked before Gemini read it.`;
@@ -117,7 +130,7 @@ if (!svg.empty()) {
   // overview numbers
   const inn = ITEMS.filter((i) => i.dir === 'in').reduce((a, i) => a + i.amount, 0);
   const out = ITEMS.filter((i) => i.dir === 'out').reduce((a, i) => a + i.amount, 0);
-  $('[data-d-kv]').innerHTML = kv([['Money in, Dec', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out, Dec', `<span class="num">${inr(out)}</span>`], ['Needs you', `${ITEMS.filter((i) => i.status === 'at_risk' || (i.status === 'due' && !i.autoDebit)).length} items`], ['Sources', `${INBOX.length} emails, all masked`]]);
+  $('[data-d-kv]').innerHTML = kv([['Money in', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out', `<span class="num">${inr(out)}</span>`], ['Needs you', `${ITEMS.filter((i) => i.status === 'at_risk' || (i.status === 'due' && !i.autoDebit)).length} items`], ['Sources', `${INBOX.length} emails, all masked${papers.length ? `, ${papers.length} papers` : ''}`]]);
   $('[data-st="items"]').textContent = ITEMS.length; $('[data-st="emails"]').textContent = INBOX.length;
 
   // typed questions, answered by Gemini from the family records

@@ -50,7 +50,8 @@ const css = `
 .sv-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px 16px;border-top:1px solid rgba(169,182,240,.12);font:500 12px/1.3 var(--mono,monospace);color:#9aa3c4}
 .sv-foot button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#E9EDFB;font:600 14px var(--font,system-ui);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.sv-panel{animation:none}.sv-fab,.sv-dot::after{transition:none}}
-@media (max-width:560px){.sv-fab{right:14px;bottom:14px}.sv-panel{right:14px;bottom:80px}}
+@media (max-width:1520px){.sv-fab{padding:0 8px}.sv-fab [data-sv-label]{display:none}}
+@media (max-width:820px){.sv-fab{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));padding:0 8px}.sv-fab [data-sv-label]{display:none}.sv-panel{right:14px;bottom:calc(144px + env(safe-area-inset-bottom))}}
 `;
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
@@ -105,7 +106,7 @@ function openPanel() {
       <div class="sv-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="hi" aria-pressed="false">हिं</button></div></div>
     <div class="sv-log" data-sv-log aria-live="polite">
       <div class="sv-hint">Ask about your finances or your family's money, in English or Hindi. Try:
-        <ul><li>What needs me this week?</li><li>How much came in this month?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
+        <ul><li>What needs me this week?</li><li>What did we find in the cupboard?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
     </div>
     <div class="sv-foot"><span>Gemini Live · masked before AI</span><button type="button" data-sv-end>End</button></div>`;
   document.body.appendChild(panel);

@@ -74,3 +74,13 @@ test('detector ignores an empty table', () => {
   const d = new PaperDetector(); const blank = new Uint8Array(1728).fill(90);
   assert.ok([0, 0, 0, 0, 0].every(() => d.push(blank) !== 'snap'));
 });
+
+test('two pale papers that look alike are both read, a shaky hand is not', () => {
+  const d = new PaperDetector(); let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const page = (k: number) => Uint8Array.from({ length: 1728 }, (_, i) => (i % 48 < 8 || i % 48 > 40 ? 80 : 225 - (i % (6 + k) === 0 ? 70 : 0)));
+  const hold = (f: Uint8Array) => Array.from({ length: 8 }, () => d.push(f.map((v) => v + Math.round(rnd() * 2)))).filter((r) => r === 'snap').length;
+  assert.equal(hold(page(1)), 1);
+  assert.equal(hold(page(1)), 0);
+  assert.equal(hold(page(3)), 1);
+});
