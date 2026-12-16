@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cleanFields, judgePaper, rupees, span, totals, type PaperFields } from '../src/engine/paperVerdict.ts';
+import { PaperDetector } from '../src/engine/paperDetector.ts';
+
+const today = '2026-12-18';
+const f = (o: Record<string, unknown>, unsure: string[] = []): PaperFields => cleanFields(o, unsure);
+const fd = { kind: 'fixed_deposit', issuer: 'Harbour Bank', holder: 'David Carter', amount: 200000, maturityAmount: 244478, keyDate: '2024-03-12', nominee: 'blank', refTail: 'FD-7714' };
+
+test('a matured deposit is money to check, never money held', () => {
+  const v = judgePaper(f(fd), today);
+  assert.equal(v.bucket, 'check');
+  assert.equal(v.amount, 244478);
+  assert.match(v.say, /2 years 9 months ago/);
+  assert.deepEqual(v.flags, ['No nominee on this paper']);
+  assert.equal(totals([v]).held, 0);
+});
+test('a running deposit is held', () => assert.equal(judgePaper(f({ ...fd, keyDate: '2027-03-12' }), today).bucket, 'held'));
+test('a deposit that matures today is not late', () => assert.equal(judgePaper(f({ ...fd, keyDate: today }), today).bucket, 'held'));
+test('the same paper is counted once, even in a second photo', () => {
+  const v = judgePaper(f({ ...fd, issuer: 'HARBOUR BANK LTD' }), today, [f(fd)]);
+  assert.equal(v.duplicateOf, 'drawer');
+  assert.equal(totals([judgePaper(f(fd), today), v]).check, 244478);
+});
+test('two deposits of the same amount with different numbers are two papers', () =>
+  assert.equal(judgePaper(f({ ...fd, refTail: '9001' }), today, [f(fd)]).duplicateOf, null));
+test('a bill already in the mail is not counted again', () => {
+  const v = judgePaper(f({ kind: 'bill', issuer: 'City Power', amount: 3240 }), today, [], [{ name: 'Electricity bill', provider: 'City Power', amount: 3240 }]);
+  assert.equal(v.duplicateOf, 'mail');
+  assert.equal(totals([v]).out, 0);
+});
+test('a field the second look cannot confirm is asked, not guessed', () => {
+  const v = judgePaper(f(fd, ['keyDate']), today);
+  assert.equal(v.bucket, 'ask');
+  assert.equal(v.amount, null);
+});
+test('a policy maturing soon is money coming in', () => {
+  const v = judgePaper(f({ kind: 'insurance_policy', issuer: 'Evergreen Life', amount: 300000, keyDate: '2027-01-10', nominee: 'named' }), today);
+  assert.equal(v.bucket, 'in');
+  assert.match(v.say, /23 days/);
+});
+test('shares are never given a value the paper does not show', () => {
+  const v = judgePaper(f({ kind: 'share_certificate', issuer: 'Deccan Cotton Mills', units: 100 }), today);
+  assert.equal(v.amount, null);
+  assert.equal(totals([v]).unpriced, 1);
+});
+test('an old passbook is to check, a recent one is held', () => {
+  const p = { kind: 'passbook', issuer: 'Northgate Bank', amount: 38412 };
+  assert.equal(judgePaper(f({ ...p, lastEntryDate: '2019-08-21' }), today).bucket, 'check');
+  assert.equal(judgePaper(f({ ...p, lastEntryDate: '2026-10-01' }), today).bucket, 'held');
+});
+test('money lent is owed to the family', () => {
+  assert.equal(judgePaper(f({ kind: 'money_lent', issuer: 'Ravi', amount: 50000, keyDate: '2027-02-01' }), today).bucket, 'in');
+  assert.equal(judgePaper(f({ kind: 'money_lent', issuer: 'Ravi', amount: 50000, keyDate: '2026-11-08' }), today).bucket, 'check');
+});
+test('model output is cleaned: bad dates, words and negatives become blank', () => {
+  const p = f({ kind: 'cheque', amount: '₹2,00,000/-', maturityAmount: -5, keyDate: '2024-02-31', issuer: 42 });
+  assert.deepEqual([p.kind, p.amount, p.maturityAmount, p.keyDate, p.issuer], ['other', 200000, null, null, null]);
+});
+test('indian numbering and calendar spans', () => {
+  assert.equal(rupees(244478), '₹2,44,478');
+  assert.equal(span('2026-12-10', today), '8 days');
+});
+
+const frame = (seed: number) => Uint8Array.from({ length: 1728 }, (_, i) => ((i * 37 + seed * 91) % 11 < 5 ? 235 : 60));
+test('detector snaps once per paper, only when it is still', () => {
+  const d = new PaperDetector();
+  const out = [1, 1, 1, 1, 1, 1].map((s) => d.push(frame(s)));
+  assert.equal(out.filter((x) => x === 'snap').length, 1);
+  const next = [2, 2, 2, 2, 2].map((s) => d.push(frame(s)));
+  assert.equal(next.filter((x) => x === 'snap').length, 1);
+});
+test('detector ignores an empty table', () => {
+  const d = new PaperDetector(); const blank = new Uint8Array(1728).fill(90);
+  assert.ok([0, 0, 0, 0, 0].every(() => d.push(blank) !== 'snap'));
+});

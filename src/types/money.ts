@@ -255,6 +255,8 @@ export interface HouseholdSnapshot {
   items: MoneyItem[];
   language: Language;
   todayISO: string;
+  /** What the paper drawer found, already in plain words. */
+  papers?: { title: string; amount: string | null; state: string; say: string; next: string }[];
 }
 
 export interface AskSourceLink {

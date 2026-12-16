@@ -11,6 +11,7 @@ import { readMoneyMailByRules } from './server/ruleReader.ts';
 import { evaluateHouseholdMoney } from './src/engine/moneyBrain.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import { registerBillingRoutes, registerBillingWebhook } from './server/billing.ts';
+import { registerPaperDrawer } from './server/paperReader.ts';
 import { registerFamilyAI } from './server/familyAgent.ts';
 import {
   attachLiveVoiceServer,
@@ -458,10 +459,12 @@ function respondWithRuleReads(
 async function startServer() {
   const app = express();
   app.use(securityHeaders);
-  // Stripe signs the raw body, so the webhook goes before the JSON parser.
+  // The payment provider signs the raw body, so the webhook goes before the JSON parser.
   registerBillingWebhook(app);
-  app.use(express.json({ limit: '200kb' }));
   app.use('/api', apiRateLimit);
+  // Photos are larger than the rest of the API allows, so the paper route brings its own parser.
+  registerPaperDrawer(app, () => createGeminiClient(), MODEL_NAME);
+  app.use(express.json({ limit: '200kb' }));
 
   registerBillingRoutes(app);
   registerFamilyAI(app, () => createGeminiClient(), MODEL_NAME);
@@ -906,7 +909,8 @@ async function startServer() {
       const tokenPayload = await createLiveEphemeralSession(
         createGeminiClient,
         snapshot,
-        language
+        language,
+        req.body?.mode === 'papers' ? 'papers' : 'chat'
       );
       res.json(tokenPayload);
     } catch (err: unknown) {
