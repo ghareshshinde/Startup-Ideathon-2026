@@ -2,7 +2,7 @@
  * accounts, money in and out, and the papers read from the cupboard. Same dots, glow and travelling
  * light as the landing globe. Labels are real buttons, so it works by keyboard too. */
 import { THREE, addons } from '../saarthi-ui/three-kit.js';
-import { MEMBERS, ACCOUNTS, ITEMS, handover, inr, store } from './family-data.js';
+import { MEMBERS, ACCOUNTS, ASSETS, ITEMS, balanceSheet, handover, inr, store } from './family-data.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -13,22 +13,27 @@ const memberName = (id) => MEMBERS.find((m) => m.id === id)?.name ?? id;
 const SHORT = { ptax: 'Health cover', power: 'Electricity', stream: 'StreamPlus', fee: 'College fee', sip: 'SIP', pension: 'Pension', transfer: 'From Arjun', card: 'Card bill' };
 const PAPER = { fixed_deposit: 'Old deposit', insurance_policy: 'Policy bond', share_certificate: 'Paper shares', passbook: 'Old passbook', money_lent: 'Money lent', bill: 'Paper bill', receipt: 'Receipt' };
 
+const short = (n) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(1)}Cr` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(1)}L` : n >= 1e3 ? `₹${+(n / 1e3).toFixed(1)}K` : `₹${n}`);
+const weight = (n) => 0.1 + Math.min(0.13, Math.max(0, Math.log10(Math.max(n, 100)) - 2) * 0.028); // bigger money, bigger light
+
 /* ---------- records to lights ---------- */
 export function familyGraph() {
   const nodes = [], links = [];
   const spot = { alex: [-1.15, 0.42, 0.55], maria: [0.42, 0.62, 0.62], david: [1.12, -0.12, 0.42], sam: [-0.42, -0.52, 0.66] };
   MEMBERS.forEach((m) => nodes.push({ id: m.id, kind: 'person', size: 0.3, color: m.id === 'alex' ? COL.abroad : COL.person, label: m.id === 'alex' ? 'You' : m.id === 'maria' ? 'Mom' : m.id === 'david' ? 'Dad' : m.name, at: new THREE.Vector3(...spot[m.id]), data: m, rank: 0 }));
-  ACCOUNTS.forEach((a) => { nodes.push({ id: a.id, owner: a.holderId, kind: 'account', size: 0.15, color: COL.account, label: a.bank.replace(' (UK)', ''), data: a, rank: 3 }); links.push([a.holderId, a.id, COL.account]); });
+  ACCOUNTS.forEach((a) => { nodes.push({ id: a.id, owner: a.holderId, kind: 'account', own: true, money: a.balance, size: weight(a.balance), color: COL.account, label: a.bank.replace(' (UK)', ''), data: a, rank: 3 }); links.push([a.holderId, a.id, COL.account]); });
+  ASSETS.forEach((a) => { nodes.push({ id: a.id, owner: a.ownerMemberId, kind: 'asset', own: true, money: a.amount, size: weight(a.amount), color: COL.account, label: a.id === 'home' ? 'Family home' : 'Mutual fund', data: a, rank: 1 }); links.push([a.ownerMemberId, a.id, COL.account]); });
+  links.push(['sip', 'fund', COL.out]);
   ITEMS.forEach((i) => {
     const risk = i.status === 'at_risk' || (i.status === 'due' && !i.autoDebit), color = risk ? COL.risk : i.dir === 'in' ? COL.in : COL.out;
-    nodes.push({ id: i.id, owner: i.ownerMemberId, kind: 'item', size: 0.12 + Math.min(0.07, Math.log10(i.amount) / 70), color, label: SHORT[i.id] || i.name.split(',')[0], risk, dir: i.dir, data: i, rank: risk ? 1 : 2 });
+    nodes.push({ id: i.id, owner: i.ownerMemberId, kind: 'item', owe: i.category === 'Liability', money: i.amount, size: weight(i.amount), color, label: SHORT[i.id] || i.name.split(',')[0], risk, dir: i.dir, data: i, rank: risk ? 1 : 2 });
     links.push(i.dir === 'in' ? [i.id, i.ownerMemberId, color] : [i.ownerMemberId, i.id, color]);
     if (i.accountId) links.push([i.accountId, i.id, color, 1]);
   });
   const ownerOf = (holder) => MEMBERS.find((m) => holder && m.name.toLowerCase() === String(holder).trim().split(/\s+/)[0].toLowerCase())?.id ?? 'david';
   store.get('papers', []).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask').forEach((p) => {
     const v = p.verdict, color = v.bucket === 'check' ? COL.risk : v.bucket === 'in' ? COL.in : COL.out, owner = ownerOf(p.paper.holder);
-    nodes.push({ id: 'paper-' + p.id, owner, kind: 'paper', size: 0.2, color, label: PAPER[p.paper.kind] ?? 'Paper', risk: v.bucket === 'check', dir: v.bucket === 'in' ? 'in' : 'out', data: p, rank: 1 });
+    nodes.push({ id: 'paper-' + p.id, owner, kind: 'paper', money: v.amount, size: 0.2, color, label: PAPER[p.paper.kind] ?? 'Paper', risk: v.bucket === 'check', dir: v.bucket === 'in' ? 'in' : 'out', data: p, rank: 1 });
     links.push(['paper-' + p.id, owner, color]);
   });
   links.push(['alex', 'maria', COL.person], ['maria', 'david', COL.person], ['alex', 'sam', COL.person], ['sam', 'david', COL.person]);
@@ -146,7 +151,7 @@ export function createFamilyMap(canvas, { mini = false, onPick = () => {}, onFra
   }
   const base = () => { const a = W() / H(); return mini ? Math.max(7.6, 11.4 / a) : a < 1.15 ? Math.max(8.4, 10.4 / a) : H() < 800 ? 9.7 : 8.8; };
   function home() { view.td = base(); if (!picked) view.tx = off.x; }
-  const matches = (n) => filter === 'gone' ? n.kind === 'person' || gone.tone.has(n.id) : filter === 'all' || (filter === 'needs' && n.risk) || (filter === 'papers' && n.kind === 'paper') || (filter === 'in' && n.dir === 'in' && n.kind !== 'person') || (filter === 'out' && n.dir === 'out' && n.kind !== 'person');
+  const matches = (n) => filter === 'gone' ? n.kind === 'person' || gone.tone.has(n.id) : filter === 'all' || (filter === 'own' && n.own) || (filter === 'owe' && n.owe) || (filter === 'papers' && n.kind === 'paper') || (filter === 'in' && n.dir === 'in' && n.kind === 'item') || (filter === 'out' && n.dir === 'out' && n.kind === 'item');
   const near = (id) => new Set([id, ...graph.links.filter((l) => l.a === id || l.b === id).flatMap((l) => [l.a, l.b])]);
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   function project(id) { const m = M[id]; m.g.getWorldPosition(tmp); const depth = tmp.z; tmp.project(camera); return { x: (tmp.x * 0.5 + 0.5) * W(), y: (-tmp.y * 0.5 + 0.5) * H(), depth, lit: m.lit * clamp(m.born) }; }
@@ -216,7 +221,6 @@ if (stage) {
   const panel = { t: $('[data-d-title]'), s: $('[data-d-sub]'), kv: $('[data-d-kv]'), a: $('[data-d-act]'), p: $('[data-panel]') };
   const money = (n, cls = '') => `<span class="mono ${cls}">${inr(n)}</span>`;
 
-  const known = ACCOUNTS.reduce((a, x) => a + x.balance, 0) + ITEMS.reduce((a, i) => a + (i.currentValue ?? 0), 0);
   const call = (id) => ({ alex: 'you', maria: 'Mom', david: 'Dad' })[id] ?? memberName(id);
   const without = (id) => {
     const h = handover(id, papers), next = id === 'maria' ? 'Dad' : 'Mom', who = call(id), his = who === 'you' ? 'your' : who + '’s';
@@ -229,12 +233,39 @@ if (stage) {
       + (steps.length ? `<div class="todo"><dt>Small things to do together</dt><dd><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></dd></div>` : '');
     panel.a.innerHTML = `${id === 'david' ? '<a class="b b-main" href="parent.html">Show Dad his step, in Hindi</a>' : ''}<button class="b b-line" type="button" data-back>See the whole family</button>`;
   };
+  const sheet = balanceSheet(), found = papers.reduce((a, p) => a + (['check', 'in'].includes(p.verdict.bucket) ? p.verdict.amount || 0 : 0), 0);
+  const VIEW = {
+    own: ['What we own', 'tone-own', 'Homes, savings and investments, at the latest value in the records.'],
+    owe: ['What we owe', 'tone-owe', 'No home, car or personal loans in the records.'],
+    in: ['Money in this month', 'tone-in', 'Everything that reaches home this month.'],
+    out: ['Money out this month', 'tone-out', 'Every bill, fee, renewal and investment this month.'],
+  };
+  const row = (id, name, note, amt, tone, attr = 'data-go') => `<li><button type="button" ${attr}="${id}"><i class="${tone}" aria-hidden="true"></i><span><b>${esc(name)}</b><small>${esc(note)}</small></span><span class="mono">${amt}</span></button></li>`;
+  const listView = (k) => {
+    const [title, tone, note] = VIEW[k], rows = sheet.rows[k];
+    panel.t.innerHTML = `${title}<strong class="mono big">${inr(sheet.totals[k])}</strong>`; panel.s.textContent = note;
+    panel.kv.innerHTML = `<ul class="led">${rows.map((r) => row(r.id, r.name, `${cap(call(r.who))} · ${r.note}`, inr(r.amount), tone)).join('')}</ul>`;
+    panel.a.innerHTML = '<button class="b b-line" type="button" data-back>Back to net worth</button>';
+  };
+  const papersView = () => {
+    panel.t.innerHTML = `From the cupboard<strong class="mono big">${inr(found)}</strong>`; panel.s.textContent = 'Not counted in net worth until a bank, insurer or person confirms it.';
+    panel.kv.innerHTML = `<ul class="led">${papers.map((p) => row('paper-' + p.id, p.verdict.title, p.verdict.next, p.verdict.amount ? inr(p.verdict.amount) : 'Ask', p.verdict.bucket === 'in' ? 'tone-in' : 'tone-owe')).join('')}</ul>`;
+    panel.a.innerHTML = '<a class="b b-main" href="ask.html?q=cupboard">Ask about these papers</a><button class="b b-line" type="button" data-again>Watch them arrive again</button><button class="b b-text" type="button" data-back>Back to net worth</button>';
+  };
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  const show = (k) => { filterNow = k; document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === k))); map?.setFilter(k); describe(null); };
   const overview = () => {
-    const sum = (d) => ITEMS.filter((i) => i.dir === d).reduce((a, i) => a + i.amount, 0);
-    panel.t.textContent = papers.length ? (fresh.size ? `${fresh.size} paper${fresh.size > 1 ? 's' : ''} joined the family` : 'The Sharma family') : 'The Sharma family';
-    panel.s.textContent = papers.length ? (toCheck ? `${inr(toCheck)} was sitting in the cupboard, in no inbox and no app. Tap a paper to see who does what next.` : 'Every paper is safe and kept with the family.') : 'Everything here came from the family’s mail. The cupboard is still dark: no app has ever seen what is inside it.';
-    panel.kv.innerHTML = kv([...(papers.length ? [['Found in the cupboard', money(toCheck, 'amt-due')]] : []), ['Savings already known', money(known)], ['Money in this month', money(sum('in'), 'amt-in')], ['Money out this month', money(sum('out'))]]);
-    panel.a.innerHTML = papers.length ? '<a class="b b-main" href="ask.html?q=cupboard">Ask about these papers</a><a class="b b-line" href="papers.html">Show another paper</a>' : '<a class="b b-main" href="papers.html">Open the cupboard</a>';
+    if (VIEW[filterNow]) { listView(filterNow); return; }
+    if (filterNow === 'papers') { papersView(); return; }
+    const t = sheet.totals, top = sheet.rows.out[0];
+    panel.t.innerHTML = `Family net worth<strong class="mono big">${inr(sheet.netWorth)}</strong>`;
+    panel.s.textContent = fresh.size ? `${fresh.size} paper${fresh.size > 1 ? 's' : ''} just joined. ${inr(found)} more could be the family’s once it is confirmed.` : 'What the family owns, less what it owes.';
+    panel.kv.innerHTML = `<div class="bar" role="img" aria-label="Owned ${inr(t.own)}, owed ${inr(t.owe)}"><i class="tone-own" style="flex:${t.own}"></i><i class="tone-owe" style="flex:${Math.max(t.owe, t.own * 0.012)}"></i></div><ul class="led">
+      ${row('own', 'What we own', `${sheet.rows.own.length} things`, inr(t.own), 'tone-own', 'data-show')}${row('owe', 'What we owe', `${sheet.rows.owe.length} card bill, no loans`, inr(t.owe), 'tone-owe', 'data-show')}
+      ${row('in', 'Money in this month', `${sheet.rows.in.length} sources`, inr(t.in), 'tone-in', 'data-show')}${row('out', 'Money out this month', `${sheet.rows.out.length} payments`, inr(t.out), 'tone-out', 'data-show')}
+      ${papers.length ? row('papers', 'From the cupboard', 'Not counted yet', inr(found), 'tone-owe', 'data-show') : ''}</ul>
+      <p class="month">${sheet.month >= 0 ? `${inr(sheet.month)} left over this month.` : `${inr(-sheet.month)} more goes out than comes in this month, mostly the ${esc(top.name.split(',')[0].toLowerCase())} of ${inr(top.amount)}.`}</p>`;
+    panel.a.innerHTML = papers.length ? '<a class="b b-main" href="ask.html?q=cupboard">Ask about these papers</a>' : '<a class="b b-main" href="papers.html">Show it an old paper</a>';
   };
   const describe = (n) => {
     panel.p.scrollTop = 0; Object.entries(btn).forEach(([id, b]) => b.setAttribute('aria-pressed', String(!!n && id === n.id)));
@@ -243,7 +274,9 @@ if (stage) {
     if (n.kind === 'person') {
       const its = ITEMS.filter((i) => i.ownerMemberId === n.id), mine = map ? map.graph.nodes.filter((x) => x.kind === 'paper' && x.owner === n.id) : [], sum = (q) => its.filter((i) => i.dir === q).reduce((a, i) => a + i.amount, 0);
       panel.t.textContent = n.id === 'alex' ? `${d.name} (you)` : `${d.name} (${n.label})`; panel.s.textContent = { alex: 'In London. Looks after the family’s money from far away.', maria: 'Back home in Pune.', david: 'Back home in Pune. Most of the cupboard is in his name.', sam: 'At college in Bengaluru.' }[n.id] ?? d.shortLabelEn;
-      panel.kv.innerHTML = kv([['Money in', money(sum('in'), 'amt-in')], ['Money out', money(sum('out'))], ['Accounts', esc(ACCOUNTS.filter((a) => a.holderId === n.id).map((a) => a.bank).join(', ') || 'None')], ...(mine.length ? [['From the cupboard', `${mine.length} paper${mine.length > 1 ? 's' : ''}`]] : [])]); panel.a.innerHTML = `<button class="b b-main" type="button" data-without="${n.id}">Is everything in place?</button>` + back;
+      panel.kv.innerHTML = kv([['Owns', money(sheet.rows.own.filter((r) => r.who === n.id).reduce((a, r) => a + r.amount, 0))], ['Owes', money(sheet.rows.owe.filter((r) => r.who === n.id).reduce((a, r) => a + r.amount, 0))], ['Money in', money(sum('in'), 'amt-in')], ['Money out', money(sum('out'))], ['Accounts', esc(ACCOUNTS.filter((a) => a.holderId === n.id).map((a) => a.bank).join(', ') || 'None')], ...(mine.length ? [['From the cupboard', `${mine.length} paper${mine.length > 1 ? 's' : ''}`]] : [])]); panel.a.innerHTML = `<button class="b b-main" type="button" data-without="${n.id}">Is everything in place?</button>` + back;
+    } else if (n.kind === 'asset') {
+      panel.t.textContent = d.name; panel.s.textContent = `${d.note}.`; panel.kv.innerHTML = kv([['Worth', money(d.amount)], ['In the name of', esc(cap(call(d.ownerMemberId)))]]); panel.a.innerHTML = back;
     } else if (n.kind === 'account') {
       panel.t.textContent = d.bank; panel.s.textContent = `Held by ${memberName(d.holderId)}. The number is hidden, ending ${d.last4}.`;
       panel.kv.innerHTML = kv([['Balance', money(d.balance)], ['Nominee', d.nominee ? esc(call(d.nominee) === 'you' ? 'You' : call(d.nominee)) : '<span class="amt-due">Not set</span>'], ['Pays or receives', esc(ITEMS.filter((i) => i.accountId === d.id).map((i) => i.name.split(',')[0]).join(', ') || 'Nothing yet')]]); panel.a.innerHTML = back;
@@ -256,8 +289,9 @@ if (stage) {
       panel.a.innerHTML = (n.id === 'ptax' ? '<a class="b b-main" href="pay.html">Pay for Mom</a>' : '<a class="b b-line" href="reads.html">See the email</a>') + back;
     }
   };
-  panel.a.addEventListener('click', (e) => { const w = e.target.closest('[data-without]'); if (w) { map?.pick(null, true); without(w.dataset.without); } if (e.target.closest('[data-back]')) showAll(); });
-  const showAll = () => { filterNow = 'all'; map?.setFilter('all'); document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === 'all'))); describe(null); };
+  panel.a.addEventListener('click', (e) => { const w = e.target.closest('[data-without]'); if (w) { map?.pick(null, true); without(w.dataset.without); } if (e.target.closest('[data-again]')) { map?.pick(null, true); map?.replay(); } if (e.target.closest('[data-back]')) (filterNow !== 'all' && map?.picked ? map.pick(null) : showAll()); });
+  const showAll = () => show('all');
+  panel.kv.addEventListener('click', (e) => { const s = e.target.closest('[data-show]'), g = e.target.closest('[data-go]'); if (s) show(s.dataset.show); else if (g) (map ? map.pick(g.dataset.go) : describe(g0.nodes.find((n) => n.id === g.dataset.go))); });
 
   let tick = 0; const shown = new Set();
   const place = (m) => {
@@ -275,9 +309,9 @@ if (stage) {
     pts.forEach(({ n, p }) => { const b = btn[n.id], on = shown.has(n.id); b.style.transform = `translate3d(${p.x}px,${p.y + (n.kind === 'paper' ? 22 : n.kind === 'person' ? 17 : 11)}px,0) translateX(-50%)`; b.style.opacity = on ? clamp(p.lit * (0.72 + p.depth * 0.22), 0.15, 1) : 0; b.style.pointerEvents = on ? 'auto' : 'none'; });
   };
   let filterNow = 'all', map = null;
-  const g = familyGraph();
+  const g = familyGraph(), g0 = g;
   g.nodes.sort((a, b) => a.rank - b.rank).forEach((n) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = `ml ml-${n.kind}${n.risk ? ' ml-risk' : ''}`; b.textContent = n.label; b.setAttribute('aria-pressed', 'false');
+    const b = document.createElement('button'); b.type = 'button'; b.className = `ml ml-${n.kind}${n.risk ? ' ml-risk' : ''}`; b.textContent = n.label; if (n.money && n.kind !== 'person') b.append(Object.assign(document.createElement('span'), { className: 'mono amt', textContent: short(n.money) })); b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-label', `${n.label}${n.data.amount ? ', ' + inr(n.data.amount) : n.data.verdict?.amount ? ', ' + inr(n.data.verdict.amount) : ''}${n.risk ? ', needs someone' : ''}`);
     b.addEventListener('click', () => (map ? map.pick(n.id) : describe(n))); b.addEventListener('focus', () => map?.setHover(n.id)); b.addEventListener('blur', () => map?.setHover(null)); b.addEventListener('pointerenter', () => map?.setHover(n.id)); b.addEventListener('pointerleave', () => map?.setHover(null));
     labels.append(b); btn[n.id] = b;
@@ -287,14 +321,20 @@ if (stage) {
   const fit = () => map?.setOffset(innerWidth > 1000 ? -0.2 : 0, innerWidth > 1000 ? -0.07 : 0.02); fit(); addEventListener('resize', fit);
   document.querySelectorAll('[data-filter]').forEach((b) => {
     if (b.dataset.filter === 'gone') { b.addEventListener('click', () => without('david')); return; }
-    const c = g.nodes.filter((n) => ({ needs: n.risk, papers: n.kind === 'paper', in: n.dir === 'in' && n.kind !== 'person', out: n.dir === 'out' && n.kind !== 'person' })[b.dataset.filter]).length; if (b.dataset.filter !== 'all') b.append(Object.assign(document.createElement('span'), { className: 'mono', textContent: ` ${c}` })); if (b.dataset.filter === 'papers' && !c) b.hidden = true;
-    b.addEventListener('click', () => { filterNow = b.dataset.filter; document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); map?.setFilter(filterNow); describe(null); });
+    if (b.dataset.filter === 'papers') { b.hidden = !papers.length; b.append(Object.assign(document.createElement('span'), { className: 'mono', textContent: ` ${papers.length}` })); }
+    b.addEventListener('click', () => show(b.dataset.filter));
   });
-  const again = $('[data-replay]'); if (again) { again.hidden = !papers.length || !map; again.addEventListener('click', () => { map.pick(null); map.replay(); }); }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') map?.pick(null); });
   overview(); const ask = new URLSearchParams(location.search).get('check'); if (MEMBERS.some((m) => m.id === ask)) without(ask);
+  const want = new URLSearchParams(location.search).get('show'); if (VIEW[want] || (want === 'papers' && papers.length)) show(want);
   store.set('mapSeen', papers.map((p) => 'paper-' + p.id));
 }
 /* a small live copy for the Family page */
 const mini = $('[data-map-mini]');
 if (mini) createFamilyMap(mini, { mini: true });
+/* the family's numbers on the Family page */
+const strip = $('[data-networth]');
+if (strip) {
+  const b = balanceSheet();
+  strip.innerHTML = [['', 'Family net worth', b.netWorth], ['?show=own', 'We own', b.totals.own], ['?show=owe', 'We owe', b.totals.owe], ['?show=in', 'In this month', b.totals.in], ['?show=out', 'Out this month', b.totals.out]].map(([q, l, n]) => `<a href="brain.html${q}">${l}<b class="mono">${inr(n)}</b></a>`).join('');
+}

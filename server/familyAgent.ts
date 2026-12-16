@@ -29,6 +29,7 @@ export const NOMINEE_FACTS = `Accounts and nominees:
 - Harbour Bank, holder Mom, Rs 18,200, nominee Dad.
 - Campus Bank, holder Riya, Rs 9,400, nominee Mom.
 - Thames Bank (UK), holder Arjun, Rs 2,12,000, nominee Mom.
+Net worth: the family owns Rs 52,87,100 (family home in Pune Rs 48,00,000 as entered by the family, bank savings Rs 3,01,100, mutual fund Rs 1,86,000) and owes Rs 11,870 (Dad's card bill, no loans). Net worth Rs 52,75,230. This month Rs 84,800 comes in and Rs 1,30,319 goes out. Papers from the cupboard are not counted until confirmed.
 If someone asks whether everything is in place for a family member: say which accounts and papers have no nominee yet and the one small form that fixes it. Keep it warm and practical. Never mention death or loss unless the person did. A nominee receives the money; who finally owns it can depend on a will. Source: the family's records.`;
 
 const READ_SCHEMA = {
@@ -82,6 +83,7 @@ export function localAnswer(question: string, papers: CupboardPaper[]): { answer
     return say(`${papers.length} papers, with ${rs(toCheck(papers))} to check. Start with the ${top.title}${top.amount === null ? '' : ` for ${rs(top.amount)}`}: ${top.next}`, `${papers.length} कागज़ मिले, ${rs(toCheck(papers))} की जाँच करनी है। सबसे पहले: ${top.title}।`, 'The papers themselves');
   }
   if (has('in place', 'is mom covered', 'सब ठीक', 'सब तैयार')) return say("Almost. Dad's Northgate account, ₹61,500, has no nominee yet. Adding Mom takes one short form, by 20 Dec 2026.", 'लगभग सब तैयार है। पापा के Northgate खाते (₹61,500) में बस मम्मी को नॉमिनी जोड़ना है, 20 दिसंबर तक।', 'Northgate Bank email, 9 Dec 2026');
+  if (has('net worth', 'own', 'owe', 'कुल संपत्ति', 'नेट वर्थ')) return say('The family owns ₹52,87,100 and owes ₹11,870, so its net worth is ₹52,75,230.', 'परिवार के पास ₹52,87,100 हैं और ₹11,870 देने हैं। कुल नेट वर्थ ₹52,75,230 है।', "The family's records");
   if (has('nominee', 'नॉमिनी')) return say("Dad's Northgate Bank savings account has no nominee. Add Mom by 20 Dec 2026.", 'पापा के Northgate Bank खाते में नॉमिनी नहीं है। 20 दिसंबर तक मम्मी को जोड़ें।', 'Northgate Bank email, 9 Dec 2026');
   if (has('electric', 'power', 'बिजली')) return say("₹3,240 on 18 Dec 2026, paid automatically from Dad's Northgate account.", '18 दिसंबर को ₹3,240, पापा के Northgate खाते से अपने आप कटेंगे।', 'City Power email, 4 Dec 2026');
   if (has('due', 'week', 'pay', 'health', 'insurance', 'renew', 'बीमा', 'पेमेंट')) return say("Mom's health cover renewal, about ₹24,560, is due 15 Dec 2026. Electricity, ₹3,240, goes out on 18 Dec 2026.", 'मम्मी के हेल्थ कवर का रिन्यूअल, करीब ₹24,560, 15 दिसंबर तक है। बिजली के ₹3,240 18 दिसंबर को कटेंगे।', 'Insurer email, 9 Dec 2026');

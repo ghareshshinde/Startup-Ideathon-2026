@@ -59,7 +59,24 @@ export function handover(id, papers = []) {
   };
 }
 
-export const NET_WORTH = { assets: 212000 + 61500 + 18200 + 9400 + 186000 + 4800000, liabilities: 11870 + 0, change: 38400 };
+/** Things the family owns outside its bank accounts. */
+export const ASSETS = [
+  { id: 'home', name: 'Family home, Pune', ownerMemberId: 'david', amount: 4800000, note: 'Value entered by the family' },
+  { id: 'fund', name: 'Bluechip Fund', ownerMemberId: 'maria', amount: ITEMS.find((i) => i.id === 'sip')?.currentValue ?? 0, note: 'Grows with the monthly SIP' },
+];
+
+/** The family's money on one page. Plain sums, so every total matches the rows under it. */
+export function balanceSheet() {
+  const sum = (l) => l.reduce((t, x) => t + x.amount, 0), by = (a, b) => b.amount - a.amount;
+  const own = [...ASSETS.map((a) => ({ id: a.id, name: a.name, who: a.ownerMemberId, note: a.note, amount: a.amount })), ...ACCOUNTS.map((a) => ({ id: a.id, name: a.bank, who: a.holderId, note: `Savings, ending ${a.last4}`, amount: a.balance }))].sort(by);
+  const owe = ITEMS.filter((i) => i.category === 'Liability').map((i) => ({ id: i.id, name: i.name, who: i.ownerMemberId, note: `Due ${say(i.date, { year: undefined })}`, amount: i.outstanding ?? i.amount })).sort(by);
+  const flow = (dir) => ITEMS.filter((i) => i.dir === dir).map((i) => ({ id: i.id, name: i.name.replace(', November', ''), who: i.ownerMemberId, note: `${i.status === 'paid' || i.isPaid || i.incomeStatus === 'credited' ? (dir === 'in' ? 'Received' : 'Paid') : 'Due'} ${say(i.date, { year: undefined })}`, amount: i.amount })).sort(by);
+  const rows = { own, owe, in: flow('in'), out: flow('out') };
+  const totals = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, sum(v)]));
+  return { rows, totals, netWorth: totals.own - totals.owe, month: totals.in - totals.out };
+}
+
+export const NET_WORTH = { assets: balanceSheet().totals.own, liabilities: balanceSheet().totals.owe, change: 38400 };
 
 // Connected inbox messages. Sensitive identifiers are masked locally before processing.
 export const INBOX = [
