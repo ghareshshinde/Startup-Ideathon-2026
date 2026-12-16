@@ -184,3 +184,6 @@ h1.long{font-size:clamp(2.3rem,4.3vw,4.2rem);line-height:1.02}
 .hindi,.hindi em{font-family:'Tiro Devanagari Hindi','Noto Sans Devanagari',serif;font-weight:400;letter-spacing:0;line-height:1.25}
 .hindi{font-size:clamp(2.3rem,4.8vw,4.4rem)}.hindi .w{padding-top:.14em;margin-top:-.14em}
 .copy p.gloss{color:var(--text);font-size:clamp(19px,1.5vw,24px);margin-bottom:18px}
+.hindi em{font-style:normal}
+.ch[data-ch="5"] .btn{text-shadow:none}
+@media (max-width:820px){.foot{padding-right:0}.foot .wrap{width:auto;margin:0 76px 0 20px}}
