@@ -66,7 +66,13 @@ async function readWithGemini(ai: GoogleGenAI, model: string, image: { data: str
     }));
     return JSON.parse(r.text ?? '{}') as Record<string, unknown>;
   };
-  const read = () => call([photo, { text: READ_PROMPT }], READ_SCHEMA);
+  const once = () => call([photo, { text: READ_PROMPT }], READ_SCHEMA);
+  // Gemini's per-minute limit clears quickly, so wait a moment and try once more before giving up.
+  const read = () => once().catch(async (e) => {
+    if (!/RESOURCE_EXHAUSTED|429|UNAVAILABLE|503/.test(e instanceof Error ? e.message : '')) throw e;
+    await new Promise((ok) => setTimeout(ok, 4_000));
+    return once();
+  });
   // Two separate readings at the same time. A value counts only when both agree.
   const [one, two] = await Promise.all([read(), read()]);
   return cleanFields(one, disagreements(cleanFields(one), cleanFields(two)));
@@ -98,7 +104,7 @@ export function registerPaperDrawer(app: Express, createClient: () => GoogleGenA
     } catch (err) {
       const m = err instanceof Error ? err.message : '';
       const busy = /RESOURCE_EXHAUSTED|429|TIMEOUT|UNAVAILABLE|503/.test(m);
-      console.warn(`[papers] read failed: ${busy ? 'busy' : 'error'}`);
+      console.warn(`[papers] read failed: ${/TIMEOUT/.test(m) ? 'timeout' : /per.?day|PerDay/i.test(m) ? 'daily limit' : /429|RESOURCE_EXHAUSTED/.test(m) ? 'minute limit' : /503|UNAVAILABLE/.test(m) ? 'overloaded' : 'error'}`);
       if (sample) { reply(cleanFields(sample.fields), 'sample'); return; }
       res.status(busy ? 429 : 502).json({ error: busy ? 'Gemini is busy. Hold the paper still and I will try again.' : 'That photo could not be read. Try more light and less glare.' });
     }
