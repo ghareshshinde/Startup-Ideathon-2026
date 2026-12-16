@@ -237,13 +237,13 @@ export function labelMind(host, graph, onPick, { amounts = true } = {}) {
     if (tick++ % 6 === 0) {
       host.classList.toggle('dense', m.dense); shown.clear(); const boxes = [], focus = m.hover || m.picked, order = pts.filter(({ p }) => p.lit > 0.4).sort((a, b) => (b.n.id === focus) - (a.n.id === focus) || a.n.rank - b.n.rank || b.p.depth - a.p.depth);
       for (const x of order) {
-        const { n, p } = x, w = btn[n.id].offsetWidth || 80, b = { x: p.x - (m.dense ? 56 : w / 2), y: p.y + drop(x), w, h: 22 };
+        const { n, p } = x, w = btn[n.id].offsetWidth || 80, b = { x: p.x - (m.dense ? 62 : w / 2), y: p.y + drop(x), w, h: 22 };
         const e = m.spread ? 5 : 0; // in a chosen set every name shows; neighbours may touch, never cover
         if (b.x < -4 || b.x + b.w > m.W() + 4 || b.y > m.H() - 20 || boxes.some((o) => b.x + e < o.x + o.w - e && b.x + b.w - e > o.x + e && b.y + e < o.y + o.h - e && b.y + b.h - e > o.y + e)) continue;
         boxes.push(b); shown.add(n.id);
       }
     }
-    pts.forEach((x) => { const b = btn[x.n.id], on = shown.has(x.n.id); b.style.transform = `translate3d(${x.p.x.toFixed(1)}px,${(x.p.y + drop(x)).toFixed(1)}px,0) translateX(${m.dense ? '-56px' : '-50%'})`; b.style.opacity = on ? (x.p.lit > 0.55 ? 1 : 0.5) : 0; b.style.visibility = on ? 'visible' : 'hidden'; });
+    pts.forEach((x) => { const b = btn[x.n.id], on = shown.has(x.n.id); b.style.transform = `translate3d(${x.p.x.toFixed(1)}px,${(x.p.y + drop(x)).toFixed(1)}px,0) translateX(${m.dense ? '-62px' : '-50%'})`; b.style.opacity = on ? (x.p.lit > 0.55 ? 1 : 0.5) : 0; b.style.visibility = on ? 'visible' : 'hidden'; });
   };
   return { btn, place };
 }
@@ -256,8 +256,8 @@ export const ATLAS = [
   ['out', 'Children and care', 0xFFC2A1, ['School fees', 'College fees', 'Coaching', 'Exam fees', 'Hostel', 'Daycare', 'Medicines', 'Doctor visits', 'X-rays and lab tests', "Parents' care"]],
   ['owe', 'Loans and cards', 0xFF9C8A, ['Home loan', 'Car loan', 'Bike loan', 'Education loan', 'Personal loan', 'Gold loan', 'Kisan Credit Card', 'Credit cards', 'Buy now, pay later', 'Overdraft', 'Quarterly interest']],
   ['keep', 'Insurance', 0xA9C8FF, ['Life policies', 'Term plan', 'Health cover', 'Car insurance', 'Bike insurance', 'Home insurance', 'Accident cover', 'Travel insurance', 'Crop insurance', 'ULIP', 'PMJJBY', 'PMSBY']],
-  ['keep', 'Savings and investments', 0x8FE0E6, ['Savings account', 'Fixed deposits', 'Recurring deposits', 'SIP', 'Mutual funds', 'Shares', 'Bonds', 'Jewellery and gold', 'EPF', 'PPF', 'NPS', 'Zero-balance account']],
-  ['keep', 'Post office and schemes', 0xC6E39A, ['NSC', 'KVP', 'Senior citizen savings', 'Monthly income scheme', 'Sukanya Samriddhi', 'Atal Pension', 'PM-KISAN', 'Ayushman card', 'LPG subsidy', 'Ration card', 'Jan Dhan']],
+  ['keep', 'Savings and investments', 0x8FE0E6, ['Savings account', 'Fixed deposits', 'Recurring deposits', 'SIP', 'Mutual funds', 'Shares', 'Bonds', 'Jewellery and gold', 'EPF', 'PPF', 'NPS', 'Zero-balance a/c']],
+  ['keep', 'Post office and schemes', 0xC6E39A, ['NSC', 'KVP', 'Senior savings', 'Monthly income', 'Sukanya Samriddhi', 'Atal Pension', 'PM-KISAN', 'Ayushman card', 'LPG subsidy', 'Ration card', 'Jan Dhan']],
   ['out', 'Taxes', 0xF4B860, ['Income tax', 'Advance tax', 'TDS', 'GST', 'Property tax', 'Capital gains tax', 'Professional tax', 'ITR filing', 'Vehicle tax']],
   ['keep', 'Property and papers', 0xE8DCC8, ['House papers', 'Land records', 'Rent agreement', 'Nominees', 'Will', 'Bank locker', 'Vehicle RC', 'Yearly car service', 'Share certificates', 'Old passbooks', 'Warranties']],
   ['owe', 'Promises and people', 0xFFB3BE, ['Money lent', 'Money borrowed', 'Udhaar at the shop', 'Chit fund', 'Committee', 'Shagun and gifts', 'Festival budget', 'Wedding fund', 'Donations', 'Pocket money', 'Money sent home']],
@@ -284,7 +284,7 @@ if (atlas) {
   chips.innerHTML = `<button type="button" data-g="-1" aria-pressed="true">Everything</button>${ATLAS.map(([, n, c], i) => `<button type="button" data-g="${i}" aria-pressed="false"><i style="background:${hex(c)}"></i>${n}</button>`).join('')}`;
   const show = (i, id) => {
     now = i; chips.querySelectorAll('button').forEach((b) => { const on = +b.dataset.g === i; b.setAttribute('aria-pressed', String(on)); if (on && chips.scrollWidth > chips.clientWidth) chips.scrollTo({ left: b.offsetLeft - 20, behavior: 'smooth' }); });
-    const hubs = [[0, 1], [2, 3, 4], [5, 6, 7], [8, 9]].map((r) => r.map((k) => 'g' + k));
+    const hubs = (map && map.W() < 400 ? [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9]] : [[0, 1], [2, 3, 4], [5, 6, 7], [8, 9]]).map((r) => r.map((k) => 'g' + k));
     map?.setView(i < 0 ? (map.small() ? hubs : null) : (map.small() ? pairs : (x) => x)(ATLAS[i][3].map((_, k) => `t${i}-${k}`)), null, map.small() ? (i < 0 ? 104 : 148) : 180);
     say.textContent = i < 0 ? `${ATLAS.length} parts of family money, ${total} things to remember.` : `${ATLAS[i][1]}: ${ATLAS[i][3].length} things, ${WAY[ATLAS[i][0]]}.`;
     if (id) map?.pick(id, true);
