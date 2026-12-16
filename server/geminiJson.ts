@@ -59,9 +59,9 @@ export async function askLive(ai: GoogleGenAI, q: LiveAsk): Promise<Record<strin
 
 /** Runs each way in order and returns the first that works, with the name of the model that did it. */
 export async function firstOf<T>(ways: [string, () => Promise<T>][]): Promise<{ value: T; by: string }> {
-  let last: unknown = new Error('No model available');
+  const why: string[] = [];
   for (const [by, run] of ways) {
-    try { return { value: await run(), by }; } catch (e) { last = e; }
+    try { return { value: await run(), by }; } catch (e) { why.push(`${by}: ${(e instanceof Error ? e.message : String(e)).replace(/key=[^\s&"']+/g, 'key=hidden').replace(/\s+/g, ' ').slice(0, 90)}`); }
   }
-  throw last;
+  throw new Error(why.join(' | ') || 'No model available');
 }

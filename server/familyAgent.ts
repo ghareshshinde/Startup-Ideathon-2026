@@ -121,7 +121,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
         dueBy: shiftDates('20 Dec 2026'),
         where: 'Bank app or branch',
         readBy: 'local',
-        note: (e as Error).message.slice(0, 120),
+        note: (e as Error).message.slice(0, 260),
       });
     }
   });
@@ -141,7 +141,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
       res.json({ ...value, readBy: 'gemini', by });
     } catch (e) {
       const a = localAnswer(question, papers), answer = language === 'English' ? a.answerEn : a.answer;
-      res.json({ answer: shiftDates(answer), answerEn: shiftDates(a.answerEn), source: shiftDates(a.source), readBy: 'local', note: (e as Error).message.slice(0, 120) });
+      res.json({ answer: shiftDates(answer), answerEn: shiftDates(a.answerEn), source: shiftDates(a.source), readBy: 'local', note: (e as Error).message.slice(0, 260) });
     }
   });
 
