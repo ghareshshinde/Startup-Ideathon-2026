@@ -24,7 +24,7 @@ export function familyGraph() {
   const nodes = [], links = [];
   const spot = { alex: [-1.15, 0.42, 0.55], maria: [0.42, 0.62, 0.62], david: [1.12, -0.12, 0.42], sam: [-0.42, -0.52, 0.66] };
   MEMBERS.forEach((m) => nodes.push({ id: m.id, kind: 'person', size: 0.3, color: m.id === 'alex' ? COL.abroad : COL.person, label: m.id === 'alex' ? 'You' : m.id === 'maria' ? 'Mom' : m.id === 'david' ? 'Dad' : m.name, at: new THREE.Vector3(...spot[m.id]), data: m, rank: 0 }));
-  ACCOUNTS.forEach((a) => { nodes.push({ id: a.id, owner: a.holderId, kind: 'account', own: true, money: a.balance, size: weight(a.balance), color: COL.account, label: a.bank.replace(' (UK)', ''), data: a, rank: 3 }); links.push([a.holderId, a.id, COL.account]); });
+  ACCOUNTS.forEach((a) => { nodes.push({ id: a.id, owner: a.holderId, kind: 'account', own: true, money: a.balance, size: weight(a.balance), color: COL.account, label: a.bank.replace(/ Bank.*/, ''), data: a, rank: 3 }); links.push([a.holderId, a.id, COL.account]); });
   ASSETS.forEach((a) => { nodes.push({ id: a.id, owner: a.ownerMemberId, kind: 'asset', own: true, money: a.amount, size: weight(a.amount), color: COL.account, label: a.id === 'home' ? 'Family home' : 'Mutual fund', data: a, rank: 1 }); links.push([a.ownerMemberId, a.id, COL.account]); });
   links.push(['sip', 'fund', COL.out]);
   ITEMS.forEach((i) => {
@@ -160,7 +160,7 @@ export function createMind(canvas, { graph = familyGraph(), mini = false, fill =
     for (let k = 0; left > 0 && k < 60; k++) { const i = mid[k % mid.length]; if (c[i] < caps[i] || k > 30) { c[i]++; left--; } }
     if (fixed) { rows = fixed.map((_, i) => yc + B - (i + 0.5) * ((2 * B) / fixed.length)); fixed.forEach((f, i) => { c[i] = f.length; }); c.length = fixed.length; }
     dense = ((2 * B) / rows.length) * u < 46 || (!!fixed && n > 6 && Math.max(...c) === 2); if (dense) rows = rows.map((y) => yc + (y - yc) * 0.86);
-    let k = 0; rows.forEach((y, r) => { const wide = 2 * A * Math.sqrt(Math.max(0.12, 1 - ((y - yc) / (B * 1.22)) ** 2)), lw = fixed ? Math.min(labelW, (wide * u) / c[r]) : labelW, step = c[r] > 1 ? Math.max(wide / c[r], Math.min((wide * u - lw) / (c[r] - 1), labelW * 1.6) / u) : 0, col = 152 / u; for (let j = 0; j < c[r]; j++, k++) { const m = M[ids[k]]; if (!m) continue; m.want = 1; m.goal.set(dense && fixed ? (j - 0.5) * col : (j - (c[r] - 1) / 2) * step, y, ((j + r) % 2 ? 0.16 : -0.16)); } });
+    let k = 0; rows.forEach((y, r) => { const wide = 2 * A * Math.sqrt(Math.max(0.12, 1 - ((y - yc) / (B * 1.22)) ** 2)), lw = fixed ? Math.min(labelW, (wide * u) / c[r]) : labelW, step = c[r] > 1 ? Math.max(wide / c[r], Math.min((wide * u - lw) / (c[r] - 1), labelW * 1.6) / u) : 0, col = 158 / u; for (let j = 0; j < c[r]; j++, k++) { const m = M[ids[k]]; if (!m) continue; m.want = 1; m.goal.set(dense && fixed ? (j - 0.5) * col : (j - (c[r] - 1) / 2) * step, y, ((j + r) % 2 ? 0.16 : -0.16)); } });
   }
   const near = (id) => new Set([id, ...graph.links.filter((l) => l.a === id || l.b === id).flatMap((l) => [l.a, l.b])]);
   const tmp = new THREE.Vector3();
