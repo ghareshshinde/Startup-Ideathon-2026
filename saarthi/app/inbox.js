@@ -8,7 +8,7 @@ import { INBOX, MEMBERS, inr, TODAY, inDays } from './family-data.js';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ICON = (id) => `<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#${id}"/></svg>`;
-const OWNER = { Self: 'Alex', Mother: 'Mom (Maria)', Father: 'Dad (David)', Child: 'Sam', Spouse: 'Spouse' };
+const OWNER = { Self: 'Arjun', Mother: 'Mom (Sunita)', Father: 'Dad (Rajesh)', Child: 'Riya', Spouse: 'Spouse' };
 
 const list = $('.reads-list .list');
 const head = $('.reads-list .card-head');
@@ -46,7 +46,7 @@ if (list && head && paper && found) {
     $('#dd-h').textContent = it ? `${it.name}` : 'No money item in this email';
     const rows = it
       ? [['Owner', OWNER[it.owner] || it.owner], ['Amount', `${inr(it.amount)}${it.sourceQuotes?.amount ? ` · "${it.sourceQuotes.amount}"` : ''}`], ['Date', it.date], ['Money', it.category === 'Income' ? '<span class="dir-in">Coming in</span>' : '<span class="dir-out">Going out</span>']]
-      : [['Owner', 'Dad (David)'], ['Next step', 'Add Mom as nominee'], ['By', inDays(8)], ['Money', 'No amount, an action']];
+      : [['Owner', 'Dad (Rajesh)'], ['Next step', 'Add Mom as nominee'], ['By', inDays(8)], ['Money', 'No amount, an action']];
     found.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('');
     const src = found.nextElementSibling;
     if (src && src.classList.contains('hint')) src.innerHTML = `<span class="mask-chip">${ICON('shield')}${Object.values(receipt.breakdown || {}).reduce((a, b) => a + b, 0)} identifiers masked before AI</span> · Gmail, ${esc(m.date)}`;

@@ -431,9 +431,9 @@ export function sanitizeToolResultNoAccountNumbers(value: unknown): unknown {
 }
 
 export interface LiveFamilyContext {
-  /** e.g. "the Carter family" */
+  /** e.g. "the Sharma family" */
   label: string;
-  /** Spoken first names, e.g. "Alex (you, London), Maria (Mom), David (Dad), Sam" */
+  /** Spoken first names, e.g. "Arjun (you, London), Sunita (Mom), Rajesh (Dad), Riya" */
   people: string;
 }
 

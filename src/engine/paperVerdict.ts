@@ -102,7 +102,7 @@ export const inMail = (p: PaperFields, known: KnownItem[]) =>
     : null;
 
 const first = (s: string | null) => (s ? s.trim().split(/\s+/)[0] : null);
-/** "MR DAVID CARTER" and "Mr. David Carter" both become "David Carter". */
+/** "MR RAJESH SHARMA" and "Mr. Rajesh Sharma" both become "Rajesh Sharma". */
 const person = (s: string | null) => tidy(s?.replace(/^\s*((mr|mrs|ms|miss|shri|smt|sri|dr|master|kum)\b\.?\s*)+/i, '') || null);
 const KEEP = new Set(['SBI', 'LIC', 'HDFC', 'ICICI', 'IDBI', 'PNB', 'UCO', 'BSNL', 'MTNL', 'NTPC', 'ONGC', 'DLF', 'ITC', 'TCS', 'UTI', 'NSC', 'PPF']);
 /** Printed capitals read as shouting. Short known names stay as they are. */

@@ -97,7 +97,7 @@ if (events) {
       html = fromApi.map((e) => row('clock', `<span class="code">${esc(e.type)}</span>`, `Seen at ${when(e.created, { timeStyle: 'medium' })}, waiting for the signed webhook`, 'wait')).join('')
         || row('clock', '<span>Waiting for the payment to confirm</span>', 'The signed webhook usually lands in a few seconds', 'wait');
     } else if (verified.some((e) => e.type === 'checkout.session.completed')) {
-      html += row('check', '<span>Saarthi switched on 3 people back home</span>', 'Dad, Mom and Sam');
+      html += row('check', '<span>Saarthi switched on 3 people back home</span>', 'Dad, Mom and Riya');
     }
     events.innerHTML = html;
     set('usage', `${data.tasks} task${data.tasks === 1 ? '' : 's'}, ${money(data.usageCents)}`);
@@ -156,19 +156,21 @@ if (thread) {
   const mic = $('.mic');
   const orb = () => window.__app?.orbs?.[0];
   const bubble = (who, html) => { const d = document.createElement('div'); d.className = `bubble ${who}`; d.innerHTML = html; thread.appendChild(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return d; };
+  const cupboard = () => { try { return JSON.parse(localStorage.getItem('saarthi.papers') || '[]').filter((p) => p.verdict && !p.verdict.duplicateOf).map(({ paper, verdict: v }) => ({ title: v.title, holder: paper?.holder ?? '', amount: v.amount, check: v.bucket === 'check', say: v.say, next: v.next })); } catch { return []; } };
   const ask = async (q, lang) => {
     if (!q.trim()) return;
     bubble('me', `<span class="avatar sm" aria-hidden="true">A</span><div class="say"><span class="row-sub">You</span><p>${esc(q)}</p></div>`);
     const a = bubble('ai pending', `<span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi</span><p>Checking the family's papers</p></div>`);
     orb()?.setMode('listen');
     const language = lang || (/[ऀ-ॿ]/.test(q) ? 'hi' : 'en');
-    const { data } = await api('/api/family/ask', { question: q, language });
+    const { data } = await api('/api/family/ask', { question: q, language, papers: cupboard() });
     a.classList.remove('pending');
     a.innerHTML = `<span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi</span><p ${language === 'hi' ? 'lang="hi"' : ''}>${esc(data.answer || data.error || 'Sorry, try again.')}</p>${language === 'hi' && data.answerEn ? `<span class="en">${esc(data.answerEn)}</span>` : ''}${data.source ? `<span class="chip">${ICON('doc')}${esc(data.source)}</span>` : ''}</div>`;
     orb()?.setMode('done');
   };
   form?.addEventListener('submit', (e) => { e.preventDefault(); const i = form.q; ask(i.value); i.value = ''; });
-  $$('.suggest button').forEach((b) => b.addEventListener('click', () => ask(b.textContent, 'en')));
+  if (new URLSearchParams(location.search).get('q') === 'cupboard') ask('What did we find in the cupboard, and what do we do first?', 'en');
+  $$('.suggest button').forEach((b) => b.addEventListener('click', () => ask(b.textContent, b.lang === 'hi' ? 'hi' : 'en')));
 
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (mic && SR) {

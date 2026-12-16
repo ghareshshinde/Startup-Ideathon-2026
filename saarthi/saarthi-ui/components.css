@@ -77,9 +77,9 @@ img,svg,canvas{display:block}
 .appbar-end{display:flex;align-items:center;gap:var(--s3)}
 .tabbar{display:none}
 @media (max-width:820px){
-  .appbar .tabs{display:none}
+  .tabs{display:none}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(6,9,16,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -1px 0 var(--line)}
-  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:72px;min-height:52px;border-radius:14px;font-size:12px;color:var(--faint)}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:60px;min-height:52px;border-radius:14px;font-size:12px;color:var(--faint)}
   .tabbar a[aria-current="page"]{color:var(--gold-2)}
   body.has-tabbar{padding-bottom:84px}
 }

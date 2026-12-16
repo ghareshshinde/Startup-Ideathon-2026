@@ -52,7 +52,7 @@ function paint() {
     return `<li><span class="pp-t">${esc(v.title)}</span><span class="mono">${v.amount === null ? '' : esc(rupees(v.amount))}</span>
       <p class="pp-say" lang="${lang}">${esc(lang === 'hi' ? v.sayHi : v.say)}</p>
       ${v.missing ? fixForm(id, v.missing) : v.next === 'Nothing to do.' ? '' : `<p class="pp-next" lang="${lang}"><b>${lang === 'hi' ? 'अगला कदम:' : 'Next:'}</b> ${esc(lang === 'hi' ? v.nextHi ?? v.next : v.next)}</p>`}
-      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
+      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${readBy === 'gemini' && !paper.unsure.length ? '<span class="tag tag-ok">Read twice, both agree</span>' : ''}${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
   }).join('');
 }
 $('[data-list]').addEventListener('click', (e) => {
@@ -76,10 +76,11 @@ $('[data-list]').addEventListener('submit', (e) => {
 });
 $('[data-save]').addEventListener('click', () => {
   store.set('papers', found);
-  $('[data-save-msg]').innerHTML = 'Saved in this browser. <a class="pp-link" href="home.html">See them with the family</a>, or ask Saarthi about them.';
+  player.interrupt(); window.speechSynthesis?.cancel();
+  location.href = 'brain.html'; // the new papers fly into the family money map
 });
 $('[data-clear]').addEventListener('click', () => {
-  found = []; store.set('papers', found); capEl.textContent = ''; detector.forget();
+  found = []; store.set('papers', found); store.set('mapSeen', []); capEl.textContent = ''; detector.forget();
   document.querySelectorAll('[data-sample]').forEach((b) => b.removeAttribute('data-done'));
   paint();
 });

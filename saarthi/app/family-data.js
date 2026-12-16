@@ -1,5 +1,5 @@
 // Household records for the Saarthi workspace.
-// Alex lives in London; Mom and Dad are back home in India; Sam is at college.
+// Arjun lives in London; Mom and Dad are back home in India; Riya is at college.
 // Dates move with the calendar, so "due in 3 days" is always true. Written against 12 Dec 2026.
 const BASE = '2026-12-12';
 const iso = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
@@ -19,44 +19,58 @@ export const local = (n, cur) => {
 };
 
 export const MEMBERS = [
-  { id: 'alex', name: 'Alex', relationKey: 'you', initials: 'A', shortLabelEn: 'you, in London', shortLabelHi: 'आप, लंदन' },
-  { id: 'maria', name: 'Maria', relationKey: 'mummy', initials: 'M', shortLabelEn: 'Mom, back home', shortLabelHi: 'माँ' },
-  { id: 'david', name: 'David', relationKey: 'papa', initials: 'D', shortLabelEn: 'Dad, back home', shortLabelHi: 'पापा' },
-  { id: 'sam', name: 'Sam', relationKey: 'son_student', initials: 'S', shortLabelEn: 'Sister, at college', shortLabelHi: 'सैम' },
+  { id: 'alex', name: 'Arjun', relationKey: 'you', initials: 'A', shortLabelEn: 'you, in London', shortLabelHi: 'आप, लंदन' },
+  { id: 'maria', name: 'Sunita', relationKey: 'mummy', initials: 'M', shortLabelEn: 'Mom, back home', shortLabelHi: 'माँ' },
+  { id: 'david', name: 'Rajesh', relationKey: 'papa', initials: 'D', shortLabelEn: 'Dad, back home', shortLabelHi: 'पापा' },
+  { id: 'sam', name: 'Riya', relationKey: 'son_student', initials: 'R', shortLabelEn: 'Sister, at college', shortLabelHi: 'रिया' },
 ];
 
 export const ACCOUNTS = [
-  { id: 'acc-david', holderId: 'david', bank: 'Northgate Bank', last4: '2219', balance: 61500 },
-  { id: 'acc-maria', holderId: 'maria', bank: 'Harbour Bank', last4: '7704', balance: 18200 },
-  { id: 'acc-sam', holderId: 'sam', bank: 'Campus Bank', last4: '5512', balance: 9400 },
-  { id: 'acc-alex', holderId: 'alex', bank: 'Thames Bank (UK)', last4: '0831', balance: 212000 },
+  { id: 'acc-david', holderId: 'david', bank: 'Northgate Bank', last4: '2219', balance: 61500, nominee: null },
+  { id: 'acc-maria', holderId: 'maria', bank: 'Harbour Bank', last4: '7704', balance: 18200, nominee: 'david' },
+  { id: 'acc-sam', holderId: 'sam', bank: 'Campus Bank', last4: '5512', balance: 9400, nominee: 'maria' },
+  { id: 'acc-alex', holderId: 'alex', bank: 'Thames Bank (UK)', last4: '0831', balance: 212000, nominee: 'maria' },
 ];
 
 const q = (amount, date) => ({ amount, date });
 // Money in and out this month. dir: in | out. status: paid | due | at_risk | expected
 export const ITEMS = [
-  { id: 'ptax', category: 'Insurance', name: 'Family health cover renewal', provider: 'Mom’s insurer', amount: 24560, date: day('2026-12-15'), frequency: 'yearly', owner: 'Mother', ownerMemberId: 'maria', accountId: null, confidence: 0.96, sourceQuotes: q('USD 289.00', `${say('2026-12-15', { month: 'long' })}`), explanationEn: `$289 due ${say('2026-12-15', { year: undefined })}. Dad’s card was declined twice, so Alex pays from London.`, explanationHi: `${hi('2026-12-15')} तक $289 भरना है।`, premium: 24560, cover: 500000, expiry: '2026-12-15', autoDebit: false, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
+  { id: 'ptax', category: 'Insurance', name: 'Family health cover renewal', provider: 'Mom’s insurer', amount: 24560, date: day('2026-12-15'), frequency: 'yearly', owner: 'Mother', ownerMemberId: 'maria', accountId: null, confidence: 0.96, sourceQuotes: q('USD 289.00', `${say('2026-12-15', { month: 'long' })}`), explanationEn: `$289 due ${say('2026-12-15', { year: undefined })}. Dad’s card was declined twice, so Arjun pays from London.`, explanationHi: `${hi('2026-12-15')} तक $289 भरना है।`, premium: 24560, cover: 500000, expiry: '2026-12-15', autoDebit: false, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
   { id: 'power', category: 'Due', name: 'Electricity bill, November', provider: 'City Power', amount: 3240, date: day('2026-12-18'), frequency: 'monthly', owner: 'Father', ownerMemberId: 'david', accountId: 'acc-david', confidence: 0.94, sourceQuotes: q('₹3,240', `${say('2026-12-18')}`), explanationEn: 'Auto-debit from Dad’s Northgate account.', explanationHi: 'पापा के खाते से अपने आप कटेगा।', autoDebit: true, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
   { id: 'stream', category: 'Due', name: 'StreamPlus subscription', provider: 'StreamPlus', amount: 649, date: day('2026-12-20'), frequency: 'monthly', owner: 'Mother', ownerMemberId: 'maria', accountId: 'acc-maria', confidence: 0.9, sourceQuotes: q('₹649', `${say('2026-12-20', { month: 'long', year: undefined })}`), explanationEn: 'Not used since September. Cancel before it renews.', explanationHi: 'सितंबर से इस्तेमाल नहीं हुआ।', autoDebit: true, isPaid: false, source: 'gmail', dir: 'out', status: 'at_risk' },
-  { id: 'fee', category: 'Due', name: 'College fee, term 2', provider: 'Sam’s college', amount: 85000, date: day('2026-12-02'), frequency: 'once', owner: 'Child', ownerMemberId: 'sam', accountId: 'acc-sam', confidence: 0.97, sourceQuotes: q('₹85,000', `${say('2026-12-02')}`), explanationEn: `Paid. Upload the receipt by ${say('2026-12-13', { year: undefined })}.`, explanationHi: `भरा हुआ। रसीद ${hi('2026-12-13')} तक अपलोड करें।`, isPaid: true, source: 'gmail', dir: 'out', status: 'paid' },
+  { id: 'fee', category: 'Due', name: 'College fee, term 2', provider: 'Riya’s college', amount: 85000, date: day('2026-12-02'), frequency: 'once', owner: 'Child', ownerMemberId: 'sam', accountId: 'acc-sam', confidence: 0.97, sourceQuotes: q('₹85,000', `${say('2026-12-02')}`), explanationEn: `Paid. Upload the receipt by ${say('2026-12-13', { year: undefined })}.`, explanationHi: `भरा हुआ। रसीद ${hi('2026-12-13')} तक अपलोड करें।`, isPaid: true, source: 'gmail', dir: 'out', status: 'paid' },
   { id: 'sip', category: 'Investment', name: 'Monthly SIP', provider: 'Bluechip Fund', amount: 5000, date: day('2026-12-10'), frequency: 'monthly', owner: 'Mother', ownerMemberId: 'maria', accountId: 'acc-maria', confidence: 0.93, sourceQuotes: q('₹5,000', `${say('2026-12-10').replace(/ /g, '-')}`), explanationEn: 'Debited on time.', explanationHi: 'समय पर कटा।', currentValue: 186000, isPaid: true, source: 'gmail', dir: 'out', status: 'paid' },
   { id: 'pension', category: 'Income', name: 'Pension', provider: 'Northgate Bank', amount: 42000, date: day('2026-12-01'), frequency: 'monthly', owner: 'Father', ownerMemberId: 'david', accountId: 'acc-david', confidence: 0.95, sourceQuotes: q('₹42,000', `${day('2026-12-01').split('-').reverse().join('/')}`), explanationEn: 'Credited.', explanationHi: 'जमा हुआ।', incomeStatus: 'credited', source: 'gmail', dir: 'in', status: 'paid' },
-  { id: 'transfer', category: 'Income', name: 'Monthly transfer from Alex', provider: 'Thames Bank (UK)', amount: 42800, date: day('2026-12-05'), frequency: 'monthly', owner: 'Mother', ownerMemberId: 'maria', accountId: 'acc-maria', confidence: 0.92, sourceQuotes: q('GBP 400.00', `${say('2026-12-05')}`), explanationEn: 'GBP 400 received as about ₹42,800.', explanationHi: '£400 मिले।', incomeStatus: 'credited', source: 'gmail', dir: 'in', status: 'paid' },
+  { id: 'transfer', category: 'Income', name: 'Monthly transfer from Arjun', provider: 'Thames Bank (UK)', amount: 42800, date: day('2026-12-05'), frequency: 'monthly', owner: 'Mother', ownerMemberId: 'maria', accountId: 'acc-maria', confidence: 0.92, sourceQuotes: q('GBP 400.00', `${say('2026-12-05')}`), explanationEn: 'GBP 400 received as about ₹42,800.', explanationHi: '£400 मिले।', incomeStatus: 'credited', source: 'gmail', dir: 'in', status: 'paid' },
   { id: 'card', category: 'Liability', name: 'Credit card statement', provider: 'Harbour Bank card', amount: 11870, date: day('2026-12-22'), frequency: 'monthly', owner: 'Father', ownerMemberId: 'david', accountId: 'acc-david', confidence: 0.9, sourceQuotes: q('₹11,870', `${say('2026-12-22')}`), explanationEn: 'Pay in full to avoid interest.', explanationHi: 'पूरा भरें।', outstanding: 11870, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
 ];
+
+/** If this person weren't here: what the family could reach, what would need proving, what would stop. Plain sums over the records. */
+export function handover(id, papers = []) {
+  const first = MEMBERS.find((m) => m.id === id)?.name.toLowerCase();
+  const own = papers.filter((p) => String(p.paper.holder ?? '').trim().split(/\s+/).some((w) => w.toLowerCase() === first) && p.verdict.bucket !== 'out');
+  const acc = ACCOUNTS.filter((a) => a.holderId === id), accIds = acc.map((a) => a.id), sum = (l) => l.reduce((t, x) => t + (x ?? 0), 0);
+  const open = acc.filter((a) => !a.nominee), ready = acc.filter((a) => a.nominee), blank = own.filter((p) => p.paper.nominee === 'blank'), named = own.filter((p) => p.paper.nominee === 'named');
+  return {
+    open, ready, blank, named, unknown: own.filter((p) => !['blank', 'named'].includes(p.paper.nominee)),
+    openTotal: sum(open.map((a) => a.balance)) + sum(blank.map((p) => p.verdict.amount)), readyTotal: sum(ready.map((a) => a.balance)) + sum(named.map((p) => p.verdict.amount)),
+    payments: ITEMS.filter((i) => i.dir === 'out' && accIds.includes(i.accountId)), income: ITEMS.filter((i) => i.dir === 'in' && i.ownerMemberId === id),
+    namedHere: ACCOUNTS.filter((a) => a.nominee === id),
+  };
+}
 
 export const NET_WORTH = { assets: 212000 + 61500 + 18200 + 9400 + 186000 + 4800000, liabilities: 11870 + 0, change: 38400 };
 
 // Connected inbox messages. Sensitive identifiers are masked locally before processing.
 export const INBOX = [
   { id: 'm1', from: 'Mom’s insurer <renewals@healthcover.co>', subject: 'Renewal due: family health cover, policy ending 4471', date: say('2026-12-09'), item: 'ptax',
-    body: `Dear Maria Carter,\nYour family health cover (policy 7710-2290-4471) renews on ${say('2026-12-15', { month: 'long' })}. Renewal amount USD 289.00 (INR 24,560). Renew before the due date so your waiting periods do not restart. Registered mobile 98201 55443.` },
+    body: `Dear Sunita Sharma,\nYour family health cover (policy 7710-2290-4471) renews on ${say('2026-12-15', { month: 'long' })}. Renewal amount USD 289.00 (INR 24,560). Renew before the due date so your waiting periods do not restart. Registered mobile 98201 55443.` },
   { id: 'm2', from: 'Northgate Bank <alerts@northgatebank.com>', subject: 'Action needed: add a nominee', date: say('2026-12-09'), item: null,
-    body: `Dear Mr David Carter,\nOur records show no nominee is registered for savings account 501002872219. Please add a nominee before ${say('2026-12-20', { month: 'long' })} in the Northgate app or at your home branch. PAN on file ABCPC1234D.` },
+    body: `Dear Mr Rajesh Sharma,\nOur records show no nominee is registered for savings account 501002872219. Please add a nominee before ${say('2026-12-20', { month: 'long' })} in the Northgate app or at your home branch. PAN on file ABCPS1234D.` },
   { id: 'm3', from: 'City Power <billing@citypower.in>', subject: 'Your November electricity bill', date: say('2026-12-04'), item: 'power',
     body: `Consumer no. 1100457788. Amount due ₹3,240. Due date ${say('2026-12-18')}. This bill will be auto-debited from your registered Northgate account ending 2219.` },
   { id: 'm4', from: 'StreamPlus <billing@streamplus.tv>', subject: `Your plan renews on ${say('2026-12-20', { month: 'long', year: undefined })}`, date: say('2026-12-06'), item: 'stream',
-    body: `Hi Maria, your StreamPlus Premium plan renews on ${say('2026-12-20', { month: 'long', year: undefined })} for ₹649 on card 4532 1188 0042 7704. Last watched: 14 September.` },
+    body: `Hi Sunita, your StreamPlus Premium plan renews on ${say('2026-12-20', { month: 'long', year: undefined })} for ₹649 on card 4532 1188 0042 7704. Last watched: 14 September.` },
   { id: 'm5', from: 'Bluechip Fund <sip@bluechipfunds.in>', subject: 'SIP instalment processed', date: say('2026-12-10'), item: 'sip',
     body: `Your SIP of ₹5,000 was processed on ${say('2026-12-10').replace(/ /g, '-')} from bank account ending 7704. Folio 9981223.` },
   { id: 'm6', from: 'Northgate Bank <alerts@northgatebank.com>', subject: 'Credit: pension received', date: say('2026-12-01'), item: 'pension',
@@ -64,13 +78,13 @@ export const INBOX = [
   { id: 'm7', from: 'Harbour Bank Cards <cards@harbourbank.com>', subject: 'Statement for card ending 3310', date: say('2026-12-02'), item: 'card',
     body: `Total amount due ₹11,870. Minimum due ₹600. Payment due date ${say('2026-12-22')}. Card 5241 9900 1234 3310.` },
   { id: 'm8', from: 'Thames Bank <noreply@thamesbank.co.uk>', subject: 'Your international transfer has arrived', date: say('2026-12-05'), item: 'transfer',
-    body: `Your transfer of GBP 400.00 to Maria Carter (Harbour Bank 7704) arrived on ${say('2026-12-05')}. She received INR 42,812.` },
+    body: `Your transfer of GBP 400.00 to Sunita Sharma (Harbour Bank 7704) arrived on ${say('2026-12-05')}. She received INR 42,812.` },
 ];
 
 // Snapshot shape the Gemini Live household tools expect.
 export function snapshot(language = 'en') {
   return {
-    familyLabel: 'the Carter family',
+    familyLabel: 'the Sharma family',
     members: MEMBERS,
     accounts: ACCOUNTS,
     items: ITEMS.map(({ dir, status, ...it }) => it),

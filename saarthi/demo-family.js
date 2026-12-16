@@ -11,10 +11,10 @@ export const FAMILY = {
     beams: ['parents', 'student'],
   },
   members: [
-    { id: 'aarav', name: 'Alex', role: 'You', city: 'London', lang: 'English', place: 'you' },
-    { id: 'priya', name: 'Jordan', role: 'Spouse', city: 'London', lang: 'English', place: 'you' },
-    { id: 'rajesh', name: 'Dad', role: 'David, father', city: 'home', lang: 'their language', place: 'parents' },
-    { id: 'sunita', name: 'Mom', role: 'Maria, mother', city: 'home', lang: 'their language', place: 'parents' },
-    { id: 'rohan', name: 'Sam', role: 'Son, student', city: 'college', lang: 'English', place: 'student' },
+    { id: 'aarav', name: 'Arjun', role: 'You', city: 'London', lang: 'English', place: 'you' },
+    { id: 'priya', name: 'Neha', role: 'Spouse', city: 'London', lang: 'English', place: 'you' },
+    { id: 'rajesh', name: 'Dad', role: 'Rajesh, father', city: 'home', lang: 'their language', place: 'parents' },
+    { id: 'sunita', name: 'Mom', role: 'Sunita, mother', city: 'home', lang: 'their language', place: 'parents' },
+    { id: 'rohan', name: 'Riya', role: 'Sister, student', city: 'college', lang: 'English', place: 'student' },
   ],
 };

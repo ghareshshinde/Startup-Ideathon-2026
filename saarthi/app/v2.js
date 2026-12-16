@@ -117,10 +117,10 @@ if (steps.length) {
 
   // Step 2: family
   const fam = store.get('family', [
-    { name: 'Alex', rel: 'You', city: 'London' },
-    { name: 'Maria', rel: 'Mom', city: 'Back home' },
-    { name: 'David', rel: 'Dad', city: 'Back home' },
-    { name: 'Sam', rel: 'Sister', city: 'At college' },
+    { name: 'Arjun', rel: 'You', city: 'London' },
+    { name: 'Sunita', rel: 'Mom', city: 'Back home' },
+    { name: 'Rajesh', rel: 'Dad', city: 'Back home' },
+    { name: 'Riya', rel: 'Sister', city: 'At college' },
   ]);
   const list = $('[data-fam-list]');
   const render = () => {
@@ -217,8 +217,11 @@ if (savedTotal) {
   const t = $('[data-today]');
   if (t) t.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const rb = $('[data-remind]');
-  if (rb) rb.addEventListener('click', () => { window.open('https://wa.me/?text=' + encodeURIComponent("Dad, Mom's health cover renewal is due this week. Can you try it once more on the insurer's site? Alex"), '_blank', 'noopener'); $('[data-remind-msg]').textContent = 'Opened WhatsApp with the message ready. Pick Dad and send.'; });
+  if (rb) rb.addEventListener('click', () => { window.open('https://wa.me/?text=' + encodeURIComponent("Dad, Mom's health cover renewal is due this week. Can you try it once more on the insurer's site? Arjun"), '_blank', 'noopener'); $('[data-remind-msg]').textContent = 'Opened WhatsApp with the message ready. Pick Dad and send.'; });
 }
+
+// Presenter's reset: clears this demo's saved state in this browser only
+$('[data-reset]')?.addEventListener('click', () => { Object.keys(localStorage).filter((k) => k.startsWith('saarthi.')).forEach((k) => localStorage.removeItem(k)); location.href = 'home.html'; scrollTo(0, 0); });
 
 // Papers saved from the drawer
 const ppHome = $('[data-papers-home]');
@@ -230,6 +233,7 @@ if (ppHome) {
     $('[data-pp-lead]').textContent = check ? `${inr(check)} to check with a bank or person, from ${list.length} paper${list.length > 1 ? 's' : ''}.` : `${list.length} paper${list.length > 1 ? 's' : ''} read and kept with the family.`;
     $('[data-pp-rows]').innerHTML = list.slice(0, 4).map(p => `<li><div class="row-m"><span class="row-t">${esc(p.verdict.title)}</span><span class="row-s">${esc(p.verdict.next)}</span></div><span class="mono">${p.verdict.amount ? esc(inr(p.verdict.amount)) : ''}</span></li>`).join('');
     $('[data-pp-cta]').lastChild.textContent = 'Show more papers';
+    $('#pp-h').innerHTML = check ? `The cupboard held <em>${inr(check)}</em>` : 'From the cupboard';
   }
 }
 
@@ -380,7 +384,7 @@ if (txList) {
 (() => {
   const sel = $('[data-payer]');
   if (!sel) return;
-  // Alex pays from London, so the pay page starts in GBP.
+  // Arjun pays from London, so the pay page starts in GBP.
   if (!sel.value && !location.pathname.includes('wallet')) sel.value = 'GB';
   const hint = document.createElement('p'); hint.className = 'row-s'; hint.setAttribute('aria-live', 'polite'); hint.style.marginTop = '6px';
   sel.insertAdjacentElement('afterend', hint);

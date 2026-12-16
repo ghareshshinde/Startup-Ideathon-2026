@@ -1,146 +1,300 @@
-/* Family money brain: people, accounts, money items and the emails they came from,
- * laid out by a d3 force simulation inside a brain silhouette. Each real entity carries a
- * small cluster of dim "fact" neurons so the network reads as dense as it really is. */
-import * as d3 from 'd3';
-import { MEMBERS, ACCOUNTS, ITEMS, INBOX, inr, store } from './family-data.js';
+/* Family money map: the household as one living 3D mind. Every light is a real record: people,
+ * accounts, money in and out, and the papers read from the cupboard. Same dots, glow and travelling
+ * light as the landing globe. Labels are real buttons, so it works by keyboard too. */
+import { THREE, addons } from '../saarthi-ui/three-kit.js';
+import { MEMBERS, ACCOUNTS, ITEMS, handover, inr, store } from './family-data.js';
 
-const svg = d3.select('[data-brain]');
-if (!svg.empty()) {
-  const W = 600, H = 440;
-  const BRAIN = 'M 118 250 C 76 205 92 122 162 96 C 196 56 266 42 318 60 C 368 38 452 52 488 100 C 548 116 574 178 548 226 C 570 272 538 324 486 322 C 470 352 430 366 394 352 C 380 372 350 378 330 362 L 336 402 C 338 418 316 424 304 408 L 298 360 C 258 366 218 352 198 332 C 148 338 102 302 118 250 Z';
-  const FOLDS = [
-    'M 170 140 C 210 120 240 150 280 130 C 320 110 350 140 390 125',
-    'M 150 200 C 200 185 230 215 280 195 C 330 175 370 205 430 185 C 470 172 500 190 520 180',
-    'M 160 262 C 210 250 250 275 300 258 C 350 242 400 268 450 250',
-    'M 318 62 C 300 110 330 150 310 200 C 295 240 320 280 300 330',
-    'M 420 300 C 440 315 470 315 486 300',
-  ];
-  const COL = { person: '#F4B860', account: '#A9C8FF', in: '#7FD4A8', out: '#FFD9A0', risk: '#FF9C8A', source: '#8C97AE', fact: '#4B5670' };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const name = (id) => MEMBERS.find((m) => m.id === id)?.name ?? id;
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+const COL = { person: 0xF4B860, abroad: 0xA9C8FF, account: 0xA9C8FF, in: 0x7FD4A8, out: 0xFFD9A0, risk: 0xFF9C8A };
+const memberName = (id) => MEMBERS.find((m) => m.id === id)?.name ?? id;
+const SHORT = { ptax: 'Health cover', power: 'Electricity', stream: 'StreamPlus', fee: 'College fee', sip: 'SIP', pension: 'Pension', transfer: 'From Arjun', card: 'Card bill' };
+const PAPER = { fixed_deposit: 'Old deposit', insurance_policy: 'Policy bond', share_certificate: 'Paper shares', passbook: 'Old passbook', money_lent: 'Money lent', bill: 'Paper bill', receipt: 'Receipt' };
 
+/* ---------- records to lights ---------- */
+export function familyGraph() {
   const nodes = [], links = [];
-  const add = (n) => { nodes.push(n); return n; };
-  MEMBERS.forEach((m) => add({ id: m.id, kind: 'person', r: 15, color: COL.person, label: m.id === 'alex' ? 'You' : m.shortLabelEn.split(',')[0], data: m }));
-  ACCOUNTS.forEach((a) => { add({ id: a.id, kind: 'account', r: 10, color: COL.account, label: a.bank.replace(' Bank', '').replace(' (UK)', ''), data: a }); links.push({ source: a.holderId, target: a.id, kind: 'core' }); });
-  ITEMS.forEach((it) => {
-    const risk = it.status === 'at_risk' || (it.status === 'due' && !it.autoDebit);
-    add({ id: it.id, kind: 'item', r: 8 + Math.min(6, Math.log10(it.amount) - 2), color: risk ? COL.risk : it.dir === 'in' ? COL.in : COL.out, label: ({ ptax: 'Health cover', power: 'Electricity', stream: 'StreamPlus', fee: 'College fee', sip: 'SIP', pension: 'Pension', transfer: 'From Alex', card: 'Card bill' })[it.id] || it.name.split(',')[0], risk, data: it });
-    links.push({ source: it.ownerMemberId, target: it.id, kind: 'core' });
-    if (it.accountId) links.push({ source: it.accountId, target: it.id, kind: 'cross' });
+  const spot = { alex: [-1.15, 0.42, 0.55], maria: [0.42, 0.62, 0.62], david: [1.12, -0.12, 0.42], sam: [-0.42, -0.52, 0.66] };
+  MEMBERS.forEach((m) => nodes.push({ id: m.id, kind: 'person', size: 0.3, color: m.id === 'alex' ? COL.abroad : COL.person, label: m.id === 'alex' ? 'You' : m.id === 'maria' ? 'Mom' : m.id === 'david' ? 'Dad' : m.name, at: new THREE.Vector3(...spot[m.id]), data: m, rank: 0 }));
+  ACCOUNTS.forEach((a) => { nodes.push({ id: a.id, owner: a.holderId, kind: 'account', size: 0.15, color: COL.account, label: a.bank.replace(' (UK)', ''), data: a, rank: 3 }); links.push([a.holderId, a.id, COL.account]); });
+  ITEMS.forEach((i) => {
+    const risk = i.status === 'at_risk' || (i.status === 'due' && !i.autoDebit), color = risk ? COL.risk : i.dir === 'in' ? COL.in : COL.out;
+    nodes.push({ id: i.id, owner: i.ownerMemberId, kind: 'item', size: 0.12 + Math.min(0.07, Math.log10(i.amount) / 70), color, label: SHORT[i.id] || i.name.split(',')[0], risk, dir: i.dir, data: i, rank: risk ? 1 : 2 });
+    links.push(i.dir === 'in' ? [i.id, i.ownerMemberId, color] : [i.ownerMemberId, i.id, color]);
+    if (i.accountId) links.push([i.accountId, i.id, color, 1]);
   });
-  INBOX.forEach((m) => { add({ id: 'src-' + m.id, kind: 'source', r: 4.5, color: COL.source, data: m }); if (m.item) links.push({ source: 'src-' + m.id, target: m.item, kind: 'cross' }); });
-  // Papers shown in the drawer hang off the person they belong to.
-  const papers = store.get('papers', []).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask');
-  const ownerOf = (holder) => MEMBERS.find((m) => holder && m.name.split(' ')[0].toLowerCase() === holder.trim().split(/\s+/)[0].toLowerCase())?.id ?? 'david';
-  papers.forEach((p) => {
-    const v = p.verdict;
-    add({ id: 'paper-' + p.id, kind: 'cupboard', r: 9, color: v.bucket === 'check' ? COL.risk : v.bucket === 'in' ? COL.in : COL.account, label: ({ fixed_deposit: 'Old deposit', insurance_policy: 'Policy bond', share_certificate: 'Shares', passbook: 'Passbook', money_lent: 'Money lent', bill: 'Bill', receipt: 'Receipt' })[p.paper.kind] ?? 'Paper', data: p });
-    links.push({ source: ownerOf(p.paper.holder), target: 'paper-' + p.id, kind: 'core' });
+  const ownerOf = (holder) => MEMBERS.find((m) => holder && m.name.toLowerCase() === String(holder).trim().split(/\s+/)[0].toLowerCase())?.id ?? 'david';
+  store.get('papers', []).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask').forEach((p) => {
+    const v = p.verdict, color = v.bucket === 'check' ? COL.risk : v.bucket === 'in' ? COL.in : COL.out, owner = ownerOf(p.paper.holder);
+    nodes.push({ id: 'paper-' + p.id, owner, kind: 'paper', size: 0.2, color, label: PAPER[p.paper.kind] ?? 'Paper', risk: v.bucket === 'check', dir: v.bucket === 'in' ? 'in' : 'out', data: p, rank: 1 });
+    links.push(['paper-' + p.id, owner, color]);
   });
-  links.push({ source: 'alex', target: 'maria', kind: 'core' }, { source: 'maria', target: 'david', kind: 'core' }, { source: 'alex', target: 'sam', kind: 'core' });
-  // dim fact neurons around each real entity
-  nodes.filter((n) => n.kind !== 'source').forEach((n) => {
-    const k = n.kind === 'person' ? 7 : 4;
-    for (let i = 0; i < k; i++) { const f = add({ id: `${n.id}-f${i}`, kind: 'fact', r: 1.6 + Math.random() * 1.4, color: COL.fact }); links.push({ source: n.id, target: f.id, kind: 'fact' }); }
+  links.push(['alex', 'maria', COL.person], ['maria', 'david', COL.person], ['alex', 'sam', COL.person], ['sam', 'david', COL.person]);
+
+  // everything a person owns sits around them, then neighbours push apart until nothing overlaps
+  MEMBERS.forEach((m) => {
+    const own = nodes.filter((n) => n.owner === m.id), c = nodes.find((n) => n.id === m.id).at, g = Math.PI * (3 - Math.sqrt(5));
+    own.forEach((n, i) => { const y = 1 - ((i + 0.5) / own.length) * 2, r = Math.sqrt(1 - y * y); n.at = new THREE.Vector3(Math.cos(g * i + 1) * r, y, Math.sin(g * i + 1) * r * 0.7).multiplyScalar(0.72).add(c); });
   });
+  const d = new THREE.Vector3();
+  for (let k = 0; k < 160; k++) {
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j], min = a.kind === 'person' || b.kind === 'person' ? 0.56 : 0.46;
+      d.subVectors(a.at, b.at); d.z *= 0.35; const l = d.length() || 0.01;
+      if (l < min) { d.multiplyScalar((min - l) / l / 2); if (a.kind !== 'person') a.at.add(d); if (b.kind !== 'person') b.at.sub(d); }
+    }
+    nodes.forEach((n) => { const e = Math.hypot(n.at.x / 1.98, (n.at.y - 0.08) / 1.2, n.at.z / 1.3); if (e > 1) { n.at.x /= e; n.at.y = (n.at.y - 0.08) / e + 0.08; n.at.z /= e; } });
+  }
+  return { nodes, links: links.map(([a, b, color, faint]) => ({ a, b, color, faint: !!faint })) };
+}
 
-  // initial positions inside the brain
-  const anchors = { alex: [190, 170], maria: [360, 150], david: [430, 240], sam: [250, 280] };
-  nodes.forEach((n) => { const a = anchors[n.id]; n.x = a ? a[0] : 200 + Math.random() * 280; n.y = a ? a[1] : 110 + Math.random() * 200; });
+/* ---------- the scene ---------- */
+export function createFamilyMap(canvas, { mini = false, onPick = () => {}, onFrame = () => {}, arriving = new Set() } = {}) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return null; }
+  const graph = familyGraph(), byId = Object.fromEntries(graph.nodes.map((n) => [n.id, n]));
+  const W = () => canvas.clientWidth || 300, H = () => canvas.clientHeight || 300, small = () => W() < 760;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100), world = new THREE.Group();
+  scene.add(world);
+  const U = { uTime: { value: 0 }, uPix: { value: 1 }, uBorn: { value: reduce ? 1 : 0 } };
 
-  const shellEl = svg.append('path').attr('class', 'brain-shell').attr('d', BRAIN).node();
-  const svgEl = svg.node();
-  const pt = (x, y) => { const p = svgEl.createSVGPoint(); p.x = x; p.y = y; return p; };
-  const defs = svg.append('defs');
-  const glow = defs.append('filter').attr('id', 'glow').attr('x', '-50%').attr('y', '-50%').attr('width', '200%').attr('height', '200%');
-  glow.append('feGaussianBlur').attr('stdDeviation', 3.2).attr('result', 'b');
-  const fm = glow.append('feMerge'); fm.append('feMergeNode').attr('in', 'b'); fm.append('feMergeNode').attr('in', 'SourceGraphic');
-  svg.append('clipPath').attr('id', 'brainclip').append('path').attr('d', BRAIN);
-  const g = svg.append('g').attr('clip-path', 'url(#brainclip)');
-  FOLDS.forEach((d) => g.append('path').attr('class', 'brain-fold').attr('d', d));
+  // the mind: two folded halves, a cerebellum and a stem, drawn in dots like the globe's land
+  {
+    const N = mini || small() ? 17000 : 36000, pos = [], fold = [], rnd = [], g = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), x = Math.cos(g * i) * r, z = Math.sin(g * i) * r, side = z < 0 ? -1 : 1;
+      const wav = Math.sin(6.4 * x + 2.2 * Math.sin(4.1 * y + side)) * Math.sin(5.6 * y + 1.9 * Math.sin(4.7 * z + 1.3 * x)) + 0.45 * Math.sin(11 * x + 5 * z * side + 3 * y);
+      const k = 1 + 0.05 * wav, gap = 0.1 * Math.exp(-Math.pow(z / 0.16, 2)) * (y > -0.2 ? 1 : 0.3);
+      let py = y * 1.5 * k * (1 - gap); if (py < -0.55) py = -0.55 + (py + 0.55) * 0.42;
+      const px = x * 2.28 * k * (1 + 0.06 * y), front = px < -1.4 ? (px + 1.4) * 0.1 : 0;
+      pos.push(px, py + 0.1 - front * 0.6, z * 1.62 * k * (1 - 0.12 * Math.max(0, -x))); fold.push(clamp(0.5 + wav * 0.42)); rnd.push(Math.random());
+    }
+    for (let i = 0; i < N * 0.1; i++) { // cerebellum
+      const y = 1 - (i / (N * 0.1 - 1)) * 2, r = Math.sqrt(1 - y * y), k = 1 + 0.035 * Math.sin(26 * y);
+      pos.push(1.45 + Math.cos(g * i) * r * 0.62 * k, -0.78 + y * 0.36 * k, Math.sin(g * i) * r * 0.82 * k); fold.push(0.5 + 0.5 * Math.sin(26 * y)); rnd.push(Math.random());
+    }
+    for (let i = 0; i < N * 0.025; i++) { // stem
+      const t = Math.random(), a = Math.random() * 6.283, r = 0.2 - 0.07 * t;
+      pos.push(0.72 + t * 0.2 + Math.cos(a) * r, -0.62 - t * 0.82, Math.sin(a) * r); fold.push(0.55); rnd.push(Math.random());
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aFold', new THREE.Float32BufferAttribute(fold, 1)); geo.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 1));
+    world.add(new THREE.Points(geo, new THREE.ShaderMaterial({
+      uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `attribute float aFold; attribute float aRand; uniform float uTime; uniform float uPix; uniform float uBorn; varying float vA; varying float vF;
+        void main(){ float b = smoothstep(aRand*.6, aRand*.6+.4, uBorn); vec3 p = position * mix(1.55 + aRand*.9, 1., b);
+          vec4 mv = modelViewMatrix*vec4(p,1.); vec3 n = normalize(normalMatrix*normalize(position*vec3(.6,1.1,1.))); float f = dot(n, normalize(-mv.xyz));
+          float rim = pow(1.-abs(f), 1.7); vF = aFold; float wave = exp(-pow(fract(uTime*.07 + aRand*.02) * 6.4 - 3.2 - position.x, 2.) * 5.);
+          vA = (mix(.10,.34,aFold) * mix(.5,1.,step(0.,f)) + rim*.5*(.35+aFold) + wave*.3) * b * (.82+.18*sin(uTime*1.4+aRand*40.));
+          gl_PointSize = min((1.5 + aFold*1.1) * uPix * (8./-mv.z), 3.6*uPix); gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `varying float vA; varying float vF; void main(){ float d = length(gl_PointCoord-.5); vec3 c = mix(vec3(.36,.5,.8), vec3(1.,.78,.46), smoothstep(.35,.95,vF)); gl_FragColor = vec4(c, smoothstep(.5,.15,d)*vA); }`,
+    })));
+  }
+  if (!mini) {
+    const n = 900, p = new Float32Array(n * 3), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) v.randomDirection().multiplyScalar(26 + Math.random() * 30).toArray(p, i * 3);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8FA0BC, size: 0.09, transparent: true, opacity: 0.5, depthWrite: false })));
+  }
 
-  const lk = g.append('g').selectAll('line').data(links).join('line').attr('class', (d) => `lnk ${d.kind === 'core' ? 'core' : ''}`);
-  const nd = g.append('g').selectAll('g').data(nodes).join('g')
-    .attr('class', (d) => `nd ${d.kind}`)
-    .attr('tabindex', (d) => (d.kind === 'fact' ? null : 0))
-    .attr('role', (d) => (d.kind === 'fact' ? null : 'button'))
-    .attr('aria-label', (d) => d.kind === 'fact' ? null : d.kind === 'source' ? `Email: ${d.data.subject}` : d.kind === 'item' ? `${d.data.name}, ${inr(d.data.amount)}` : d.label);
-  nd.filter((d) => d.risk || d.kind === 'person').append('circle').attr('class', 'halo').attr('r', (d) => d.r * 1.8).attr('fill', (d) => d.color).style('transform-box', 'fill-box').style('transform-origin', 'center').style('opacity', .25);
-  nd.append('circle').attr('class', 'core').attr('r', (d) => d.r).attr('fill', (d) => d.color).attr('filter', (d) => (d.kind === 'fact' ? null : 'url(#glow)'));
-  nd.filter((d) => d.kind === 'person').append('text').attr('text-anchor', 'middle').attr('dy', 4).style('font-weight', 700).style('fill', '#140C00').style('stroke', 'none').text((d) => d.data.initials);
-  nd.filter((d) => d.label && d.kind !== 'fact').append('text').attr('text-anchor', 'middle').attr('dy', (d) => d.r + 13).text((d) => d.label);
-
-  const sim = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id((d) => d.id).distance((l) => (l.kind === 'fact' ? 14 : l.kind === 'core' ? 62 : 80)).strength((l) => (l.kind === 'fact' ? 1 : .35)))
-    .force('charge', d3.forceManyBody().strength((d) => (d.kind === 'fact' ? -6 : -120)))
-    .force('collide', d3.forceCollide().radius((d) => (d.kind === 'fact' ? d.r + 1 : d.kind === 'source' ? d.r + 6 : d.r + 26)).strength(.9))
-    .force('x', d3.forceX(330).strength(.05))
-    .force('y', d3.forceY(205).strength(.07))
-    .on('tick', () => {
-      nodes.forEach((n) => {
-        // keep every neuron inside the brain outline: pull it toward the centre until it is
-        const pad = n.kind === 'fact' ? 6 : n.r + 14;
-        for (let i = 0; i < 12 && !(shellEl.isPointInFill(pt(n.x, n.y)) && shellEl.isPointInFill(pt(n.x, n.y + pad)) && shellEl.isPointInFill(pt(n.x - pad * 2, n.y)) && shellEl.isPointInFill(pt(n.x + pad * 2, n.y)) && shellEl.isPointInFill(pt(n.x, n.y - pad))); i++) {
-          n.x += (330 - n.x) * 0.08; n.y += (215 - n.y) * 0.08;
-        }
-        n.y = Math.min(n.y, n.kind === 'fact' ? 335 : 316);
-      });
-      lk.attr('x1', (d) => d.source.x).attr('y1', (d) => d.source.y).attr('x2', (d) => d.target.x).attr('y2', (d) => d.target.y);
-      nd.attr('transform', (d) => `translate(${d.x},${d.y})`);
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.16, 'rgba(255,255,255,.95)'); g.addColorStop(0.34, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  const paperTex = (color) => {
+    const c = document.createElement('canvas'); c.width = 96; c.height = 124; const x = c.getContext('2d'), css = '#' + new THREE.Color(color).getHexString();
+    x.fillStyle = '#FBF3E1'; x.beginPath(); x.roundRect(4, 4, 88, 116, 8); x.fill(); x.fillStyle = css; x.fillRect(16, 18, 40, 9);
+    x.fillStyle = 'rgba(40,30,12,.5)'; [42, 56, 70, 84].forEach((y, i) => x.fillRect(16, y, [64, 58, 64, 34][i], 5)); x.strokeStyle = css; x.lineWidth = 4; x.beginPath(); x.arc(70, 98, 9, 0, 7); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const M = {};
+  graph.nodes.forEach((n, i) => {
+    const g = new THREE.Group(), color = new THREE.Color(n.color); g.position.copy(n.at);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); glow.scale.setScalar(n.size * (n.kind === 'paper' ? 2.4 : 2)); g.add(glow);
+    let ring = null, sheet = null;
+    if (n.kind === 'person' || n.risk) { ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex(), color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); g.add(ring); }
+    if (n.kind === 'paper') { sheet = new THREE.Sprite(new THREE.SpriteMaterial({ map: paperTex(n.color), color: 0x8d8d8d, transparent: true, depthWrite: false })); sheet.scale.set(0.2, 0.258, 1); sheet.renderOrder = 4; g.add(sheet); }
+    world.add(g); M[n.id] = { n, g, glow, ring, sheet, lit: 1, hit: 0, born: arriving.has(n.id) ? -1 : 1, phase: i * 1.7, from: new THREE.Vector3(3.6 + (i % 3) * 0.7, 1.9 - (i % 4) * 0.9, 3.4) };
+  });
+  function ringTex() {
+    if (ringTex.t) return ringTex.t; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(64, 64, 56, 0, 7); x.stroke(); return (ringTex.t = new THREE.CanvasTexture(c));
+  }
+  const L = graph.links.map((l, i) => {
+    const a = byId[l.a].at, b = byId[l.b].at, mid = a.clone().add(b).multiplyScalar(0.5); mid.addScaledVector(mid.clone().setZ(mid.z + 0.6).normalize(), a.distanceTo(b) * 0.22);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: U.uTime, uLit: { value: 1 }, uDraw: { value: 1 }, uC: { value: new THREE.Color(l.color) }, uF: { value: l.faint ? 0.4 : 1 }, uS: { value: i * 0.37 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform float uTime,uLit,uDraw,uF,uS; uniform vec3 uC; varying vec2 vUv; void main(){ if(vUv.x>uDraw) discard; float q = fract(vUv.x*1.6 - uTime*.28 - uS); float p = smoothstep(.78,.97,q)*smoothstep(1.,.97,q); float a = (.2 + p*1.5) * uF * uLit; gl_FragColor = vec4(uC*a, a); }`,
     });
-  if (reduce) { sim.stop(); for (let i = 0; i < 300; i++) sim.tick(); sim.on('tick')(); }
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 44, l.faint ? 0.005 : 0.0085, 6, false), mat); world.add(m); return { ...l, mat };
+  });
 
-  // detail panel
-  const $ = (s) => document.querySelector(s);
-  const kv = (rows) => rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-  const select = (d) => {
-    nd.classed('sel', (n) => n === d);
-    lk.classed('hot', (l) => l.source === d || l.target === d);
-    if (d.kind === 'person') {
-      const its = ITEMS.filter((i) => i.ownerMemberId === d.id);
-      const inn = its.filter((i) => i.dir === 'in').reduce((a, i) => a + i.amount, 0), out = its.filter((i) => i.dir === 'out').reduce((a, i) => a + i.amount, 0);
-      $('[data-d-title]').textContent = d.data.name; $('[data-d-kind]').textContent = 'Person';
-      $('[data-d-sub]').textContent = d.data.shortLabelEn;
-      $('[data-d-kv]').innerHTML = kv([['Money in', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out', `<span class="num">${inr(out)}</span>`], ['Items tracked', its.length], ['Accounts', ACCOUNTS.filter((a) => a.holderId === d.id).map((a) => a.bank).join(', ') || 'None']]);
-    } else if (d.kind === 'account') {
-      $('[data-d-title]').textContent = d.data.bank; $('[data-d-kind]').textContent = 'Account';
-      $('[data-d-sub]').textContent = `Held by ${name(d.data.holderId)}. Number masked, ending ${d.data.last4}.`;
-      $('[data-d-kv]').innerHTML = kv([['Balance', `<span class="num">${inr(d.data.balance)}</span>`], ['Pays or receives', ITEMS.filter((i) => i.accountId === d.id).map((i) => i.name.split(',')[0]).join(', ') || 'Nothing yet']]);
-    } else if (d.kind === 'item') {
-      const it = d.data;
-      $('[data-d-title]').textContent = it.name; $('[data-d-kind]').textContent = it.dir === 'in' ? 'Money in' : 'Money out';
-      $('[data-d-sub]').textContent = it.explanationEn;
-      $('[data-d-kv]').innerHTML = kv([['Amount', `<span class="num">${inr(it.amount)}</span>`], ['Date', it.date], ['Owner', name(it.ownerMemberId)], ['From', it.provider], ['Status', it.status === 'paid' ? 'Done' : it.status === 'at_risk' ? 'Needs you' : 'Due'], ['Gemini quoted', `"${it.sourceQuotes.amount}"`]]);
-    } else if (d.kind === 'cupboard') {
-      const v = d.data.verdict, safe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-      $('[data-d-title]').textContent = v.title; $('[data-d-kind]').textContent = 'Paper';
-      $('[data-d-sub]').textContent = v.say;
-      $('[data-d-kv]').innerHTML = kv([['Amount', v.amount ? `<span class="num">${inr(v.amount)}</span>` : 'Not printed on it'], ['Next step', safe(v.next)], ['Found in', 'The family cupboard']]);
-    } else if (d.kind === 'source') {
-      $('[data-d-title]').textContent = d.data.subject; $('[data-d-kind]').textContent = 'Email';
-      $('[data-d-sub]').textContent = `${d.data.from.replace(/<.*>/, '').trim()}, ${d.data.date}. Masked before Gemini read it.`;
-      $('[data-d-kv]').innerHTML = kv([['Became', d.data.item ? ITEMS.find((i) => i.id === d.data.item)?.name : 'An action for Dad, no amount']]);
+  const composer = new addons.EffectComposer(renderer); renderer.setClearColor(0x000000, 1);
+  composer.addPass(new addons.RenderPass(scene, camera)); composer.addPass(new addons.UnrealBloomPass(new THREE.Vector2(300, 300), mini ? 0.3 : 0.34, 0.4, 0.42)); composer.addPass(new addons.OutputPass());
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+
+  const view = { yaw: -0.28, pitch: 0.1, ty: -0.28, tp: 0.1, vy: 0, dist: 8, td: 8, x: 0, tx: 0, idle: 0 };
+  let filter = 'all', gone = null, picked = null, hover = null, off = { x: 0, y: 0 };
+  function resize() {
+    const pr = Math.min(devicePixelRatio, small() ? 1.5 : 1.75); renderer.setPixelRatio(pr); renderer.setSize(W(), H(), false); composer.setPixelRatio(pr); composer.setSize(W(), H());
+    camera.aspect = W() / H(); camera.updateProjectionMatrix(); U.uPix.value = pr;
+    home();
+  }
+  const base = () => { const a = W() / H(); return mini ? Math.max(7.6, 11.4 / a) : a < 1.15 ? Math.max(8.4, 10.4 / a) : H() < 800 ? 9.7 : 8.8; };
+  function home() { view.td = base(); if (!picked) view.tx = off.x; }
+  const matches = (n) => filter === 'gone' ? n.kind === 'person' ? n.id !== gone.id : gone.tone.has(n.id) : filter === 'all' || (filter === 'needs' && n.risk) || (filter === 'papers' && n.kind === 'paper') || (filter === 'in' && n.dir === 'in' && n.kind !== 'person') || (filter === 'out' && n.dir === 'out' && n.kind !== 'person');
+  const near = (id) => new Set([id, ...graph.links.filter((l) => l.a === id || l.b === id).flatMap((l) => [l.a, l.b])]);
+  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+  function project(id) { const m = M[id]; m.g.getWorldPosition(tmp); const depth = tmp.z; tmp.project(camera); return { x: (tmp.x * 0.5 + 0.5) * W(), y: (-tmp.y * 0.5 + 0.5) * H(), depth, lit: m.lit * clamp(m.born) }; }
+  function pick(id, quiet) {
+    picked = id && M[id] ? id : null;
+    if (picked) { const p = M[id].n.at, yaw = -Math.atan2(p.x, p.z + 0.9) * 0.55; view.ty = view.yaw + Math.atan2(Math.sin(yaw - view.yaw), Math.cos(yaw - view.yaw)); view.tp = clamp(p.y * 0.22, -0.3, 0.35); view.td = base() * 0.84; view.idle = -6; }
+    else { view.td = base(); view.tp = 0.1; }
+    if (!quiet) onPick(picked ? M[id].n : null);
+  }
+
+  // drag to turn, tap to choose
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => { if (mini) return; drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (drag) {
+      const dx = e.clientX - drag.x; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true;
+      if (drag.moved) { view.ty += dx * 0.006; view.vy = dx * 0.006; view.tp = clamp(view.tp + (e.clientY - drag.y) * 0.003, -0.55, 0.6); view.idle = -4; } drag.x = e.clientX; drag.y = e.clientY; return;
+    }
+    if (mini) return; hover = hit(mx, my); canvas.style.cursor = hover ? 'pointer' : 'grab';
+  });
+  const end = (e) => { if (!drag) return; if (!drag.moved) { const r = canvas.getBoundingClientRect(); pick(hit(e.clientX - r.left, e.clientY - r.top)); } drag = null; };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', () => { drag = null; }); canvas.addEventListener('pointerleave', () => { hover = null; });
+  function hit(x, y) { let best = null, bd = 30; graph.nodes.forEach((n) => { const p = project(n.id); const d = Math.hypot(p.x - x, p.y - y) - (p.depth > 0 ? 4 : 0); if (d < bd && p.lit > 0.3) { bd = d; best = n.id; } }); return best; }
+
+  const clock = new THREE.Clock(); let visible = true, stop = false, landed = 0;
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.1), t = (U.uTime.value += dt);
+    if (U.uBorn.value < 1) U.uBorn.value = Math.min(1, U.uBorn.value + dt / 2.2);
+    view.idle += dt; if (!reduce && !drag) { if (view.idle > 0 && !picked) view.ty += Math.sin(t * 0.16) * dt * 0.07; view.ty += view.vy; view.vy *= 0.93; }
+    const k = reduce ? 1 : 1 - Math.exp(-5 * dt); view.yaw = lerp(view.yaw, view.ty, k); view.pitch = lerp(view.pitch, view.tp, k); view.dist = lerp(view.dist, view.td, k); view.x = lerp(view.x, off.x, k);
+    world.rotation.set(view.pitch, view.yaw, 0); const a = ease(U.uBorn.value);
+    camera.position.set(0, 0, view.dist + (1 - a) * 3); const span = Math.tan((camera.fov * Math.PI) / 360) * view.dist; world.position.set(view.x * span * camera.aspect, off.y * span, 0);
+    const focus = hover || picked, set = focus ? near(focus) : null;
+    Object.values(M).forEach((m) => {
+      if (m.born < 1) { m.born = Math.min(1, m.born + dt / 1.5); if (m.born >= 1) landed++; const q = ease(clamp(m.born)); m.g.position.lerpVectors(m.from, m.n.at, q); m.g.visible = m.born > 0; }
+      const want = (set ? (set.has(m.n.id) ? 1 : 0.16) : 1) * (matches(m.n) || (m.n.kind === 'person' && filter !== 'all' && false) ? 1 : 0.12); m.lit = lerp(m.lit, want, reduce ? 1 : 1 - Math.exp(-7 * dt)); m.hit = lerp(m.hit, m.n.id === focus ? 1 : 0, 1 - Math.exp(-9 * dt));
+      const s = m.n.size * (m.n.kind === 'paper' ? 2.4 : 2) * (1 + m.hit * 0.5 + Math.sin(t * 2 + m.phase) * 0.05); m.glow.scale.setScalar(s); m.glow.material.opacity = m.lit * a * (m.n.kind === 'paper' ? 0.35 : 0.85);
+      if (m.ring) { const p = (t * 0.45 + m.phase) % 1; m.ring.scale.setScalar(m.n.size * (1.3 + p * 2.2)); m.ring.material.opacity = (1 - p) * 0.5 * m.lit * a; }
+      if (m.sheet) { const z = (m.born < 1 ? 1 + (1 - clamp(m.born)) * 1.6 : 1) * (1 + m.hit * 0.35); m.sheet.scale.set(0.2 * z, 0.258 * z, 1); m.sheet.material.opacity = Math.max(0.1, m.lit) * a; m.sheet.material.rotation = Math.sin(t * 0.7 + m.phase) * 0.08; }
+    });
+    L.forEach((l) => { const b = Math.min(clamp((M[l.a].born - 0.75) * 4), clamp((M[l.b].born - 0.75) * 4)); l.mat.uniforms.uDraw.value = b * a; const on = set ? l.a === focus || l.b === focus : true; l.mat.uniforms.uLit.value = lerp(l.mat.uniforms.uLit.value, (on ? (set ? 1.7 : 1) : 0.12) * Math.max(0.14, Math.min(M[l.a].lit, M[l.b].lit)), k); });
+    world.updateMatrixWorld(true); camera.updateMatrixWorld(); composer.render(); onFrame(api);
+  }
+  const loop = () => renderer.setAnimationLoop(visible && !document.hidden && !stop ? frame : null);
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; loop(); }); io.observe(canvas); document.addEventListener('visibilitychange', loop);
+  new ResizeObserver(resize).observe(canvas);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop = true; loop(); document.documentElement.classList.add('no-gl'); });
+  const api = {
+    graph, project, pick, W, H, get picked() { return picked; }, get hover() { return hover; }, get landed() { return landed; },
+    setHover: (id) => { hover = id; }, setFilter: (f, g = null) => { filter = f; gone = g; Object.values(M).forEach((m) => { const c = f === 'gone' && g.tone.get(m.n.id) || m.n.color; m.glow.material.color.set(c); m.ring?.material.color.set(c); }); pick(null, true); }, setOffset: (x, y = 0) => { off = { x, y }; },
+    reset: () => { view.ty = -0.28; pick(null); }, replay: () => { if (reduce) return; let i = 0; Object.values(M).forEach((m) => { if (m.n.kind === 'paper') m.born = -0.25 * i++; }); },
+    front: (id) => { M[id].g.getWorldPosition(tmp2); return tmp2.z; },
+  };
+  let q = 0; arriving.forEach((id) => { if (M[id]) M[id].born = reduce ? 1 : -1.2 - 0.35 * q++; });
+  resize(); view.dist = view.td; loop(); return api;
+}
+
+/* ---------- the page ---------- */
+const $ = (s) => document.querySelector(s);
+const stage = $('[data-map]');
+if (stage) {
+  const papers = store.get('papers', []).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask');
+  const seen = new Set(store.get('mapSeen', [])), fresh = new Set(papers.map((p) => 'paper-' + p.id).filter((id) => !seen.has(id)));
+  const toCheck = papers.filter((p) => p.verdict.bucket === 'check').reduce((a, p) => a + (p.verdict.amount || 0), 0);
+  const labels = $('[data-labels]'), btn = {}, kv = (r) => r.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const panel = { t: $('[data-d-title]'), s: $('[data-d-sub]'), kv: $('[data-d-kv]'), a: $('[data-d-act]'), p: $('[data-panel]') };
+  const money = (n, cls = '') => `<span class="mono ${cls}">${inr(n)}</span>`;
+
+  const known = ACCOUNTS.reduce((a, x) => a + x.balance, 0) + ITEMS.reduce((a, i) => a + (i.currentValue ?? 0), 0);
+  const call = (id) => ({ alex: 'you', maria: 'Mom', david: 'Dad' })[id] ?? memberName(id);
+  const without = (id) => {
+    const h = handover(id, papers), next = id === 'maria' ? 'Dad' : 'Mom', who = call(id), were = who === 'you' ? 'you weren’t' : `${who} weren’t`;
+    const tone = new Map([...h.open.map((a) => [a.id, COL.risk]), ...h.blank.map((p) => ['paper-' + p.id, COL.risk]), ...h.ready.map((a) => [a.id, COL.in]), ...h.named.map((p) => ['paper-' + p.id, COL.in]), ...h.unknown.map((p) => ['paper-' + p.id, COL.out]), ...h.payments.map((i) => [i.id, COL.out]), ...h.income.map((i) => [i.id, COL.out])]);
+    filterNow = 'gone'; map?.setFilter('gone', { id, tone }); document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === 'gone'))); Object.values(btn).forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    panel.t.textContent = `If ${were} here`; panel.p.scrollTop = 0;
+    panel.s.textContent = h.openTotal ? `${next} would have to prove a claim to ${inr(h.openTotal)}, because no nominee is written on it. Adding one now avoids that.` : 'Every account has a nominee, so the family could reach the money.';
+    const steps = [...h.open.map((a) => `Add ${next} as nominee at ${a.bank}`), ...h.blank.map((p) => `Ask about the nominee on the ${p.verdict.title.toLowerCase().startsWith('fixed') ? 'old deposit' : PAPER[p.paper.kind].toLowerCase()}`), ...(h.payments.length ? [`Show ${next} the ${h.payments.length} bill${h.payments.length > 1 ? 's' : ''} paid from this account`] : []), ...(h.namedHere.length && !h.open.length ? [`Name a second nominee where only ${who === 'you' ? 'you are' : who + ' is'} named`] : [])].slice(0, 3);
+    panel.kv.innerHTML = kv([['No nominee yet', money(h.openTotal, h.openTotal ? 'amt-due' : '')], ['Family can reach', money(h.readyTotal, 'amt-in')], ...(h.unknown.length ? [['Nominee not shown', `${h.unknown.length} paper${h.unknown.length > 1 ? 's' : ''}`]] : []), ['Payments to move', h.payments.length ? money(h.payments.reduce((a, i) => a + i.amount, 0)) : 'None'], ...(h.income.length ? [['Income that changes', money(h.income.reduce((a, i) => a + i.amount, 0))]] : [])])
+      + (steps.length ? `<div class="todo"><dt>Fix it while everyone is here</dt><dd><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></dd></div>` : '');
+    panel.a.innerHTML = `${id === 'david' ? '<a class="b b-main" href="parent.html">Show Dad his step, in Hindi</a>' : ''}<button class="b b-line" type="button" data-back>See the whole family</button>`;
+  };
+  const overview = () => {
+    const sum = (d) => ITEMS.filter((i) => i.dir === d).reduce((a, i) => a + i.amount, 0);
+    panel.t.textContent = papers.length ? (fresh.size ? `${fresh.size} paper${fresh.size > 1 ? 's' : ''} joined the family` : 'The Sharma family') : 'The Sharma family';
+    panel.s.textContent = papers.length ? (toCheck ? `${inr(toCheck)} was sitting in the cupboard, in no inbox and no app. Tap a paper to see who does what next.` : 'Every paper is safe and kept with the family.') : 'Everything here came from the family’s mail. The cupboard is still dark: no app has ever seen what is inside it.';
+    panel.kv.innerHTML = kv([...(papers.length ? [['Found in the cupboard', money(toCheck, 'amt-due')]] : []), ['Savings already known', money(known)], ['Money in this month', money(sum('in'), 'amt-in')], ['Money out this month', money(sum('out'))]]);
+    panel.a.innerHTML = papers.length ? '<a class="b b-main" href="ask.html?q=cupboard">Ask about these papers</a><a class="b b-line" href="papers.html">Show another paper</a>' : '<a class="b b-main" href="papers.html">Open the cupboard</a>';
+  };
+  const describe = (n) => {
+    panel.p.scrollTop = 0; Object.entries(btn).forEach(([id, b]) => b.setAttribute('aria-pressed', String(!!n && id === n.id)));
+    if (!n) { overview(); return; }
+    const d = n.data, back = '<button class="b b-line" type="button" data-back>See the whole family</button>';
+    if (n.kind === 'person') {
+      const its = ITEMS.filter((i) => i.ownerMemberId === n.id), mine = map ? map.graph.nodes.filter((x) => x.kind === 'paper' && x.owner === n.id) : [], sum = (q) => its.filter((i) => i.dir === q).reduce((a, i) => a + i.amount, 0);
+      panel.t.textContent = n.id === 'alex' ? `${d.name} (you)` : `${d.name} (${n.label})`; panel.s.textContent = { alex: 'In London. Looks after the family’s money from far away.', maria: 'Back home in Pune.', david: 'Back home in Pune. Most of the cupboard is in his name.', sam: 'At college in Bengaluru.' }[n.id] ?? d.shortLabelEn;
+      panel.kv.innerHTML = kv([['Money in', money(sum('in'), 'amt-in')], ['Money out', money(sum('out'))], ['Accounts', esc(ACCOUNTS.filter((a) => a.holderId === n.id).map((a) => a.bank).join(', ') || 'None')], ...(mine.length ? [['From the cupboard', `${mine.length} paper${mine.length > 1 ? 's' : ''}`]] : [])]); panel.a.innerHTML = `<button class="b b-main" type="button" data-without="${n.id}">What if ${call(n.id) === 'you' ? 'you weren’t' : call(n.id) + ' weren’t'} here?</button>` + back;
+    } else if (n.kind === 'account') {
+      panel.t.textContent = d.bank; panel.s.textContent = `Held by ${memberName(d.holderId)}. The number is hidden, ending ${d.last4}.`;
+      panel.kv.innerHTML = kv([['Balance', money(d.balance)], ['Nominee', d.nominee ? esc(call(d.nominee) === 'you' ? 'You' : call(d.nominee)) : '<span class="amt-due">Not set</span>'], ['Pays or receives', esc(ITEMS.filter((i) => i.accountId === d.id).map((i) => i.name.split(',')[0]).join(', ') || 'Nothing yet')]]); panel.a.innerHTML = back;
+    } else if (n.kind === 'paper') {
+      const v = d.verdict; panel.t.textContent = v.title; panel.s.textContent = v.say;
+      panel.kv.innerHTML = kv([['Amount', v.amount ? money(v.amount, v.bucket === 'check' ? 'amt-due' : '') : 'Not printed on it'], ['Next step', esc(v.next)], ['Found in', 'The family cupboard'], ...(d.paper.quotes?.maturityAmount || d.paper.quotes?.amount ? [['On the paper', `“${esc(d.paper.quotes.maturityAmount || d.paper.quotes.amount)}”`]] : [])]); panel.a.innerHTML = '<a class="b b-main" href="ask.html?q=cupboard">Ask about it</a>' + back;
+    } else {
+      panel.t.textContent = d.name; panel.s.textContent = d.explanationEn;
+      panel.kv.innerHTML = kv([['Amount', money(d.amount, d.dir === 'in' ? 'amt-in' : '')], ['Whose', esc(memberName(d.ownerMemberId))], ['From', esc(d.provider)], ['Status', d.status === 'paid' ? 'Done' : d.status === 'at_risk' ? 'Needs someone' : 'Due'], ['In the email', `“${esc(d.sourceQuotes.amount)}”`]]);
+      panel.a.innerHTML = (n.id === 'ptax' ? '<a class="b b-main" href="pay.html">Pay for Mom</a>' : '<a class="b b-line" href="reads.html">See the email</a>') + back;
     }
   };
-  nd.filter((d) => d.kind !== 'fact').on('click', (_e, d) => select(d)).on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(d); } });
-  const drag = d3.drag().on('start', (e, d) => { if (!e.active) sim.alphaTarget(.2).restart(); d.fx = d.x; d.fy = d.y; }).on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; }).on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = d.fy = null; });
-  if (!reduce) nd.filter((d) => d.kind !== 'fact').call(drag);
+  panel.a.addEventListener('click', (e) => { const w = e.target.closest('[data-without]'); if (w) { map?.pick(null, true); without(w.dataset.without); } if (e.target.closest('[data-back]')) showAll(); });
+  const showAll = () => { filterNow = 'all'; map?.setFilter('all'); document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === 'all'))); describe(null); };
 
-  // overview numbers
-  const inn = ITEMS.filter((i) => i.dir === 'in').reduce((a, i) => a + i.amount, 0);
-  const out = ITEMS.filter((i) => i.dir === 'out').reduce((a, i) => a + i.amount, 0);
-  $('[data-d-kv]').innerHTML = kv([['Money in', `<span class="num" style="color:var(--ok)">${inr(inn)}</span>`], ['Money out', `<span class="num">${inr(out)}</span>`], ['Needs you', `${ITEMS.filter((i) => i.status === 'at_risk' || (i.status === 'due' && !i.autoDebit)).length} items`], ['Sources', `${INBOX.length} emails, all masked${papers.length ? `, ${papers.length} papers` : ''}`]]);
-  $('[data-st="items"]').textContent = ITEMS.length; $('[data-st="emails"]').textContent = INBOX.length;
-
-  // typed questions, answered by Gemini from the family records
-  const ans = $('[data-d-answer]');
-  document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', async () => {
-    ans.textContent = 'Asking Gemini…';
-    try {
-      const r = await fetch('/api/family/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: b.dataset.q, language: 'en' }) });
-      const d = await r.json();
-      ans.textContent = `${d.answer || d.error || 'No answer.'}${d.source ? ` (${d.source})` : ''}`;
-    } catch { ans.textContent = 'Could not reach Saarthi. Try again.'; }
-  }));
+  let tick = 0; const shown = new Set();
+  const place = (m) => {
+    const wide = m.W() > 900, limit = wide ? 99 : 8;
+    const pts = m.graph.nodes.map((n) => ({ n, p: m.project(n.id) }));
+    if (tick++ % 8 === 0) { // choose which names fit, most important first
+      shown.clear(); const boxes = [], focus = m.hover || m.picked, order = [...pts].sort((a, b) => (b.n.id === focus) - (a.n.id === focus) || a.n.rank - b.n.rank || b.p.depth - a.p.depth);
+      for (const { n, p } of order) {
+        if (shown.size >= limit || p.lit < 0.5 || (n.rank > 2 && !focus && filterNow === 'all' && !wide)) continue;
+        const w = btn[n.id].offsetWidth || 80, b = { x: p.x - w / 2 - 5, y: p.y + 12, w: w + 10, h: 25 };
+        if (b.x < 2 || b.x + b.w > m.W() - 2 || b.y > m.H() - 24 || boxes.some((o) => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y)) continue;
+        boxes.push(b); shown.add(n.id);
+      }
+    }
+    pts.forEach(({ n, p }) => { const b = btn[n.id], on = shown.has(n.id); b.style.transform = `translate3d(${p.x}px,${p.y + (n.kind === 'paper' ? 22 : n.kind === 'person' ? 17 : 11)}px,0) translateX(-50%)`; b.style.opacity = on ? clamp(p.lit * (0.72 + p.depth * 0.22), 0.15, 1) : 0; b.style.pointerEvents = on ? 'auto' : 'none'; });
+  };
+  let filterNow = 'all', map = null;
+  const g = familyGraph();
+  g.nodes.sort((a, b) => a.rank - b.rank).forEach((n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = `ml ml-${n.kind}${n.risk ? ' ml-risk' : ''}`; b.textContent = n.label; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', `${n.label}${n.data.amount ? ', ' + inr(n.data.amount) : n.data.verdict?.amount ? ', ' + inr(n.data.verdict.amount) : ''}${n.risk ? ', needs someone' : ''}`);
+    b.addEventListener('click', () => (map ? map.pick(n.id) : describe(n))); b.addEventListener('focus', () => map?.setHover(n.id)); b.addEventListener('blur', () => map?.setHover(null)); b.addEventListener('pointerenter', () => map?.setHover(n.id)); b.addEventListener('pointerleave', () => map?.setHover(null));
+    labels.append(b); btn[n.id] = b;
+  });
+  map = createFamilyMap(stage, { onPick: describe, onFrame: place, arriving: fresh });
+  if (!map) document.documentElement.classList.add('no-gl');
+  const fit = () => map?.setOffset(innerWidth > 1000 ? -0.2 : 0, innerWidth > 1000 ? -0.07 : 0.02); fit(); addEventListener('resize', fit);
+  document.querySelectorAll('[data-filter]').forEach((b) => {
+    if (b.dataset.filter === 'gone') { b.addEventListener('click', () => without('david')); return; }
+    const c = g.nodes.filter((n) => ({ needs: n.risk, papers: n.kind === 'paper', in: n.dir === 'in' && n.kind !== 'person', out: n.dir === 'out' && n.kind !== 'person' })[b.dataset.filter]).length; if (b.dataset.filter !== 'all') b.append(Object.assign(document.createElement('span'), { className: 'mono', textContent: ` ${c}` })); if (b.dataset.filter === 'papers' && !c) b.hidden = true;
+    b.addEventListener('click', () => { filterNow = b.dataset.filter; document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); map?.setFilter(filterNow); describe(null); });
+  });
+  const again = $('[data-replay]'); if (again) { again.hidden = !papers.length || !map; again.addEventListener('click', () => { map.pick(null); map.replay(); }); }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') map?.pick(null); });
+  overview(); const ask = new URLSearchParams(location.search).get('without'); if (MEMBERS.some((m) => m.id === ask)) without(ask);
+  store.set('mapSeen', papers.map((p) => 'paper-' + p.id));
 }
+/* a small live copy for the Family page */
+const mini = $('[data-map-mini]');
+if (mini) createFamilyMap(mini, { mini: true });

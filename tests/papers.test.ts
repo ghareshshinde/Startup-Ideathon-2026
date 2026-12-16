@@ -8,7 +8,7 @@ import { PaperDetector } from '../src/engine/paperDetector.ts';
 
 const today = '2026-12-18';
 const f = (o: Record<string, unknown>, unsure: string[] = []): PaperFields => cleanFields(o, unsure);
-const fd = { kind: 'fixed_deposit', issuer: 'Harbour Bank', holder: 'David Carter', amount: 200000, maturityAmount: 244478, keyDate: '2024-03-12', nominee: 'blank', refTail: 'FD-7714' };
+const fd = { kind: 'fixed_deposit', issuer: 'Harbour Bank', holder: 'Rajesh Sharma', amount: 200000, maturityAmount: 244478, keyDate: '2024-03-12', nominee: 'blank', refTail: 'FD-7714' };
 
 test('a matured deposit is money to check, never money held', () => {
   const v = judgePaper(f(fd), today);
@@ -89,9 +89,9 @@ test('two pale papers that look alike are both read, a shaky hand is not', () =>
 });
 
 test('printed titles and capitals never reach the next step', () => {
-  const p = cleanFields({ ...SAMPLE('fd'), issuer: 'HARBOUR BANK', holder: 'Mr. DAVID CARTER' });
-  assert.equal(p.holder, 'David Carter'); assert.equal(p.issuer, 'Harbour Bank');
-  assert.match(judgePaper(p, '2026-12-16').next, /^David takes/);
+  const p = cleanFields({ ...SAMPLE('fd'), issuer: 'HARBOUR BANK', holder: 'Mr. RAJESH SHARMA' });
+  assert.equal(p.holder, 'Rajesh Sharma'); assert.equal(p.issuer, 'Harbour Bank');
+  assert.match(judgePaper(p, '2026-12-16').next, /^Rajesh takes/);
   assert.equal(cleanFields({ kind: 'bill', issuer: 'LIC', holder: 'SMT MARIA CARTER' }).issuer, 'LIC');
 });
 test('a value two readings disagree on is asked about, not used', () => {
@@ -117,7 +117,7 @@ for (const c of CASES) {
     assert.doesNotMatch(all, /undefined|null|NaN/);
     assert.ok(/[ऀ-ॿ]/.test(v.nextHi), 'Hindi next step');
     const named = [c.paper.holder, c.paper.issuer, c.helper].join(' ');
-    for (const n of ['Alex', 'Dad']) if (!named.includes(n)) assert.ok(!all.includes(n), `${n} is from the demo family`);
+    for (const n of ['Arjun', 'Dad']) if (!named.includes(n)) assert.ok(!all.includes(n), `${n} is from the demo family`);
   });
 }
 test('a typed answer finishes the paper, nonsense does not', () => {
