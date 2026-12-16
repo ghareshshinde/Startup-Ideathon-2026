@@ -88,7 +88,8 @@ export function registerPaperDrawer(app: Express, createClient: () => GoogleGenA
     const known: KnownItem[] = (Array.isArray(req.body?.known) ? req.body.known : []).slice(0, 60)
       .filter((k: KnownItem) => k && typeof k.name === 'string' && typeof k.provider === 'string' && typeof k.amount === 'number')
       .map((k: KnownItem) => ({ name: k.name.slice(0, 80), provider: k.provider.slice(0, 80), amount: k.amount }));
-    const reply = (paper: PaperFields, readBy: 'gemini' | 'sample') => res.json({ paper, verdict: judgePaper(paper, today, seen, known), readBy });
+    const helper = typeof req.body?.helper === 'string' && req.body.helper.trim() ? req.body.helper.trim().slice(0, 40) : undefined;
+    const reply = (paper: PaperFields, readBy: 'gemini' | 'sample') => res.json({ paper, verdict: judgePaper(paper, today, seen, known, helper), readBy });
 
     const image = parseImage(req.body?.image);
     const sample = SAMPLE_PAPERS.find((s) => s.id === req.body?.sampleId);

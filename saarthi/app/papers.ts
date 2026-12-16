@@ -3,13 +3,13 @@
  * hands and speaks the result; if it can't connect, the browser's own voice reads the same words. */
 import './dates';
 import { PaperDetector, toGray } from '../../src/engine/paperDetector';
-import { rupees, samePaper, totals, type PaperFields, type Verdict } from '../../src/engine/paperVerdict';
+import { answer, judgePaper, rupees, samePaper, totals, type Missing, type PaperFields, type Verdict } from '../../src/engine/paperVerdict';
 import { SAMPLE_PAPERS } from '../../src/engine/samplePapers';
 import { paperUrl } from '../../src/engine/samplePaperArt';
 import { connectEphemeralLiveSession, type EphemeralLiveHandle } from '../../src/services/liveVoiceClient';
 import { computeRmsLevel, createSafeAudioContext, downsampleTo16k, float32ToPcm16Base64, GaplessPcmPlayer } from '../../src/services/liveAudio';
 import type { HouseholdSnapshot } from '../../src/types/money';
-import { ITEMS, TODAY, snapshot, store } from './family-data.js';
+import { ITEMS, MEMBERS, TODAY, snapshot, store } from './family-data.js';
 
 type Found = { id: number; paper: PaperFields; verdict: Verdict; readBy: 'gemini' | 'sample' };
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -30,6 +30,15 @@ const setState = (t: string) => { if (stateEl.textContent !== t) stateEl.textCon
 const tagOf: Record<Verdict['bucket'], [string, string]> = { in: ['tag-ok', 'Coming in'], out: ['tag', 'Going out'], held: ['tag-info', 'Safe'], check: ['tag-warn', 'Check this'], ask: ['tag-warn', "Couldn't read it all"] };
 const FIELD: Record<string, string> = { amount: 'Amount', maturityAmount: 'Maturity amount', keyDate: 'Date', lastEntryDate: 'Last entry', units: 'Shares', nominee: 'Nominee' };
 
+const KNOWN = ITEMS.map((i: { name: string; provider: string; amount: number }) => ({ name: i.name, provider: i.provider, amount: i.amount }));
+/** The relative who deals with letters and forms: the person using the app. */
+const HELPER: string | undefined = MEMBERS.find((m: { relationKey: string }) => m.relationKey === 'you')?.name;
+const ASK: Record<Missing, [string, string]> = { amount: ['Amount in rupees', 'रकम, रुपयों में'], maturityAmount: ['Maturity amount in rupees', 'मैच्योरिटी की रकम, रुपयों में'], units: ['Number of shares', 'शेयरों की संख्या'], keyDate: ['Maturity date', 'मैच्योरिटी की तारीख'], lastEntryDate: ['Date of the last entry', 'आख़िरी एंट्री की तारीख'] };
+const fixForm = (id: number, m: Missing) => {
+  const date = m === 'keyDate' || m === 'lastEntryDate';
+  return `<form class="pp-fix" data-fix="${id}" novalidate><label for="fix-${id}">${ASK[m][lang === 'hi' ? 1 : 0]}</label><input class="input" id="fix-${id}" name="v" ${date ? 'type="date"' : 'inputmode="numeric" autocomplete="off"'} aria-describedby="fix-e-${id}"><button class="b b-line" type="submit">${lang === 'hi' ? 'सेव करें' : 'Save'}</button><p class="pp-fix-e" id="fix-e-${id}" role="alert"></p></form>`;
+};
+
 /* ---------- list ---------- */
 function paint() {
   const t = totals(found.map((f) => f.verdict));
@@ -42,8 +51,8 @@ function paint() {
     const tag = v.duplicateOf ? ['tag-info', 'Counted once'] : tagOf[v.bucket];
     return `<li><span class="pp-t">${esc(v.title)}</span><span class="mono">${v.amount === null ? '' : esc(rupees(v.amount))}</span>
       <p class="pp-say" lang="${lang}">${esc(lang === 'hi' ? v.sayHi : v.say)}</p>
-      ${v.next === 'Nothing to do.' ? '' : `<p class="pp-next"><b>Next:</b> ${esc(v.next)}</p>`}
-      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
+      ${v.missing ? fixForm(id, v.missing) : v.next === 'Nothing to do.' ? '' : `<p class="pp-next" lang="${lang}"><b>${lang === 'hi' ? 'अगला कदम:' : 'Next:'}</b> ${esc(lang === 'hi' ? v.nextHi ?? v.next : v.next)}</p>`}
+      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
   }).join('');
 }
 $('[data-list]').addEventListener('click', (e) => {
@@ -52,6 +61,18 @@ $('[data-list]').addEventListener('click', (e) => {
   found = found.filter((f) => f.id !== Number(b.dataset.x));
   $('[data-save-msg]').textContent = '';
   detector.forget(); paint();
+});
+$('[data-list]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const form = e.target as HTMLFormElement, f = found.find((x) => x.id === Number(form.dataset.fix));
+  if (!f?.verdict.missing) return;
+  const input = form.elements.namedItem('v') as HTMLInputElement, fixed = answer(f.paper, f.verdict.missing, input.value);
+  if (!fixed) {
+    form.querySelector('.pp-fix-e')!.textContent = lang === 'hi' ? 'यह ठीक नहीं लग रहा। कागज़ पर जैसा लिखा है, वैसा भरिए।' : "That doesn't look right. Enter it as it is printed on the paper.";
+    input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+  }
+  f.paper = fixed; f.verdict = judgePaper(fixed, TODAY, found.filter((x) => x !== f).map((x) => x.paper), KNOWN, HELPER);
+  $('[data-save-msg]').textContent = ''; paint(); speak(f.verdict);
 });
 $('[data-save]').addEventListener('click', () => {
   store.set('papers', found);
@@ -97,7 +118,7 @@ async function read(image: string, sampleId?: string): Promise<boolean> {
   try {
     const r = await fetch('/api/papers/read', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image, sampleId, today: TODAY, seen: found.map((f) => f.paper), known: ITEMS.map((i: { name: string; provider: string; amount: number }) => ({ name: i.name, provider: i.provider, amount: i.amount })) }),
+      body: JSON.stringify({ image, sampleId, today: TODAY, seen: found.map((f) => f.paper), known: KNOWN, helper: HELPER }),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'That photo could not be read. Try again.');

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanFields, disagreements, judgePaper, rupees, span, totals, type PaperFields } from '../src/engine/paperVerdict.ts';
+import { readFileSync } from 'node:fs';
+import { answer, cleanFields, disagreements, judgePaper, rupees, span, totals, type PaperFields } from '../src/engine/paperVerdict.ts';
 import { SAMPLE_PAPERS } from '../src/engine/samplePapers.ts';
 const SAMPLE = (id: string) => SAMPLE_PAPERS.find((x) => x.id === id)!.fields;
 import { PaperDetector } from '../src/engine/paperDetector.ts';
@@ -104,4 +105,28 @@ test('an unclear maturity amount is asked, never replaced by the deposit amount'
     const v = judgePaper(cleanFields(SAMPLE(id), ['maturityAmount']), '2026-12-16');
     assert.equal(v.bucket, 'ask'); assert.equal(v.amount, null);
   }
+});
+
+/* Shared cases: plain JSON, so the main Saarthi app can prove its own copy of these rules against the same file. */
+const CASES = JSON.parse(readFileSync(new URL('../src/engine/paperCases.json', import.meta.url), 'utf8'));
+for (const c of CASES) {
+  test(`case: ${c.name}`, () => {
+    const v = judgePaper(f(c.paper, c.unsure), c.today, [], [], c.helper);
+    for (const k of Object.keys(c.expect)) assert.equal(v[k as keyof typeof v], c.expect[k], k);
+    const all = [v.say, v.sayHi, v.next, v.nextHi].join(' ');
+    assert.doesNotMatch(all, /undefined|null|NaN/);
+    assert.ok(/[ऀ-ॿ]/.test(v.nextHi), 'Hindi next step');
+    const named = [c.paper.holder, c.paper.issuer, c.helper].join(' ');
+    for (const n of ['Alex', 'Dad']) if (!named.includes(n)) assert.ok(!all.includes(n), `${n} is from the demo family`);
+  });
+}
+test('a typed answer finishes the paper, nonsense does not', () => {
+  const p = f({ ...fd, maturityAmount: null, amount: 244478 }, ['amount']);
+  assert.equal(judgePaper(p, today).missing, 'amount');
+  for (const bad of ['', 'abc', '-5', '0']) assert.equal(answer(p, 'amount', bad), null);
+  const done = answer(p, 'amount', '₹2,44,478')!;
+  const v = judgePaper(done, today);
+  assert.deepEqual([v.bucket, v.amount, v.missing, done.typed, done.unsure], ['check', 244478, null, ['amount'], []]);
+  assert.equal(answer(p, 'keyDate', '2024-02-31'), null);
+  assert.equal(answer(p, 'units', '10.5'), null);
 });
