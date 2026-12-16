@@ -159,8 +159,8 @@ export function createMind(canvas, { graph = familyGraph(), mini = false, fill =
     const mid = rows.map((_, i) => i).sort((a, b) => Math.abs(a - (rows.length - 1) / 2) - Math.abs(b - (rows.length - 1) / 2));
     for (let k = 0; left > 0 && k < 60; k++) { const i = mid[k % mid.length]; if (c[i] < caps[i] || k > 30) { c[i]++; left--; } }
     if (fixed) { rows = fixed.map((_, i) => yc + B - (i + 0.5) * ((2 * B) / fixed.length)); fixed.forEach((f, i) => { c[i] = f.length; }); c.length = fixed.length; }
-    dense = ((2 * B) / rows.length) * u < 46;
-    let k = 0; rows.forEach((y, r) => { const wide = 2 * A * Math.sqrt(Math.max(0.12, 1 - ((y - yc) / (B * 1.22)) ** 2)), lw = fixed ? Math.min(labelW, (wide * u) / c[r]) : labelW, step = c[r] > 1 ? Math.max(wide / c[r], Math.min((wide * u - lw) / (c[r] - 1), labelW * 1.6) / u) : 0, col = 156 / u; for (let j = 0; j < c[r]; j++, k++) { const m = M[ids[k]]; if (!m) continue; m.want = 1; m.goal.set(dense && fixed ? (j - 0.5) * col : (j - (c[r] - 1) / 2) * step, y, ((j + r) % 2 ? 0.16 : -0.16)); } });
+    dense = ((2 * B) / rows.length) * u < 46 || (!!fixed && n > 6 && Math.max(...c) === 2); if (dense) rows = rows.map((y) => yc + (y - yc) * 0.86);
+    let k = 0; rows.forEach((y, r) => { const wide = 2 * A * Math.sqrt(Math.max(0.12, 1 - ((y - yc) / (B * 1.22)) ** 2)), lw = fixed ? Math.min(labelW, (wide * u) / c[r]) : labelW, step = c[r] > 1 ? Math.max(wide / c[r], Math.min((wide * u - lw) / (c[r] - 1), labelW * 1.6) / u) : 0, col = 152 / u; for (let j = 0; j < c[r]; j++, k++) { const m = M[ids[k]]; if (!m) continue; m.want = 1; m.goal.set(dense && fixed ? (j - 0.5) * col : (j - (c[r] - 1) / 2) * step, y, ((j + r) % 2 ? 0.16 : -0.16)); } });
   }
   const near = (id) => new Set([id, ...graph.links.filter((l) => l.a === id || l.b === id).flatMap((l) => [l.a, l.b])]);
   const tmp = new THREE.Vector3();
@@ -237,13 +237,13 @@ export function labelMind(host, graph, onPick, { amounts = true } = {}) {
     if (tick++ % 6 === 0) {
       host.classList.toggle('dense', m.dense); shown.clear(); const boxes = [], focus = m.hover || m.picked, order = pts.filter(({ p }) => p.lit > 0.4).sort((a, b) => (b.n.id === focus) - (a.n.id === focus) || a.n.rank - b.n.rank || b.p.depth - a.p.depth);
       for (const x of order) {
-        const { n, p } = x, w = btn[n.id].offsetWidth || 80, b = { x: p.x - (m.dense ? 64 : w / 2), y: p.y + drop(x), w, h: 22 };
+        const { n, p } = x, w = btn[n.id].offsetWidth || 80, b = { x: p.x - (m.dense ? 56 : w / 2), y: p.y + drop(x), w, h: 22 };
         const e = m.spread ? 5 : 0; // in a chosen set every name shows; neighbours may touch, never cover
         if (b.x < -4 || b.x + b.w > m.W() + 4 || b.y > m.H() - 20 || boxes.some((o) => b.x + e < o.x + o.w - e && b.x + b.w - e > o.x + e && b.y + e < o.y + o.h - e && b.y + b.h - e > o.y + e)) continue;
         boxes.push(b); shown.add(n.id);
       }
     }
-    pts.forEach((x) => { const b = btn[x.n.id], on = shown.has(x.n.id); b.style.transform = `translate3d(${x.p.x.toFixed(1)}px,${(x.p.y + drop(x)).toFixed(1)}px,0) translateX(${m.dense ? '-64px' : '-50%'})`; b.style.opacity = on ? (x.p.lit > 0.55 ? 1 : 0.5) : 0; b.style.visibility = on ? 'visible' : 'hidden'; });
+    pts.forEach((x) => { const b = btn[x.n.id], on = shown.has(x.n.id); b.style.transform = `translate3d(${x.p.x.toFixed(1)}px,${(x.p.y + drop(x)).toFixed(1)}px,0) translateX(${m.dense ? '-56px' : '-50%'})`; b.style.opacity = on ? (x.p.lit > 0.55 ? 1 : 0.5) : 0; b.style.visibility = on ? 'visible' : 'hidden'; });
   };
   return { btn, place };
 }
