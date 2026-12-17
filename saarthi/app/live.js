@@ -1,5 +1,6 @@
 /* Live wiring for the Saarthi workspace pages: Stripe checkout, signed webhook status,
  * usage meter, and Gemini reads and answers. */
+import { paperWorth } from '../../src/engine/paperVerdict.ts';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ICON = (id) => `<svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#${id}"/></svg>`;
@@ -156,7 +157,7 @@ if (thread) {
   const mic = $('.mic');
   const orb = () => window.__app?.orbs?.[0];
   const bubble = (who, html) => { const d = document.createElement('div'); d.className = `bubble ${who}`; d.innerHTML = html; thread.appendChild(d); d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return d; };
-  const cupboard = () => { try { return JSON.parse(localStorage.getItem('saarthi.papers') || '[]').filter((p) => p.verdict && !p.verdict.duplicateOf).map(({ paper, verdict: v }) => ({ title: v.title, holder: paper?.holder ?? '', amount: v.amount, check: v.bucket === 'check', say: v.say, next: v.next })); } catch { return []; } };
+  const cupboard = () => { try { return JSON.parse(localStorage.getItem('saarthi.papers') || '[]').filter((p) => p.verdict && !p.verdict.duplicateOf).map(({ paper, verdict: v }) => ({ title: v.title, holder: paper?.holder ?? '', amount: v.amount, worth: paperWorth(paper, v), check: v.bucket === 'check', say: v.say, next: v.next })); } catch { return []; } };
   const ask = async (q, lang) => {
     if (!q.trim()) return;
     bubble('me', `<span class="avatar sm" aria-hidden="true">A</span><div class="say"><span class="row-sub">You</span><p>${esc(q)}</p></div>`);

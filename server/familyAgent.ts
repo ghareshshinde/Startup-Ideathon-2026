@@ -9,6 +9,7 @@ import { Type, type GoogleGenAI } from '@google/genai';
 import type { Express } from 'express';
 import { guardEgress } from './security.ts';
 import { askLive, firstOf } from './geminiJson.ts';
+import { registerLetterWriter } from './letterWriter.ts';
 
 type ClientFactory = (apiVersion?: string) => GoogleGenAI;
 
@@ -29,7 +30,7 @@ export const NOMINEE_FACTS = `Accounts and nominees:
 - Harbour Bank, holder Mom, Rs 18,200, nominee Dad.
 - Campus Bank, holder Riya, Rs 9,400, nominee Mom.
 - Thames Bank (UK), holder Arjun, Rs 2,12,000, nominee Mom.
-Net worth: the family owns Rs 52,87,100 (family home in Pune Rs 48,00,000 as entered by the family, bank savings Rs 3,01,100, mutual fund Rs 1,86,000) and owes Rs 11,870 (Dad's card bill, no loans). Net worth Rs 52,75,230. This month Rs 84,800 comes in and Rs 1,30,319 goes out. Papers from the cupboard are not counted until confirmed.
+Net worth: the family owns Rs 52,87,100 (family home in Pune Rs 48,00,000 as entered by the family, bank savings Rs 3,01,100, mutual fund Rs 1,86,000) and owes Rs 11,870 (Dad's card bill, no loans). Net worth Rs 52,75,230 before any papers. This month Rs 84,800 comes in and Rs 1,30,319 goes out. Papers the family approved are added on top, see the papers list.
 If someone asks whether everything is in place for a family member: say which accounts and papers have no nominee yet and the one small form that fixes it. Keep it warm and practical. Never mention death or loss unless the person did. A nominee receives the money; who finally owns it can depend on a will. Source: the family's records.`;
 
 const READ_SCHEMA = {
@@ -54,7 +55,9 @@ const ASK_SCHEMA = {
   required: ['answer', 'answerEn', 'source'],
 };
 
-type CupboardPaper = { title: string; holder: string; amount: number | null; check: boolean; say: string; next: string };
+type CupboardPaper = { title: string; holder: string; amount: number | null; check: boolean; say: string; next: string; worth?: number };
+/** Net worth from the records above, before any papers. */
+const RECORDS_NET_WORTH = 5275230;
 const clip = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\r\n<>]+/g, ' ').trim().slice(0, n) : '');
 
 /** Papers the browser kept from the cupboard. Trusted only as text: length-capped and one line each. */
@@ -63,13 +66,15 @@ export function cleanPapers(raw: unknown): CupboardPaper[] {
   return raw.slice(0, 12).map((p) => ({
     title: clip(p?.title, 80), holder: clip(p?.holder, 60), check: p?.check === true, say: clip(p?.say, 400), next: clip(p?.next, 240),
     amount: typeof p?.amount === 'number' && Number.isFinite(p.amount) && p.amount >= 0 ? Math.round(p.amount) : null,
+    worth: typeof p?.worth === 'number' && Math.abs(p.worth) < 1e10 ? Math.round(p.worth) : 0,
   })).filter((p) => p.title);
 }
 const rs = (n: number) => `\u20b9${n.toLocaleString('en-IN')}`;
+const worthOf = (papers: CupboardPaper[]) => papers.reduce((a, p) => a + (p.worth ?? 0), 0);
 const toCheck = (papers: CupboardPaper[]) => papers.filter((p) => p.check).reduce((a, p) => a + (p.amount ?? 0), 0);
 export function cupboardFacts(papers: CupboardPaper[]): string {
   if (!papers.length) return 'Papers from the cupboard: none shown yet.';
-  return `Papers from the cupboard (${papers.length}). Total to check with a bank or person: ${rs(toCheck(papers))}.\n${papers
+  return `Papers from the cupboard (${papers.length}). Total to check with a bank or person: ${rs(toCheck(papers))}. Net worth now, with these papers counted at the amount printed on them and still to be confirmed: ${rs(RECORDS_NET_WORTH + worthOf(papers))}.\n${papers
     .map((p) => `- ${p.title}${p.holder ? `, in the name of ${p.holder}` : ''}${p.amount === null ? '' : `, ${rs(p.amount)}`}. ${p.say} Next step: ${p.next} Source: the paper itself.`).join('\n')}`;
 }
 
@@ -83,7 +88,11 @@ export function localAnswer(question: string, papers: CupboardPaper[]): { answer
     return say(`${papers.length} papers, with ${rs(toCheck(papers))} to check. Start with the ${top.title}${top.amount === null ? '' : ` for ${rs(top.amount)}`}: ${top.next}`, `${papers.length} कागज़ मिले, ${rs(toCheck(papers))} की जाँच करनी है। सबसे पहले: ${top.title}।`, 'The papers themselves');
   }
   if (has('in place', 'is mom covered', 'सब ठीक', 'सब तैयार')) return say("Almost. Dad's Northgate account, ₹61,500, has no nominee yet. Adding Mom takes one short form, by 20 Dec 2026.", 'लगभग सब तैयार है। पापा के Northgate खाते (₹61,500) में बस मम्मी को नॉमिनी जोड़ना है, 20 दिसंबर तक।', 'Northgate Bank email, 9 Dec 2026');
-  if (has('net worth', 'own', 'owe', 'कुल संपत्ति', 'नेट वर्थ')) return say('The family owns ₹52,87,100 and owes ₹11,870, so its net worth is ₹52,75,230.', 'परिवार के पास ₹52,87,100 हैं और ₹11,870 देने हैं। कुल नेट वर्थ ₹52,75,230 है।', "The family's records");
+  if (has('net worth', 'own', 'owe', 'कुल संपत्ति', 'नेट वर्थ')) {
+    const w = worthOf(papers), total = rs(RECORDS_NET_WORTH + w);
+    return w ? say(`The family's net worth is ${total}. That includes ${rs(w)} from papers you approved, which the bank still has to confirm.`, `परिवार की नेट वर्थ ${total} है। इसमें कागज़ों से मिले ${rs(w)} शामिल हैं, जिनकी बैंक से पुष्टि बाकी है।`, "The family's records and papers")
+      : say('The family owns ₹52,87,100 and owes ₹11,870, so its net worth is ₹52,75,230.', 'परिवार के पास ₹52,87,100 हैं और ₹11,870 देने हैं, यानी नेट वर्थ ₹52,75,230 है।', "The family's records");
+  }
   if (has('nominee', 'नॉमिनी')) return say("Dad's Northgate Bank savings account has no nominee. Add Mom by 20 Dec 2026.", 'पापा के Northgate Bank खाते में नॉमिनी नहीं है। 20 दिसंबर तक मम्मी को जोड़ें।', 'Northgate Bank email, 9 Dec 2026');
   if (has('electric', 'power', 'बिजली')) return say("₹3,240 on 18 Dec 2026, paid automatically from Dad's Northgate account.", '18 दिसंबर को ₹3,240, पापा के Northgate खाते से अपने आप कटेंगे।', 'City Power email, 4 Dec 2026');
   if (has('due', 'week', 'pay', 'health', 'insurance', 'renew', 'बीमा', 'पेमेंट')) return say("Mom's health cover renewal, about ₹24,560, is due 15 Dec 2026. Electricity, ₹3,240, goes out on 18 Dec 2026.", 'मम्मी के हेल्थ कवर का रिन्यूअल, करीब ₹24,560, 15 दिसंबर तक है। बिजली के ₹3,240 18 दिसंबर को कटेंगे।', 'Insurer email, 9 Dec 2026');
@@ -104,6 +113,7 @@ export function registerFamilyAI(app: Express, createClient: ClientFactory, mode
       return JSON.parse((r.text ?? '{}').trim());
     }],
   ]));
+  registerLetterWriter(app, ask);
   app.post('/api/family/read', async (req, res) => {
     const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 8000) : '';
     if (!text) {

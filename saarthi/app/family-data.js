@@ -1,6 +1,15 @@
 // Household records for the Saarthi workspace.
 // Arjun lives in London; Mom and Dad are back home in India; Riya is at college.
 // Dates move with the calendar, so "due in 3 days" is always true. Written against 12 Dec 2026.
+import { paperWorth } from '../../src/engine/paperVerdict.ts';
+export const store = {
+  get: (k, d) => { try { const v = localStorage.getItem('saarthi.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('saarthi.' + k, JSON.stringify(v)); } catch {} },
+};
+
+/** A person's own mail, read in this tab only. With it, the money map shows their money, not the sample family. */
+const mineNow = () => { try { return /\/brain\.html$/.test(location.pathname) && new URLSearchParams(location.search).has('me') ? JSON.parse(sessionStorage.getItem('saarthi.mine')) : null; } catch { return null; } };
+export const MINE = mineNow();
 const BASE = '2026-12-12';
 const iso = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
 export const TODAY = iso(new Date());
@@ -18,14 +27,14 @@ export const local = (n, cur) => {
   try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n * FX[cur]); } catch { return `${(n * FX[cur]).toFixed(2)} ${cur}`; }
 };
 
-export const MEMBERS = [
+export const MEMBERS = MINE ? [{ id: 'alex', name: 'You', relationKey: 'you', initials: 'Y', shortLabelEn: 'you', shortLabelHi: 'आप' }] : [
   { id: 'alex', name: 'Arjun', relationKey: 'you', initials: 'A', shortLabelEn: 'you, in London', shortLabelHi: 'आप, लंदन' },
   { id: 'maria', name: 'Sunita', relationKey: 'mummy', initials: 'M', shortLabelEn: 'Mom, back home', shortLabelHi: 'माँ' },
   { id: 'david', name: 'Rajesh', relationKey: 'papa', initials: 'D', shortLabelEn: 'Dad, back home', shortLabelHi: 'पापा' },
   { id: 'sam', name: 'Riya', relationKey: 'son_student', initials: 'R', shortLabelEn: 'Sister, at college', shortLabelHi: 'रिया' },
 ];
 
-export const ACCOUNTS = [
+export const ACCOUNTS = MINE ? [] : [
   { id: 'acc-david', holderId: 'david', bank: 'Northgate Bank', last4: '2219', balance: 61500, nominee: null },
   { id: 'acc-maria', holderId: 'maria', bank: 'Harbour Bank', last4: '7704', balance: 18200, nominee: 'david' },
   { id: 'acc-sam', holderId: 'sam', bank: 'Campus Bank', last4: '5512', balance: 9400, nominee: 'maria' },
@@ -34,7 +43,7 @@ export const ACCOUNTS = [
 
 const q = (amount, date) => ({ amount, date });
 // Money in and out this month. dir: in | out. status: paid | due | at_risk | expected
-export const ITEMS = [
+export const ITEMS = MINE ? MINE : [
   { id: 'ptax', category: 'Insurance', name: 'Family health cover renewal', provider: 'Mom’s insurer', amount: 24560, date: day('2026-12-15'), frequency: 'yearly', owner: 'Mother', ownerMemberId: 'maria', accountId: null, confidence: 0.96, sourceQuotes: q('USD 289.00', `${say('2026-12-15', { month: 'long' })}`), explanationEn: `$289 due ${say('2026-12-15', { year: undefined })}. Dad’s card was declined twice, so Arjun pays from London.`, explanationHi: `${hi('2026-12-15')} तक $289 भरना है।`, premium: 24560, cover: 500000, expiry: '2026-12-15', autoDebit: false, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
   { id: 'power', category: 'Due', name: 'Electricity bill, November', provider: 'City Power', amount: 3240, date: day('2026-12-18'), frequency: 'monthly', owner: 'Father', ownerMemberId: 'david', accountId: 'acc-david', confidence: 0.94, sourceQuotes: q('₹3,240', `${say('2026-12-18')}`), explanationEn: 'Auto-debit from Dad’s Northgate account.', explanationHi: 'पापा के खाते से अपने आप कटेगा।', autoDebit: true, isPaid: false, source: 'gmail', dir: 'out', status: 'due' },
   { id: 'stream', category: 'Due', name: 'StreamPlus subscription', provider: 'StreamPlus', amount: 649, date: day('2026-12-20'), frequency: 'monthly', owner: 'Mother', ownerMemberId: 'maria', accountId: 'acc-maria', confidence: 0.9, sourceQuotes: q('₹649', `${say('2026-12-20', { month: 'long', year: undefined })}`), explanationEn: 'Not used since September. Cancel before it renews.', explanationHi: 'सितंबर से इस्तेमाल नहीं हुआ।', autoDebit: true, isPaid: false, source: 'gmail', dir: 'out', status: 'at_risk' },
@@ -60,23 +69,31 @@ export function handover(id, papers = []) {
 }
 
 /** Things the family owns outside its bank accounts. */
-export const ASSETS = [
+export const ASSETS = MINE ? [] : [
   { id: 'home', name: 'Family home, Pune', ownerMemberId: 'david', amount: 4800000, note: 'Value entered by the family' },
   { id: 'fund', name: 'Bluechip Fund', ownerMemberId: 'maria', amount: ITEMS.find((i) => i.id === 'sip')?.currentValue ?? 0, note: 'Grows with the monthly SIP' },
 ];
 
-/** The family's money on one page. Plain sums, so every total matches the rows under it. */
-export function balanceSheet() {
+/** Papers the family has approved, with what each adds to net worth. */
+export const approvedPapers = () => (MINE ? [] : store.get('papers', [])).filter((p) => p.verdict && !p.verdict.duplicateOf && p.verdict.bucket !== 'ask').map((p) => ({ ...p, worth: paperWorth(p.paper, p.verdict) }));
+const holderId = (name) => MEMBERS.find((m) => name && m.name.toLowerCase() === String(name).trim().split(/\s+/)[0].toLowerCase())?.id ?? MEMBERS.at(MINE ? 0 : 2).id;
+
+/** The family's money on one page. Plain sums, so every total matches the rows under it.
+ *  Approved papers count from the moment they are approved, at the amount printed on them. */
+export function balanceSheet(papers = approvedPapers()) {
   const sum = (l) => l.reduce((t, x) => t + x.amount, 0), by = (a, b) => b.amount - a.amount;
-  const own = [...ASSETS.map((a) => ({ id: a.id, name: a.name, who: a.ownerMemberId, note: a.note, amount: a.amount })), ...ACCOUNTS.map((a) => ({ id: a.id, name: a.bank, who: a.holderId, note: `Savings, ending ${a.last4}`, amount: a.balance }))].sort(by);
-  const owe = ITEMS.filter((i) => i.category === 'Liability').map((i) => ({ id: i.id, name: i.name, who: i.ownerMemberId, note: `Due ${say(i.date, { year: undefined })}`, amount: i.outstanding ?? i.amount })).sort(by);
-  const flow = (dir) => ITEMS.filter((i) => i.dir === dir).map((i) => ({ id: i.id, name: i.name.replace(', November', ''), who: i.ownerMemberId, note: `${i.status === 'paid' || i.isPaid || i.incomeStatus === 'credited' ? (dir === 'in' ? 'Received' : 'Paid') : 'Due'} ${say(i.date, { year: undefined })}`, amount: i.amount })).sort(by);
-  const rows = { own, owe, in: flow('in'), out: flow('out') };
+  const when = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(Date.parse(d));
+  const paperRow = (p, note) => ({ id: 'paper-' + p.id, name: p.verdict.title, who: holderId(p.paper.holder), note, amount: Math.abs(p.worth), paper: true });
+  const plus = papers.filter((p) => p.worth > 0).map((p) => paperRow(p, 'From paper, still to confirm')), minus = papers.filter((p) => p.worth < 0).map((p) => paperRow(p, 'Paper bill'));
+  const own = [...ASSETS.map((a) => ({ id: a.id, name: a.name, who: a.ownerMemberId, note: a.note, amount: a.amount })), ...ACCOUNTS.map((a) => ({ id: a.id, name: a.bank, who: a.holderId, note: `Savings, ending ${a.last4}`, amount: a.balance })), ...plus].sort(by);
+  const owe = [...ITEMS.filter((i) => i.category === 'Liability').map((i) => ({ id: i.id, name: i.name, who: i.ownerMemberId, note: `Due ${when(i.date)}`, amount: i.outstanding ?? i.amount })), ...minus].sort(by);
+  const flow = (dir) => ITEMS.filter((i) => i.dir === dir).map((i) => ({ id: i.id, name: i.name.replace(', November', ''), who: i.ownerMemberId, note: `${i.status === 'paid' || i.isPaid || i.incomeStatus === 'credited' ? (dir === 'in' ? 'Received' : 'Paid') : dir === 'in' ? 'Expected' : 'Due'} ${when(i.date)}`, amount: i.amount }));
+  const rows = { own, owe, in: flow('in').sort(by), out: [...flow('out'), ...minus].sort(by) };
   const totals = Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, sum(v)]));
-  return { rows, totals, netWorth: totals.own - totals.owe, month: totals.in - totals.out };
+  return { rows, totals, netWorth: totals.own - totals.owe, month: totals.in - totals.out, fromPapers: sum(plus) - sum(minus) };
 }
 
-export const NET_WORTH = { assets: balanceSheet().totals.own, liabilities: balanceSheet().totals.owe, change: 38400 };
+export const NET_WORTH = { assets: balanceSheet([]).totals.own, liabilities: balanceSheet([]).totals.owe, change: 38400 };
 
 // Connected inbox messages. Sensitive identifiers are masked locally before processing.
 export const INBOX = [
@@ -100,8 +117,10 @@ export const INBOX = [
 
 // Snapshot shape the Gemini Live household tools expect.
 export function snapshot(language = 'en') {
+  const b = balanceSheet();
   return {
-    familyLabel: 'the Sharma family',
+    familyLabel: MINE ? 'your own money' : 'the Sharma family',
+    totals: { netWorth: inr(b.netWorth), weOwn: inr(b.totals.own), weOwe: inr(b.totals.owe), moneyInThisMonth: inr(b.totals.in), moneyOutThisMonth: inr(b.totals.out), addedByPapersStillToConfirm: inr(b.fromPapers) },
     members: MEMBERS,
     accounts: ACCOUNTS,
     items: ITEMS.map(({ dir, status, ...it }) => it),
@@ -111,8 +130,3 @@ export function snapshot(language = 'en') {
   };
 }
 
-const store = {
-  get: (k, d) => { try { const v = localStorage.getItem('saarthi.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set: (k, v) => { try { localStorage.setItem('saarthi.' + k, JSON.stringify(v)); } catch {} },
-};
-export { store };

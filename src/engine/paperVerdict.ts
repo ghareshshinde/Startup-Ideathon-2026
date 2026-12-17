@@ -237,6 +237,14 @@ export function judgePaper(p: PaperFields, todayISO: string, seen: PaperFields[]
   }
 }
 
+/** What an approved paper adds to the family's net worth, at the amount printed on it. A bill takes away.
+ * Cover that has not matured, shares with no price and copies of things already known add nothing. */
+export function paperWorth(p: PaperFields, v: Verdict): number {
+  if (v.amount === null || v.duplicateOf || v.bucket === 'ask' || p.kind === 'receipt') return 0;
+  if (p.kind === 'insurance_policy' && v.bucket === 'held') return 0;
+  return v.bucket === 'out' ? -v.amount : v.amount;
+}
+
 export interface DrawerTotals { in: number; out: number; held: number; check: number; unpriced: number; papers: number }
 /** Money to check is never added to money held: nobody has confirmed it is there. */
 export function totals(list: Verdict[]): DrawerTotals {

@@ -47,6 +47,7 @@ const css = `
 .sv-tool{align-self:flex-start;font:500 12px/1.3 var(--mono,monospace);color:#9aa3c4}
 .sv-hint{color:#9aa3c4;font-size:13.5px}
 .sv-hint ul{margin:8px 0 0;padding-left:18px}
+.sv-type{display:flex;gap:8px;padding:0 18px 12px}.sv-type input{flex:1;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(169,182,240,.25);color:#E9EDFB;font:400 16px var(--font,system-ui)}.sv-type input::placeholder{color:#AEB7D4}.sv-type button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#f2b65c;color:#0b1020;font:600 14px var(--font,system-ui);cursor:pointer}
 .sv-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px 16px;border-top:1px solid rgba(169,182,240,.12);font:500 12px/1.3 var(--mono,monospace);color:#9aa3c4}
 .sv-foot button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#E9EDFB;font:600 14px var(--font,system-ui);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.sv-panel{animation:none}.sv-fab,.sv-dot::after{transition:none}}
@@ -106,12 +107,19 @@ function openPanel() {
       <div class="sv-lang" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="hi" aria-pressed="false">हिं</button></div></div>
     <div class="sv-log" data-sv-log aria-live="polite">
       <div class="sv-hint">Ask about your finances or your family's money, in English or Hindi. Try:
-        <ul><li>What needs me this week?</li><li>What did we find in the cupboard?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
+        <ul><li>Show me what we owe</li><li>What needs me this week?</li><li>What did we find in the cupboard?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
     </div>
+    <form class="sv-type" data-sv-type><input name="t" autocomplete="off" maxlength="300" aria-label="Type to Saarthi" placeholder="Too noisy? Type here"><button type="submit">Send</button></form>
     <div class="sv-foot"><span>Gemini Live · masked before AI</span><button type="button" data-sv-end>End</button></div>`;
   document.body.appendChild(panel);
   log = panel.querySelector('[data-sv-log]');
   stateEl = panel.querySelector('[data-sv-state]');
+  panel.querySelector('[data-sv-type]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const i = (e.target as HTMLFormElement).elements.namedItem('t') as HTMLInputElement, t = i.value.trim();
+    if (!t || !handle) return;
+    closeTurn(); add('sv-me', esc(t)); handle.sendText(t); i.value = '';
+  });
   panel.querySelector('[data-sv-end]')?.addEventListener('click', () => stop());
   panel.querySelectorAll<HTMLButtonElement>('[data-l]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -137,16 +145,15 @@ async function start() {
   fab.innerHTML = `<span class="sv-dot">${STOP}</span><span data-sv-label>Stop</span>`;
   fab.setAttribute('aria-label', 'Stop talking to Saarthi');
   live = true;
-  player = player ?? new GaplessPcmPlayer((speaking) => { if (live && handle) setState(speaking ? 'Speaking' : 'Listening'); });
+  player = player ?? new GaplessPcmPlayer((speaking) => { if (live && handle) setState(speaking ? 'Speaking' : stream ? 'Listening' : 'Type to ask'); });
   player.prime();
   setState('Connecting to Gemini Live');
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch {
-    setState('Microphone blocked');
-    add('sv-hint', 'Allow the microphone for this page, then tap the button again.');
-    return stop(false);
+    stream = null;
+    add('sv-hint', 'The microphone is off for this page. You can still type, and Saarthi will answer out loud.');
   }
 
   const status = await fetchLiveServerStatus().catch(() => null);
@@ -188,7 +195,8 @@ async function start() {
     return stop(false);
   }
   handle = outcome.handle;
-  setState('Listening');
+  setState(stream ? 'Listening' : 'Type to ask');
+  if (!stream) return;
 
   ctx = createSafeAudioContext(16000);
   if (ctx.state === 'suspended') void ctx.resume().catch(() => {});

@@ -474,6 +474,8 @@ export function buildLiveSystemInstruction(
       '4. You never move money. If the user approves a payment, repeat the bill, amount and due date and ask for a clear yes. After the yes, say the approval is recorded and they pay from their own bank or UPI app.',
       `5. ${languageRule}`,
       `6. PRIVACY BOUNDARY: you only have ${family.label}'s data. Politely decline questions about anyone else.`,
+      '7. For net worth, what they own or owe, and this month\'s totals, say the familyTotals figures from get_overview exactly. They already include the papers the family approved, which the bank still has to confirm.',
+      '8. When a question is about net worth, what they own, what they owe, money in, money out, papers or nominees, also call show_on_map with that view. If it says the map is not open, just answer.',
     ].join('\n');
   }
   const languageRule =
@@ -509,6 +511,7 @@ function liveToolsFor(family: LiveFamilyContext = SHARMA_FAMILY) {
   return [
     ...base,
     { name: 'list_papers', description: `List the papers ${family.label} showed from the cupboard, and what each means for their money.`, parameters: { type: Type.OBJECT, properties: {} } },
+    ...(family === SHARMA_FAMILY ? [] : [{ name: 'show_on_map', description: 'Move the money map on the screen so the person sees what you are talking about.', parameters: { type: Type.OBJECT, properties: { view: { type: Type.STRING, enum: ['net_worth', 'what_we_own', 'what_we_owe', 'money_in', 'money_out', 'papers', 'nominees'], description: 'The part of the map to show' } }, required: ['view'] } }]),
   ];
 }
 
@@ -691,7 +694,10 @@ export function executeScopedLiveTool(params: {
     language: session.language,
   });
   const rawResult = executor.executeTool(params.name, safeArgs);
-  const sanitizedResult = sanitizeToolResultNoAccountNumbers(rawResult);
+  const totals = (session.snapshot as HouseholdSnapshot & { totals?: Record<string, string> }).totals;
+  const sanitizedResult = sanitizeToolResultNoAccountNumbers(
+    params.name === 'get_overview' && totals && rawResult && typeof rawResult === 'object' ? { familyTotals: totals, ...rawResult } : rawResult
+  );
 
   return { ok: true, result: sanitizedResult };
 }

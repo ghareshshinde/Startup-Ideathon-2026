@@ -102,7 +102,15 @@ export function senderOf(text: string): string {
   return known ? known[1] : 'Bank or biller';
 }
 
+/** Ported from the main Saarthi app (Python, app/shared/email_transactions.py): an offer, a payment that
+ * failed or a mandate being set up is not money that moved, so it must not become an item. */
+const OFFER = /\b(?:pre-?approved|eligible\s+for|up\s?to\s+(?:rs\.?|inr|₹)|get\s+(?:flat|instant)|cashback\s+offer|apply\s+now|limited\s+period)\b/i;
+const DID_NOT_MOVE = /\b(?:insufficient\s+(?:balance|funds?)|bounced?\b(?!\s+charges?\b)|dishonou?red|returned\s+unpaid|declined|unsuccessful|could\s+not\s+be\s+(?:debited|collected|processed))\b/i;
+const REAL = /\b(?:debited|credited|amount\s+due|due\s+(?:on|date|by)|premium\s+due|total\s+due)\b/i;
+export const isMoneyThatCounts = (t: string) => !DID_NOT_MOVE.test(t) && !(OFFER.test(t) && !REAL.test(t));
+
 export function readMoneyMailByRules(maskedText: string, referenceDate: string): RuleItem[] {
+  if (!isMoneyThatCounts(maskedText)) return [];
   const amount = findAmount(maskedText);
   if (!amount) return [];
   const date = findDate(maskedText, referenceDate) ?? { iso: referenceDate, quote: referenceDate };

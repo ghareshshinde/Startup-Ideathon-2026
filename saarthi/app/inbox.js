@@ -1,7 +1,8 @@
 /* Gmail step on "What it read": Saarthi reads the family's money emails with Gemini.
  * Every email is masked in this browser first (PAN, Aadhaar, account, card and phone numbers,
  * emails), then sent to POST /api/read, which masks again on the server and asks Gemini to
- * extract each money item. With no Gemini key or quota, the server reads with rules and says so. */
+ * extract each money item. With no Gemini key or quota, the server reads with rules and says so.
+ * Two sources: the sample family's mail, or the person's own Gmail through Google sign-in (read only). */
 import { maskSensitiveData } from '../../src/engine/masker.ts';
 import { INBOX, MEMBERS, inr, TODAY, inDays } from './family-data.js';
 
@@ -18,12 +19,14 @@ if (list && head && paper && found) {
   const tool = document.createElement('div');
   tool.className = 'inbox-tools';
   tool.innerHTML = `
-    <button class="btn btn-solid btn-sm" type="button" data-gmail>${ICON('mail')}Connect Gmail (read only)</button>
+    <button class="btn btn-solid btn-sm" type="button" data-mine>${ICON('mail')}Connect my Gmail</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-gmail>${ICON('family')}Read the sample family's mail</button>
     <label class="btn btn-ghost btn-sm" style="cursor:pointer">${ICON('doc')}Upload an email<input type="file" accept=".eml,.txt,text/plain,message/rfc822" data-eml hidden></label>
-    <p class="hint" data-inbox-msg role="status" style="margin:10px 0 0"></p>`;
+    <p class="hint" data-inbox-msg role="status" style="margin:10px 0 0">Read only. Names of banks stay, account and card numbers are hidden before Gemini sees anything.</p>
+    <div class="mine-a" data-mine-a hidden><a class="btn btn-solid btn-sm" href="brain.html?me=1" data-mine-map>Put these on my money map</a><button class="btn btn-ghost btn-sm" type="button" data-mine-off>Disconnect and forget</button></div>`;
   head.insertAdjacentElement('afterend', tool);
   const style = document.createElement('style');
-  style.textContent = `.inbox-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}.inbox-tools .hint{flex-basis:100%}
+  style.textContent = `.inbox-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}.inbox-tools .hint{flex-basis:100%}.mine-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.mine-a[hidden]{display:none}
 .mask-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(169,182,240,.12);color:var(--ice,#A9B6F0)}
 .dir-in{color:var(--ok,#7fd6a4)}.dir-out{color:var(--gold-2,#f6cf8a)}
 .paper pre{white-space:pre-wrap;font:inherit;margin:12px 0 0}
@@ -72,7 +75,7 @@ if (list && head && paper && found) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || `Read failed (${r.status})`);
     (d.results || []).forEach((x) => results.set(x.messageId, x.items || []));
-    return d.readBy === 'rules' || r.headers.get('x-saarthi-read-by') === 'rules' ? 'rules' : 'gemini';
+    return d.readBy === 'rules' || r.headers.get('x-saarthi-read-by') === 'rules' ? 'fixed rules, because Gemini was busy' : d.by || 'Gemini 4';
   };
 
   btn.addEventListener('click', async () => {
@@ -81,10 +84,10 @@ if (list && head && paper && found) {
     try {
       const by = await read(INBOX);
       const n = [...results.values()].reduce((a, x) => a + x.length, 0);
-      msg.textContent = `Read ${INBOX.length} emails ${by === 'gemini' ? 'with Gemini' : 'with local rules'}. Found ${n} money items. Gmail OAuth is read only.`;
-      if (readTag) readTag.textContent = by === 'gemini' ? '(live)' : '(rules)';
+      msg.textContent = `Read ${INBOX.length} emails with ${by}. Found ${n} money items. They are already on the family's map.`;
+      if (readTag) readTag.textContent = `(${by.split(',')[0]})`;
       render(); show(INBOX[0]);
-      btn.innerHTML = `${ICON('check')}Gmail read`;
+      btn.innerHTML = `${ICON('check')}Sample mail read`;
     } catch (e) {
       msg.textContent = String(e.message || e);
       btn.disabled = false;
@@ -101,8 +104,44 @@ if (list && head && paper && found) {
     try {
       const by = await read([m]);
       INBOX.unshift(m); render(); show(m);
-      msg.textContent = `Read "${f.name}" ${by === 'gemini' ? 'with Gemini' : 'with rules'}.`;
+      msg.textContent = `Read "${f.name}" with ${by}.`;
     } catch (err) { msg.textContent = String(err.message || err); }
   });
   void MEMBERS;
+
+  /* ---- your own Gmail ---- */
+  const mineBtn = $('[data-mine]', tool), mineA = $('[data-mine-a]', tool);
+  const lib = import('./gmail-mine.ts'); // loaded early, so the Google window opens on the tap itself
+  lib.catch(() => {});
+  const inOut = (it) => (it.dir === 'in' ? '<span class="dir-in">Coming in</span>' : '<span class="dir-out">Going out</span>');
+  const showMine = (it) => {
+    paper.setAttribute('aria-label', 'The words this came from');
+    paper.innerHTML = `<h4>${esc(it.gmailSender || it.provider)}</h4><div class="rule" style="width:40%"></div><p style="margin:12px 0">Saarthi found this in the email:</p><p><span class="mark">${esc(it.sourceQuotes?.amount || inr(it.amount))}</span></p><p style="margin-top:8px"><span class="mark">${esc(it.sourceQuotes?.date || it.date)}</span></p>`;
+    $('#dd-h').textContent = it.name;
+    found.innerHTML = [['From', esc(it.provider)], ['Amount', inr(it.amount)], ['Date', it.date], ['Money', inOut(it)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    const src = found.nextElementSibling, act = src?.nextElementSibling;
+    if (src?.classList.contains('hint')) src.textContent = `Your Gmail, ${it.gmailDate || it.date}`;
+    if (act) act.innerHTML = `<a class="btn btn-ghost btn-sm" href="https://mail.google.com/mail/#all/${encodeURIComponent(it.gmailMessageId)}" target="_blank" rel="noopener">Open the email in Gmail</a>`;
+  };
+  const listMine = (items) => {
+    $('#dl-h').textContent = `${items.length} from your Gmail`;
+    list.innerHTML = items.map((it, i) => `<li><button class="row${i ? '' : ' sel'}" type="button" data-i="${i}"><span class="doc-ico">${ICON('mail').replace('ico-sm', '')}</span><span class="row-main"><span class="row-title">${esc(it.name)}</span><span class="row-sub">${it.dir === 'in' ? 'In' : 'Out'} · ${inr(it.amount)} · ${esc(it.date)}</span></span></button></li>`).join('');
+    list.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { list.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === b)); showMine(items[+b.dataset.i]); }));
+    if (items.length) showMine(items[0]);
+    mineA.hidden = false; $('[data-mine-map]', tool).hidden = !items.length;
+  };
+  mineBtn.addEventListener('click', async () => {
+    mineBtn.disabled = true; mineBtn.setAttribute('aria-busy', 'true'); msg.textContent = 'Choose your Google account in the window that opened.';
+    try {
+      const { readMyGmail } = await lib;
+      const r = await readMyGmail(TODAY, (t) => { msg.textContent = t; });
+      listMine(r.items);
+      msg.textContent = r.items.length ? `Checked ${r.checked} emails and found ${r.items.length} money items within 30 days of today. Nothing was saved. Close this tab and they are gone.` : `Checked ${r.checked} emails. No money items within 30 days of today.`;
+      mineBtn.innerHTML = `${ICON('check')}Read my Gmail again`;
+    } catch (e) { msg.textContent = String(e?.message || e); }
+    mineBtn.disabled = false; mineBtn.removeAttribute('aria-busy');
+  });
+  $('[data-mine-off]', tool).addEventListener('click', async () => { const { forgetMyGmail } = await lib; await forgetMyGmail(); location.reload(); });
+  const kept = (() => { try { return JSON.parse(sessionStorage.getItem('saarthi.mine')); } catch { return null; } })();
+  if (kept) { listMine(kept); msg.textContent = 'Still in this tab from your last read.'; }
 }

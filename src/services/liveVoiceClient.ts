@@ -323,6 +323,11 @@ export async function connectEphemeralLiveSession(params: {
       const functionResponses = await Promise.all(
         calls.map(async (call) => {
           const name = call.name ?? '';
+          if (name === 'show_on_map') {
+            // Handled on the screen itself: the map page moves and says so by cancelling the event.
+            const shown = !window.dispatchEvent(new CustomEvent('saarthi:show', { detail: call.args?.view, cancelable: true }));
+            return { id: call.id, name, response: { result: shown ? 'Shown on the screen.' : 'The map is not open on this page.' } };
+          }
           try {
             const res = await fetch('/api/live-tool', {
               method: 'POST',

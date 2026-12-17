@@ -13,6 +13,7 @@ import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import { registerBillingRoutes, registerBillingWebhook } from './server/billing.ts';
 import { registerPaperDrawer } from './server/paperReader.ts';
 import { registerFamilyAI } from './server/familyAgent.ts';
+import { askLive, firstOf } from './server/geminiJson.ts';
 import {
   attachLiveVoiceServer,
   createLiveEphemeralSession,
@@ -567,36 +568,24 @@ async function startServer() {
           )
           .join('\n\n');
 
-        const ai = createGeminiClient();
-        const response = await ai.models.generateContent({
-          model: MODEL_NAME,
-          contents: guardEgress(batchPrompt, '/api/read batch'),
-          config: {
-            systemInstruction: buildReadSystemInstruction(referenceDate, true),
-            responseMimeType: 'application/json',
-            responseSchema: BATCH_RESPONSE_SCHEMA,
-          },
-        });
-
+        // Hydrogen first. When its few free calls for the day are used up, Gemini 4 Live reads the mail.
+        const contents = guardEgress(batchPrompt, '/api/read batch'), system = buildReadSystemInstruction(referenceDate, true);
+        const { value: parsed, by } = await firstOf<{ results?: unknown[] }>([
+          ['Gemini 4 Hydrogen', async () => {
+            const r = await createGeminiClient().models.generateContent({ model: MODEL_NAME, contents, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: BATCH_RESPONSE_SCHEMA } });
+            const out = JSON.parse((r.text ?? '').trim()) as { results?: unknown[] };
+            if (!Array.isArray(out.results)) throw new Error('Empty reading');
+            return out;
+          }],
+          ['Gemini 4 Live', async () => {
+            const m = await liveModel();
+            if (!m) throw new Error('No Live model');
+            const out = (await askLive(createGeminiClient('v1beta'), { model: m, system, text: contents, schema: BATCH_RESPONSE_SCHEMA, timeoutMs: 40_000 })) as { results?: unknown[] };
+            if (!Array.isArray(out.results)) throw new Error('Empty reading');
+            return out;
+          }],
+        ]);
         consecutiveReadQuotaErrors = 0;
-
-        const rawJson = (response.text ?? '').trim();
-        if (!rawJson) {
-          console.error('[Saarthi /api/read] HTTP 502: Empty Gemini batch response');
-          res.status(502).json({ error: 'Gemini returned an empty response.' });
-          return;
-        }
-
-        let parsed: { results?: unknown[] };
-        try {
-          parsed = JSON.parse(rawJson);
-        } catch (parseErr) {
-          console.error(
-            `[Saarthi /api/read] HTTP 502: Invalid batch JSON (${sanitizeServerErrorOneLine(parseErr)})`
-          );
-          res.status(502).json({ error: 'Gemini returned invalid JSON.' });
-          return;
-        }
 
         const resultMap = new Map<string, Record<string, unknown>[]>();
         for (const m of safeMessages) {
@@ -625,6 +614,7 @@ async function startServer() {
         }
 
         res.json({
+          by,
           results: safeMessages.map((m) => ({
             messageId: m.id,
             items: resultMap.get(m.id) ?? [],
