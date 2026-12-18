@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Choose a plan, Saarthi</title>
 <meta name="theme-color" content="#04060B">
@@ -11,42 +9,43 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="has-tabbar">
 <a class="skip" href="#main">Skip to content</a>
+<nav class="tabbar" aria-label="Sections"><a href="home.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#family"/></svg><span>Family</span></a><a href="papers.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg><span>Papers</span></a><a href="brain.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#globe"/></svg><span>Money map</span></a><a href="reads.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg><span>Mail</span></a><a href="ask.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mic"/></svg><span>Ask</span></a></nav>
 <div class="flow">
   <main class="flow-main" id="main">
     <div class="flow-top" data-rise>
-      <a class="back" href="setup.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</a>
+      <a class="back" href="setup.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</a><a class="back" href="home.html" style="margin-left:18px">Skip to the family</a>
       <ol class="stepper" aria-label="Setup, step 3 of 4"><li class="done"><span class="dot"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span><span>Connect</span><span class="sr">, done</span></li><li class="done"><span class="dot"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span><span>Family</span><span class="sr">, done</span></li><li aria-current="step"><span class="dot">3</span><span>Plan</span></li><li><span class="dot">4</span><span>Pay</span></li></ol>
     </div>
     <div data-rise>
-      <h1 class="h2 split">One plan for the <span class="serif">whole family</span></h1>
-      <p class="lede" style="margin-top:14px">You pay in dollars from London. Everyone back home is covered from the moment Stripe confirms.</p>
+      <h1 class="h2 split">Free for lifetime <span class="serif">to view it all</span></h1>
+      <p class="lede" style="margin-top:14px">Keeping every family account, policy, nominee, and cupboard paper in one place never expires and costs nothing. Add credit only if you choose pay-per-service filing or concierge help.</p>
     </div>
     <fieldset class="plans-pick" data-rise style="border:0">
-      <legend class="sr">Choose a plan</legend>
-      <label class="plan-opt"><input type="radio" name="plan" data-price="$4.99" data-name="Plus"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
-        <span class="eyebrow">Plus</span><span class="price num">$4.99<small>a month</small></span>
-        <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>You and one parent</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Steps on WhatsApp</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>One inbox read</li></ul></label>
-      <label class="plan-opt"><input type="radio" name="plan" checked data-price="$9.99" data-name="Family"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
-        <span class="eyebrow" style="color:var(--gold-2)">Family</span><span class="price num">$9.99<small>a month</small></span>
-        <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Up to 6 people</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>their language and English voice</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>$0.10 for each task the family completes</li></ul></label>
+      <legend class="sr">Choose how you use Saarthi</legend>
+      <label class="plan-opt" style="grid-column:1/-1"><input type="radio" name="plan" value="free" checked data-price="$0.00" data-name="Free for lifetime"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
+        <span class="eyebrow">Free for lifetime</span><span class="price num">$0<small>forever</small></span>
+        <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>View every household account, policy, nominee &amp; paper in one place</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Zero monthly fee, upload letters anytime with no card required</li></ul></label>
+      <label class="plan-opt" style="grid-column:1/-1"><input type="radio" name="plan" value="payg" data-price="$10.00" data-name="Pay per service"><span class="tick"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span>
+        <span class="eyebrow" style="color:var(--gold-2)">Pay per service (optional)</span><span class="price num">$10<small>on-demand credit</small></span>
+        <ul><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>For hands-on services like ITR tax filing, form submission &amp; formal notices</li><li><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>No monthly fee · credit applies only when you request a service</li></ul></label>
     </fieldset>
     <section class="card" aria-labelledby="sum-h" data-rise>
       <h2 id="sum-h" class="h3" style="margin-bottom:8px">Summary</h2>
       <dl class="kv">
-        <div><dt>Plan</dt><dd data-plan-name>Family</dd></div>
-        <div><dt>Then each month, on the 12th</dt><dd><span data-total>$9.99</span> plus completed tasks</dd></div>
-        <div><dt>Completed tasks</dt><dd>$0.10 each, shown on the invoice</dd></div>
-        <div class="total"><dt>Due today</dt><dd class="num"><span data-total>$9.99</span> USD</dd></div>
+        <div><dt>Access</dt><dd data-plan-name>Free for lifetime</dd></div>
+        <div><dt>Monthly fee</dt><dd data-billing-detail>None · $0 forever</dd></div>
+        <div><dt>Services</dt><dd data-task-detail>All family views included · pay per service only for optional filing</dd></div>
+        <div class="total"><dt>Due today</dt><dd class="num"><span data-total>$0.00</span> USD</dd></div>
       </dl>
     </section>
     <div class="flow-actions" data-rise>
       <a class="btn btn-quiet" href="setup.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back to family</a>
-      <a class="btn btn-solid" href="paid.html" data-checkout><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg>Continue to secure checkout</a>
+      <button class="btn btn-solid" type="button" data-checkout>Continue free<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button>
     </div>
     <p class="hint" role="status" data-f="checkout-msg" hidden></p>
-    <p class="hint" data-rise><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>You pay on Stripe's own page. Saarthi never sees your card. Test mode for the demo.</span></p>
+    <p class="hint" data-rise><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>Viewing your family’s complete picture is free for lifetime. Optional service credits confirm via Stripe Checkout.</span></p>
   </main>
   <aside class="flow-stage" aria-label="Family map">
     <a class="brand flow-brand" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="var(--gold)"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="var(--gold)" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
@@ -55,5 +54,6 @@
 </div>
 <script type="module" src="app.js"></script>
 <script type="module" src="live.js"></script>
+<script type="module" src="voice.ts"></script>
 </body>
 </html>

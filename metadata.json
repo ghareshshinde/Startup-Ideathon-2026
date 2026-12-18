@@ -1,8 +1,9 @@
 {
   "name": "Saarthi AI CFO",
-  "description": "Saarthi, the family CFO for families living apart. Pay family bills back home from abroad in your own currency with Stripe.",
+  "description": "Saarthi, the AI CFO for you and your family. It reads the money emails, and now the old papers in the cupboard: show them to the camera and Gemini 4 tells you what each one means for your money, out loud, in English or Hindi.",
   "requestFramePermissions": [
-    "microphone"
+    "microphone",
+    "camera"
   ],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

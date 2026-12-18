@@ -2,8 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Set up your family, Saarthi</title>
 <meta name="theme-color" content="#04060B">
@@ -11,25 +9,26 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="has-tabbar">
 <a class="skip" href="#main">Skip to content</a>
+<nav class="tabbar" aria-label="Sections"><a href="home.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#family"/></svg><span>Family</span></a><a href="papers.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#doc"/></svg><span>Papers</span></a><a href="brain.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#globe"/></svg><span>Money map</span></a><a href="reads.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg><span>Mail</span></a><a href="ask.html"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mic"/></svg><span>Ask</span></a></nav>
 <div class="flow">
   <main class="flow-main" id="main">
     <div class="flow-top" data-rise>
-      <a class="back" href="../index.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</a>
+      <a class="back" href="../index.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</a><a class="back" href="home.html" style="margin-left:18px">Skip to the family</a>
       <ol class="stepper" aria-label="Setup, step 2 of 4"><li class="done"><span class="dot"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg></span><span>Connect</span><span class="sr">, done</span></li><li aria-current="step"><span class="dot">2</span><span>Family</span></li><li><span class="dot">3</span><span>Plan</span></li><li><span class="dot">4</span><span>Pay</span></li></ol>
     </div>
     <div data-rise>
       <h1 class="h2 split">Who are we <span class="serif">looking after?</span></h1>
-      <p class="lede" style="margin-top:14px">Add the people Saarthi should guide. Each person gets their next step on WhatsApp, in their own language.</p>
+      <p class="lede" style="margin-top:14px">Manage your own accounts or add family members, under one roof or across cities. Each person gets their next step on WhatsApp, in their own language.</p>
     </div>
     <section class="card src-card" aria-labelledby="src-h" data-rise>
       <h2 id="src-h" class="sr">Connected sources</h2>
-      <div class="row"><span class="doc-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-main"><span class="row-title">Gmail, read only</span><span class="row-sub">aarav@example.com</span></div><span class="pill pill-ok"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Connected</span></div>
+      <div class="row"><span class="doc-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-main"><span class="row-title">Gmail, read only</span><span class="row-sub">arjun.sharma@gmail.com</span></div><span class="pill pill-ok"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#check"/></svg>Connected</span></div>
     </section>
     <section class="card" aria-labelledby="fam-h" data-rise>
       <div class="card-head"><h2 id="fam-h" class="h3">Your family</h2><span class="muted num" style="font-size:14px">5 people, 3 cities</span></div>
-      <ul class="list" data-f="family"><li class="row"><span class="avatar ice sm" aria-hidden="true">A</span><div class="row-main"><span class="row-title">Alex</span><span class="row-sub">You, London</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar ice sm" aria-hidden="true">P</span><div class="row-main"><span class="row-title">Jordan</span><span class="row-sub">Spouse, London</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Dad</span><span class="row-sub">David, father, home</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>their language</span></li><li class="row"><span class="avatar sm" aria-hidden="true">S</span><div class="row-main"><span class="row-title">Mom</span><span class="row-sub">Maria, mother, home</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>their language</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Sam</span><span class="row-sub">Son, student, college</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li></ul>
+      <ul class="list" data-f="family"><li class="row"><span class="avatar ice sm" aria-hidden="true">A</span><div class="row-main"><span class="row-title">Arjun</span><span class="row-sub">You, London</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar ice sm" aria-hidden="true">N</span><div class="row-main"><span class="row-title">Neha</span><span class="row-sub">Spouse, London</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li><li class="row"><span class="avatar sm" aria-hidden="true">D</span><div class="row-main"><span class="row-title">Dad</span><span class="row-sub">Rajesh, father, home</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>their language</span></li><li class="row"><span class="avatar sm" aria-hidden="true">S</span><div class="row-main"><span class="row-title">Mom</span><span class="row-sub">Sunita, mother, home</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>their language</span></li><li class="row"><span class="avatar sm" aria-hidden="true">R</span><div class="row-main"><span class="row-title">Riya</span><span class="row-sub">Son, student, college</span></div><span class="chip"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#language"/></svg>English</span></li></ul>
       <div class="divider"></div>
       <form class="add" aria-labelledby="add-h" data-add-member>
         <h3 id="add-h" class="eyebrow" style="margin-bottom:12px">Add someone</h3>
@@ -57,5 +56,6 @@
 </div>
 <script type="module" src="app.js"></script>
 <script type="module" src="live.js"></script>
+<script type="module" src="voice.ts"></script>
 </body>
 </html>

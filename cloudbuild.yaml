@@ -1,0 +1,42 @@
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: saarthi
+  _REPO: saarthi-apps
+  _FIREBASE_PROJECT_ID: gen-lang-client-0494334017
+  _MIN_INSTANCES: '0'
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=3000
+      - --cpu=1
+      - --memory=512Mi
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=1
+      - --concurrency=40
+      - --timeout=120
+      - --set-env-vars=NODE_ENV=production,FIREBASE_PROJECT_ID=${_FIREBASE_PROJECT_ID},SAARTHI_ZERO_COST_MODE=true,ENABLE_SEARCH_GROUNDING=false,SAARTHI_DAILY_USER_AI_LIMIT=60,SAARTHI_DAILY_GLOBAL_AI_LIMIT=300,SAARTHI_DAILY_USER_LIVE_LIMIT=20,SAARTHI_DAILY_GLOBAL_LIVE_LIMIT=100
+      - --set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA

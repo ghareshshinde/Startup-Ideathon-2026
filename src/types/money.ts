@@ -57,6 +57,7 @@ export interface FamilyAccount {
   last4: string;
   balance: number;
   nominees?: Nominee[];
+  nominee?: string | null;
 }
 
 export interface SourceQuotes {
@@ -249,12 +250,25 @@ export interface ReadHistoryEntry {
   privacyReceipt: PrivacyReceipt;
 }
 
+export interface HouseholdPaperSummary {
+  title: string;
+  holder?: string;
+  amount: string | number | null;
+  worth?: number;
+  check?: boolean;
+  state?: string;
+  say: string;
+  next: string;
+}
+
 export interface HouseholdSnapshot {
   members: FamilyMember[];
   accounts: FamilyAccount[];
   items: MoneyItem[];
   language: Language;
   todayISO: string;
+  /** What the paper drawer found, already in plain words. */
+  papers?: HouseholdPaperSummary[];
 }
 
 export interface AskSourceLink {

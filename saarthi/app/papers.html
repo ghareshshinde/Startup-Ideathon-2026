@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Papers, Saarthi AI CFO</title>
+<meta name="description" content="Show old family papers to the camera. Saarthi reads each one and tells you what it means for your money.">
+<meta name="theme-color" content="#04060B">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="papers.css">
+</head>
+<body class="v2">
+<a class="skip" href="#main">Skip to content</a>
+<header class="hdr"><div class="wrap2 hdr-row">
+  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#F4F4F4"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#F4B860" stroke-width="1.6" transform="rotate(-24 16 16)"/></svg>Saarthi</a>
+  <nav aria-label="Main"><a href="home.html">Family</a><a href="papers.html" aria-current="page">Papers</a><a href="brain.html">Money map</a><a href="reads.html">Mail</a><a href="ask.html">Ask</a></nav>
+  <div class="hdr-end"><div class="pp-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="hi" aria-pressed="false" lang="hi" aria-label="Hindi">हिं</button></div></div>
+</div></header>
+
+<main id="main" class="wrap2 pp">
+  <div class="pp-head">
+    <h1 class="h1v">What's in the cupboard?</h1>
+    <p class="lead">Hold up the family's old papers, one at a time. Saarthi reads each one and tells you, out loud, what it means for your money.</p>
+  </div>
+
+  <div class="pp-grid">
+    <section class="pp-left" aria-label="Camera">
+      <div class="pp-stage" data-stage data-mode="idle">
+        <video data-video playsinline muted aria-label="Camera view"></video>
+        <img data-still alt="" hidden>
+        <div class="pp-idle" data-idle>
+          <svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true"><path d="M22 14h58l18 18v46H22z" fill="none" stroke="#F4B860" stroke-width="2"/><path d="M80 14v18h18M34 42h40M34 54h50M34 66h28" fill="none" stroke="#F4B860" stroke-width="2" stroke-linecap="round"/></svg>
+          <p>Nothing to press once the camera is on. Hold a paper still and Saarthi takes it from there.</p>
+        </div>
+        <span class="pp-scan" aria-hidden="true"></span>
+        <p class="pp-state" data-state role="status">Camera is off</p>
+      </div>
+      <p class="pp-cap" data-caption aria-live="polite"></p>
+      <div class="pp-acts">
+        <button class="b b-main" type="button" data-start>Start camera</button>
+        <label class="b b-line pp-file">Use a photo<input type="file" accept="image/jpeg,image/png,image/webp" data-file></label>
+        <button class="b b-line" type="button" data-mute aria-pressed="false">Voice on</button>
+      </div>
+      <div class="pp-try">
+        <div class="pp-try-h"><h2 class="sec-title">No papers near you? Show these</h2><button class="b b-text b-sm" type="button" data-all>Show all six</button></div>
+        <ul class="pp-thumbs" data-thumbs></ul>
+        <p class="row-s">Please don't show real papers here yet. Photos go to Google Gemini to be read, and Saarthi doesn't keep them. <a class="pp-link" href="print.html">Print these six</a></p>
+      </div>
+    </section>
+
+    <section class="pp-right" aria-labelledby="found-h">
+      <h2 id="found-h" class="h2v">What Saarthi found</h2>
+      <dl class="pp-tot">
+        <div class="pp-tot-main"><dt>To check with a bank or person</dt><dd class="mono" data-t="check">₹0</dd><dd class="row-s" data-unpriced></dd></div>
+        <div><dt>Coming in</dt><dd class="mono amt-in" data-t="in">₹0</dd></div>
+        <div><dt>Going out</dt><dd class="mono" data-t="out">₹0</dd></div>
+        <div><dt>Safe and held</dt><dd class="mono" data-t="held">₹0</dd></div>
+      </dl>
+      <div class="pp-empty" data-empty><p>Your papers will be listed here, each with one next step.</p></div>
+      <ol class="pp-list" data-list></ol>
+      <div class="pp-save" data-save-row hidden>
+        <button class="b b-main" type="button" data-save>Add to the family money map</button>
+        <button class="b b-text" type="button" data-clear>Start again</button>
+        <p class="status-msg" data-save-msg role="status"></p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="ftr"><div class="wrap2 ftr-row">
+  <span>Saarthi AI CFO · For individuals &amp; families, together or apart</span>
+  <nav aria-label="Footer"><a href="home.html">Family</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
+  <span>Nothing is paid without your yes</span>
+</div></footer>
+<script type="module" src="papers.ts"></script>
+</body>
+</html>

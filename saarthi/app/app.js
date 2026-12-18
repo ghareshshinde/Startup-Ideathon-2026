@@ -1,4 +1,5 @@
-/* Demo app wiring: mounts the shared 3D pieces and the few demo interactions. */
+import './dates';
+/* App wiring: mounts the shared 3D pieces and page interactions. */
 import { THREE, addons } from '../saarthi-ui/three-kit.js';
 import { createGlobe } from '../saarthi-ui/globe.js';
 import { createOrb } from '../saarthi-ui/orb.js';
@@ -41,12 +42,27 @@ const orbs = [...document.querySelectorAll('[data-orb]')].map(stage => {
 document.querySelectorAll('.split').forEach(splitWords);
 rise();
 
-/* plan page: total follows the chosen plan */
+/* plan page: total and CTA follow the chosen plan */
 const totals = document.querySelectorAll('[data-total]');
-document.querySelectorAll('input[name="plan"]').forEach(r => r.addEventListener('change', () => {
+const syncPlanSummary = (r) => {
+  if (!r) return;
   totals.forEach(t => (t.textContent = r.dataset.price));
   const n = document.querySelector('[data-plan-name]'); if (n) n.textContent = r.dataset.name;
-}));
+  const bd = document.querySelector('[data-billing-detail]');
+  const td = document.querySelector('[data-task-detail]');
+  const btn = document.querySelector('[data-checkout]');
+  const isFree = r.value === 'free' || r.dataset.name === 'Free' || r.dataset.name === 'Free for lifetime';
+  if (bd) bd.textContent = isFree ? 'None · $0 forever' : 'Zero monthly fee · one-time service credit';
+  if (td) td.textContent = isFree ? 'All family views included · pay per service only for optional filing' : 'Applies only when you request a service such as tax filing';
+  if (btn) {
+    btn.innerHTML = isFree
+      ? 'Continue free<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg>'
+      : '<svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg>Continue to Stripe checkout';
+  }
+};
+const checkedPlan = document.querySelector('input[name="plan"]:checked');
+if (checkedPlan) syncPlanSummary(checkedPlan);
+document.querySelectorAll('input[name="plan"]').forEach(r => r.addEventListener('change', () => syncPlanSummary(r)));
 
 /* ask page: mic toggles the listening state */
 const mic = document.querySelector('.mic');

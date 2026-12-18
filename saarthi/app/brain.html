@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family money map, Saarthi</title>
+<meta name="theme-color" content="#04060B">
+<link rel="stylesheet" href="v2.css">
+<style>
+.map{position:relative;height:calc(100dvh - 65px);min-height:600px;overflow:hidden}
+.map{background:var(--bg)}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.map canvas:active{cursor:grabbing}
+.map-head{position:absolute;left:max(24px,calc(50vw - 660px));top:36px;max-width:19rem;pointer-events:none;z-index:2}
+.map-head .h1v{font-size:clamp(2rem,3.4vw,3rem)}
+.map-labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ml{position:absolute;left:0;top:0;padding:2px 7px;border:0;border-radius:7px;background:rgba(4,6,11,.78);color:#EDF1F7;font:600 13.5px/1.35 var(--font,var(--display));white-space:nowrap;cursor:pointer;opacity:0;pointer-events:auto;transition:opacity .25s ease,background-color .2s ease,color .2s ease}
+.ml::before{content:"";position:absolute;inset:-5px -4px -5px -18px}.ml-person::before{inset:-44px -10px -6px}
+.ml-person,.ml-hub{font-size:15px}
+.ml.cap{font-size:13px;font-weight:500;color:#A9BEE4;background:none}.ml.cap .amt{color:#EDF1F7;font-weight:600}
+.grew{display:block;margin-top:8px;color:var(--gain);font-size:15px;font-weight:600;letter-spacing:0}
+.ml .amt{margin-left:6px;font-weight:500;color:#BAC4D3}
+.dense .ml{padding-left:20px;background:none}.dense .ml::after{content:"";position:absolute;left:5px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--c);border:1.5px solid #04060B}
+.ml[aria-pressed="true"],.ml:hover,.ml[aria-pressed="true"] .amt,.ml:hover .amt{background-color:#F4B860;color:#140C00}
+.ml:focus-visible{opacity:1!important}
+.map-tools{position:absolute;left:max(24px,calc(50vw - 660px));bottom:28px;display:flex;flex-wrap:wrap;gap:8px;max-width:min(60vw,44rem)}
+.fl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(13,19,31,.86);box-shadow:inset 0 0 0 1px var(--line2);color:var(--t3);font:500 14px/1 var(--font);cursor:pointer;transition:background-color .2s ease,color .2s ease,transform .16s var(--ease)}
+.fl:active{transform:scale(.97)}
+.fl[aria-pressed="true"]{background:var(--fg);color:#04060B;box-shadow:none}
+.fl-gone{box-shadow:inset 0 0 0 1px rgba(244,184,96,.6);color:var(--title)}
+.map-panel .todo{display:block;padding-top:16px}.map-panel .todo dt{color:var(--fg);font-weight:600}.map-panel .kv2 .todo dd{max-width:none;text-align:left;margin-top:8px}.todo ol{padding-left:20px;display:grid;gap:6px;line-height:1.4;font-weight:400;color:var(--t1)}
+.fl .mono{opacity:.7}
+.fl[hidden]{display:none}
+.map-panel{position:absolute;right:max(24px,calc(50vw - 660px));top:calc(50% - 24px);translate:0 -50%;width:min(380px,32vw);max-height:calc(100% - 110px);overflow:auto;padding:24px;border-radius:var(--r-lg);background:rgba(10,15,26,.9);box-shadow:inset 0 0 0 1px var(--line2),0 40px 90px -40px #000}
+.map-panel .h2v{text-wrap:balance}
+.map-panel .lead{font-size:16px;margin-top:10px}
+.map-panel .kv2 dd{text-align:right;max-width:62%;overflow-wrap:anywhere}
+.big{display:block;font-size:clamp(2rem,2.7vw,2.6rem);letter-spacing:-.035em;line-height:1.1;margin-top:6px;color:var(--fg);font-weight:600}
+.map-panel .h2v:has(.big){font-size:16px;font-weight:500;color:var(--t3);letter-spacing:0}
+.led{list-style:none;margin:0;padding:0}.map-panel .kv2{display:block}
+.led button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px);border:0;border-radius:12px;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:background-color .16s ease}
+.led button:hover,.led button:focus-visible{background:var(--s2)}
+.led li+li button{box-shadow:0 -1px 0 var(--line)}
+.led b{display:block;font-weight:500;font-size:15px;line-height:1.3}.led small{display:block;font-size:13px;line-height:1.35;color:var(--t5);margin-top:1px}.led .mono{font-size:15px;font-weight:600}
+.led i{width:9px;height:9px;border-radius:50%}
+.tone-own{background:#A9C8FF}.tone-owe{background:#FF9C8A}.tone-in{background:#7FD4A8}.tone-out{background:#FFD9A0}
+.bar[hidden]{display:none!important}.bar{display:flex;gap:3px;height:10px;margin:2px 0 12px}.bar i{border-radius:5px}
+.month{margin-top:14px;font-size:14px;line-height:1.45;color:var(--t3)}
+.map-act{display:grid;gap:10px;margin-top:22px}
+.no-gl .map{height:auto;min-height:0;display:flex;flex-direction:column;gap:20px;padding:32px 20px}
+.no-gl .map canvas{display:none}.no-gl .map>*{position:static;translate:none;width:auto;max-width:none;max-height:none}
+.no-gl .map-labels{display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto}.no-gl .ml{position:static;opacity:1;background:var(--s2);padding:10px 14px}
+@media (max-width:1000px){
+  .map{height:auto;min-height:0;display:grid;grid-template:auto auto auto auto/minmax(0,1fr);overflow:visible}
+  .map-head{position:static;padding:20px 20px 0;max-width:none}.map-head .h1v{font-size:26px}.map-head .lead{display:none}
+  .map canvas,.map-labels{position:relative;inset:auto;grid-area:2/1;height:min(48vh,410px);width:100%}
+  .map-tools{position:static;grid-row:3;max-width:none;padding:6px 20px 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .fl{flex:none}
+  .map-panel{position:static;translate:none;grid-row:4;width:auto;max-height:none;margin:12px 20px 96px}
+}
+@media (max-width:380px){.ml{font-size:12px;padding-inline:5px}.ml-person,.ml-hub{font-size:12.5px}.ml .amt{margin-left:4px}}
+@media (prefers-reduced-motion:reduce){.ml,.fl{transition:none}}
+</style>
+</head>
+<body class="v2">
+<a class="skip" href="#panel">Skip the map</a>
+<header class="hdr"><div class="wrap2 hdr-row">
+  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#F4B860"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#F4B860" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav aria-label="Main"><a href="home.html">Family</a><a href="papers.html">Papers</a><a href="brain.html" aria-current="page">Money map</a><a href="reads.html">Mail</a><a href="ask.html">Ask</a></nav>
+  <div class="hdr-end"><span class="tag" data-plan-tag>Free plan</span><span class="who" role="img" aria-label="Signed in as Arjun">A</span></div>
+</div></header>
+<main id="main" class="map">
+  <div class="map-head"><h1 class="h1v">Your family's money, <em>in one mind</em></h1><p class="lead" style="margin-top:12px;max-width:10rem">Tap anything to see where the number comes from.</p></div>
+  <canvas data-map aria-hidden="true"></canvas>
+  <div class="map-labels" data-labels role="group" aria-label="Everything on the map"></div>
+  <div class="map-tools" role="group" aria-label="Show on the map">
+    <button class="fl" type="button" data-filter="all" aria-pressed="true">Net worth</button>
+    <button class="fl" type="button" data-filter="own" aria-pressed="false">We own</button>
+    <button class="fl" type="button" data-filter="owe" aria-pressed="false">We owe</button>
+    <button class="fl" type="button" data-filter="in" aria-pressed="false">Money in</button>
+    <button class="fl" type="button" data-filter="out" aria-pressed="false">Money out</button>
+    <button class="fl" type="button" data-filter="papers" aria-pressed="false">From papers</button>
+    <button class="fl fl-gone" type="button" data-filter="gone" aria-pressed="false">Is everything in place?</button>
+  </div>
+  <section class="map-panel" id="panel" data-panel tabindex="-1" aria-live="polite"><h2 class="h2v" data-d-title></h2><p class="lead" data-d-sub></p><dl class="kv2" data-d-kv style="margin-top:18px"></dl><div class="map-act" data-d-act></div></section>
+</main>
+<script type="module" src="brain.js"></script>
+<script type="module" src="voice.ts"></script>
+</body>
+</html>

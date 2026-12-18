@@ -1,0 +1,71 @@
+/* Papers page: extends v2.css. */
+.pp [hidden]{display:none!important}
+.pp{padding:40px 0 72px;display:flex;flex-direction:column;gap:32px}
+.pp-head{display:flex;flex-direction:column;gap:12px}
+.pp-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:start}
+.pp-left,.pp-right{display:flex;flex-direction:column;gap:18px;min-width:0}
+.pp-lang{display:flex;gap:4px}
+.pp-lang button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--t5);font:600 14px var(--font);cursor:pointer}
+.pp-lang button[aria-pressed=true]{background:var(--s2);color:var(--fg)}
+.pp-stage{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r-lg);background:radial-gradient(120% 90% at 50% 0,#171a28,#0a0a0c);box-shadow:inset 0 0 0 1px var(--line2)}
+.pp-stage video,.pp-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pp-stage video{opacity:0;transition:opacity .4s var(--ease)}
+.pp-stage[data-mode=live] video{opacity:1}
+.pp-stage img{padding:26px 26px 64px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5));animation:ppIn .5s var(--ease)}
+.pp-stage img[hidden],.pp-idle[hidden]{display:none}
+@keyframes ppIn{from{transform:translateY(22px) rotate(-1.5deg);opacity:.2;clip-path:inset(0 0 40% 0)}to{transform:none;opacity:1;clip-path:inset(0)}}
+.pp-idle{position:absolute;inset:0 0 48px;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;color:var(--t3)}
+.pp-idle p{max-width:30ch}
+.pp-state{position:absolute;left:14px;bottom:14px;right:14px;width:fit-content;max-width:calc(100% - 28px);padding:10px 14px;border-radius:12px;background:rgba(6,6,6,.86);color:var(--fg);font-size:15px;line-height:1.3}
+.pp-scan{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,transparent,rgba(169,182,240,.28) 92%,rgba(233,237,251,.9));height:38%;will-change:transform}
+.pp-stage[data-busy] .pp-scan{opacity:1;animation:ppScan 1.5s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes ppScan{from{transform:translateY(-100%)}to{transform:translateY(265%)}}
+.pp-cap{min-height:3.2em;font-size:19px;line-height:1.45;color:var(--fg);text-wrap:pretty}
+.pp-cap:empty{display:none}
+.pp-acts{display:flex;flex-wrap:wrap;gap:10px}
+.pp-file{position:relative}
+.pp-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.pp-file:focus-within{outline:2px solid var(--link);outline-offset:2px}
+.pp-try{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.pp-try-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pp-thumbs{list-style:none;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pp-thumbs button{display:flex;flex-direction:column;gap:8px;width:100%;min-height:44px;padding:0;border:0;background:none;color:var(--t3);font:500 12.5px/1.3 var(--font);text-align:left;cursor:pointer}
+.pp-thumbs img{width:100%;aspect-ratio:900/640;border-radius:6px;display:block;transition:transform .2s var(--ease),opacity .2s}
+.pp-thumbs button[data-done] img{opacity:.42}
+.pp-thumbs button:active img{transform:scale(.96)}
+.pp-thumbs button:disabled{cursor:progress}
+@media (hover:hover){.pp-thumbs button:hover img{transform:translateY(-4px)}}
+.pp-link{color:var(--link)!important;text-decoration:underline!important;text-underline-offset:3px}
+.pp-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px}
+.pp-tot dt{color:var(--t5);font-size:14px}
+.pp-tot .mono{font-size:18px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.pp-tot-main{grid-column:1/-1;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.pp-tot-main .mono{font:600 clamp(2.2rem,4.6vw,3.2rem)/1.1 var(--font);letter-spacing:-.03em;color:var(--warn)}
+.pp-empty{padding:26px 0;color:var(--t5);border-top:1px solid var(--line)}
+.pp-list{list-style:none;padding:0;display:flex;flex-direction:column}
+.pp-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:16px 0 6px;border-top:1px solid var(--line);animation:ppRow .4s var(--ease)}
+@keyframes ppRow{from{background:rgba(169,182,240,.14)}to{background:transparent}}
+.pp-list .pp-t{font-weight:600}
+.pp-list .mono{font-weight:600;text-align:right}
+.pp-list .pp-say{grid-column:1/-1;color:var(--t3);font-size:15px}
+.pp-list .pp-next{grid-column:1/-1;font-size:15px}
+.pp-list .pp-next b{color:var(--title);font-weight:600}
+.pp-fix{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0}
+.pp-fix label{flex:1 0 100%;font-size:15px;font-weight:600}
+.pp-fix .input{flex:1 1 180px;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--s2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line2);font:500 16px var(--font);color-scheme:dark}
+.pp-fix .input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.pp-fix-e{flex:1 0 100%;color:var(--warn);font-size:14px}
+.pp-fix-e:empty{display:none}
+.pp-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.pp-meta .tag{font-family:var(--font);letter-spacing:0}
+.pp-list details{font-size:14px;color:var(--t5)}
+.pp-list details[open]{order:5;width:100%}
+.pp-list summary{min-height:44px;display:flex;align-items:center;cursor:pointer;width:fit-content;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+.pp-list details p{padding-bottom:6px;color:var(--t3)}
+.pp-x{min-height:44px;padding:0 6px;border:0;background:none;color:var(--t5);font:500 14px var(--font);cursor:pointer;margin-left:auto}
+.pp-save{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:8px;border-top:1px solid var(--line)}
+.pp-save .status-msg{width:100%}
+.v2 ::selection{background:#A9B6F0;color:#0b1020}
+@media (max-width:900px){.pp-grid{grid-template-columns:1fr;gap:36px}}
+@media (max-width:640px){.pp{padding-top:24px;gap:22px}.pp-thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}.pp-stage{aspect-ratio:4/4.4}.pp-stage img{padding:16px 12px 64px}}
+@media (prefers-reduced-motion:reduce){.pp-stage img,.pp-list li{animation:none}.pp-stage[data-busy] .pp-scan{animation:none;transform:translateY(80%)}.pp-thumbs img{transition:none}}

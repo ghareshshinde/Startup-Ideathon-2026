@@ -1,4 +1,5 @@
 import { recordUsage } from '../services/usage';
+import { getIdToken } from '../../saarthi/app/firebase-client.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Mic,
@@ -408,14 +409,35 @@ export function LiveVoiceOverlay({
             ws.close();
             return;
           }
-          ws.send(
-            JSON.stringify({
-              type: 'init',
-              snapshot: snapshotRef.current,
-              language: languageRef.current,
-              mode: startMode,
+          void getIdToken({ ensureAuth: true })
+            .then((idToken) => {
+              if (!idToken || sessionSeqRef.current !== seq || wsRef.current !== ws) {
+                if (!settledReady) {
+                  settledReady = true;
+                  window.clearTimeout(timeoutId);
+                  try { ws.close(); } catch { /* ignore */ }
+                  resolve({ ok: false, reason: 'Sign in with Google to use live voice.' });
+                }
+                return;
+              }
+              ws.send(
+                JSON.stringify({
+                  type: 'init',
+                  idToken,
+                  snapshot: snapshotRef.current,
+                  language: languageRef.current,
+                  mode: startMode,
+                })
+              );
             })
-          );
+            .catch(() => {
+              if (!settledReady) {
+                settledReady = true;
+                window.clearTimeout(timeoutId);
+                try { ws.close(); } catch { /* ignore */ }
+                resolve({ ok: false, reason: 'Sign in with Google to use live voice.' });
+              }
+            });
         };
 
         ws.onmessage = (event) => {

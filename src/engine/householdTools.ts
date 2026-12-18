@@ -30,6 +30,25 @@ function getFriendlyAccountName(
   return `${holderShort}'s ${account.bank}`;
 }
 
+function accountHasNominee(account: FamilyAccount): boolean {
+  if (Array.isArray(account.nominees) && account.nominees.length > 0) {
+    return true;
+  }
+  return typeof account.nominee === 'string' && account.nominee.trim().length > 0;
+}
+
+function parseRupeeValue(raw: string | number | null | undefined): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.round(raw);
+  }
+  if (typeof raw === 'string') {
+    const cleaned = raw.replace(/[₹,\s]/g, '');
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed)) return Math.round(parsed);
+  }
+  return 0;
+}
+
 export function findMemberByQuery(
   query: string,
   members: FamilyMember[]
@@ -43,6 +62,10 @@ export function findMemberByQuery(
     rajesh: ['rajesh', 'papa', 'father', 'dad', 'पापा', 'पिता', 'राजेश'],
     sunita: ['sunita', 'mummy', 'mother', 'mom', 'मम्मी', 'माँ', 'माता', 'सुनीता'],
     rohan: ['rohan', 'son', 'child', 'student', 'रोहन', 'बेटा'],
+    alex: ['arjun', 'alex', 'self', 'me', 'my', 'you', 'अर्जुन', 'मेरा'],
+    maria: ['sunita', 'mom', 'mother', 'mummy', 'maria', 'माँ', 'मम्मी', 'सुनीता'],
+    david: ['rajesh', 'dad', 'father', 'papa', 'david', 'पापा', 'पिता', 'राजेश'],
+    sam: ['riya', 'sister', 'sam', 'college', 'रिया', 'बहन'],
   };
 
   for (const member of members) {
@@ -50,7 +73,8 @@ export function findMemberByQuery(
       norm(member.id) === q ||
       norm(member.name) === q ||
       norm(member.shortLabelEn) === q ||
-      norm(member.shortLabelHi) === q
+      norm(member.shortLabelHi) === q ||
+      norm(member.shortLabelEn).includes(q)
     ) {
       return member;
     }
@@ -183,6 +207,51 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
     todayISO
   );
 
+  function list_papers() {
+    const rawPapers = Array.isArray(snapshot.papers) ? snapshot.papers : [];
+    const serialized = rawPapers.slice(0, 20).map((p) => {
+      const amount = p.amount === null ? 0 : parseRupeeValue(p.amount);
+      const needsCheck = p.check === true || /check/i.test(String(p.state ?? ''));
+      const worth =
+        typeof p.worth === 'number' && Number.isFinite(p.worth)
+          ? Math.round(p.worth)
+          : /out/i.test(String(p.state ?? ''))
+          ? -amount
+          : amount;
+      return {
+        title: String(p.title ?? '').trim(),
+        holder: p.holder ? String(p.holder).trim() : null,
+        amount: p.amount === null ? null : amount,
+        amountFormatted: p.amount === null ? null : formatINR(amount),
+        worth,
+        worthFormatted: formatINR(worth),
+        needsCheck,
+        state: String(p.state ?? (needsCheck ? 'check this' : 'kept')),
+        say: String(p.say ?? ''),
+        next: String(p.next ?? ''),
+      };
+    });
+
+    const toCheckPapers = serialized.filter((p) => p.needsCheck);
+    const toCheckTotal = toCheckPapers.reduce((acc, p) => acc + (p.amount ?? 0), 0);
+    const addedNetWorth = serialized.reduce((acc, p) => acc + p.worth, 0);
+    const netWorthWithPapers = summary.netWorth + addedNetWorth;
+
+    return {
+      count: serialized.length,
+      toCheckCount: toCheckPapers.length,
+      toCheckTotal,
+      toCheckTotalFormatted: formatINR(toCheckTotal),
+      addedNetWorth,
+      addedNetWorthFormatted: formatINR(addedNetWorth),
+      baseNetWorth: summary.netWorth,
+      baseNetWorthFormatted: formatINR(summary.netWorth),
+      netWorthWithPapers,
+      netWorthWithPapersFormatted: formatINR(netWorthWithPapers),
+      papers: serialized,
+    };
+  }
+
   function get_overview() {
     const worstAcc = summary.worstAccountId
       ? accounts.find((a) => a.id === summary.worstAccountId)
@@ -196,12 +265,14 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
     const accountOverviews = accounts.map((acc) => {
       const accSummary = summary.accountSummaries[acc.id];
       const holder = members.find((m) => m.id === acc.holderId);
+      const nomineeMissing = !accountHasNominee(acc);
       return {
         accountLabel: getFriendlyAccountName(acc, members),
         holderName: holder ? holder.name : acc.holderId,
         bank: acc.bank,
         balance: acc.balance,
         balanceFormatted: formatINR(acc.balance),
+        nomineeMissing,
         lowestBalance30d: accSummary ? accSummary.lowestBalance30d : acc.balance,
         lowestBalance30dFormatted: formatINR(
           accSummary ? accSummary.lowestBalance30d : acc.balance
@@ -214,10 +285,33 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
       };
     });
 
+    const accountsWithoutNominee = accountOverviews
+      .filter((a) => a.nomineeMissing)
+      .map((a) => ({
+        accountLabel: a.accountLabel,
+        holderName: a.holderName,
+        bank: a.bank,
+        balance: a.balance,
+        balanceFormatted: a.balanceFormatted,
+        nextStep: `Add a nominee on ${a.accountLabel}`,
+      }));
+
+    const paperSummary = list_papers();
+    const totalOwned = summary.assetsTotal + summary.investmentsTotal;
+
     return {
       todayISO,
       totalBalance: summary.totalBalance,
       totalBalanceFormatted: formatINR(summary.totalBalance),
+      totalOwned,
+      totalOwnedFormatted: formatINR(totalOwned),
+      liabilitiesTotal: summary.liabilitiesTotal,
+      liabilitiesTotalFormatted: formatINR(summary.liabilitiesTotal),
+      netWorth: summary.netWorth,
+      netWorthFormatted: formatINR(summary.netWorth),
+      netWorthWithPapers: paperSummary.netWorthWithPapers,
+      netWorthWithPapersFormatted: paperSummary.netWorthWithPapersFormatted,
+      papersCount: paperSummary.count,
       moneyIn30d: summary.moneyIn30d,
       moneyIn30dFormatted: formatINR(summary.moneyIn30d),
       moneyOut30d: summary.moneyOut30d,
@@ -242,6 +336,8 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
       worstAccountDate30d: summary.worstAccountDate30d,
       atRiskCount: summary.atRiskCount,
       dueSoonCount: summary.dueSoonCount,
+      missingNomineeCount: accountsWithoutNominee.length,
+      accountsWithoutNominee,
       heroDeadlineDate: summary.heroDeadlineDate,
       heroDeadlineWeekday: summary.heroDeadlineDate
         ? formatWeekdayShort(summary.heroDeadlineDate, 'en')
@@ -270,6 +366,7 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
           bank: acc.bank,
           balance: acc.balance,
           balanceFormatted: formatINR(acc.balance),
+          nomineeMissing: !accountHasNominee(acc),
           lowestBalance30d: accSummary ? accSummary.lowestBalance30d : acc.balance,
           lowestBalance30dFormatted: formatINR(
             accSummary ? accSummary.lowestBalance30d : acc.balance
@@ -294,6 +391,7 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
         shortLabelHi: member.shortLabelHi,
       },
       accounts: memberAccounts,
+      missingNomineeCount: memberAccounts.filter((a) => a.nomineeMissing).length,
       items: memberItems,
     };
   }
@@ -321,6 +419,7 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
       bank: account.bank,
       balance: account.balance,
       balanceFormatted: formatINR(account.balance),
+      nomineeMissing: !accountHasNominee(account),
       lowestBalance30d: accSummary ? accSummary.lowestBalance30d : account.balance,
       lowestBalance30dFormatted: formatINR(
         accSummary ? accSummary.lowestBalance30d : account.balance
@@ -526,6 +625,8 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
           typeof args.member_name === 'string' ? args.member_name : undefined
         );
       }
+      case 'list_papers':
+        return list_papers();
       case 'simulate_transfer':
         return simulate_transfer(
           String(args.from_account ?? ''),
@@ -543,6 +644,7 @@ export function createHouseholdToolExecutor(snapshot: HouseholdSnapshot) {
     get_member,
     get_account,
     list_items,
+    list_papers,
     simulate_transfer,
     executeTool,
     getAccountLabel: (acc: FamilyAccount) =>

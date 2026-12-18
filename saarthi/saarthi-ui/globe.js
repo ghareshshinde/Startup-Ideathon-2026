@@ -374,7 +374,8 @@ const docMat = new THREE.ShaderMaterial({
 
   resize();
   const ready = buildLand().then(() => { renderer.setAnimationLoop(frame); return api; });
-  const onVis = () => renderer.setAnimationLoop(document.hidden ? null : frame);
+  let active = true;
+  const onVis = () => renderer.setAnimationLoop(document.hidden || !active ? null : frame);
   document.addEventListener('visibilitychange', onVis);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); opts.onFail && opts.onFail(e); });
 
@@ -385,6 +386,7 @@ const docMat = new THREE.ShaderMaterial({
     setPulseLoop: on => { pulseLoop = on; },
     showPlace: (id, on = true) => { if (nodes[id]) nodes[id].g.visible = on; },
     onFrame: fn => listeners.push(fn),
+    setActive: on => { if (on !== active) { active = on; onVis(); } },
     destroy: () => { renderer.setAnimationLoop(null); ro.disconnect(); removeEventListener('pointermove', onPtr); document.removeEventListener('visibilitychange', onVis); renderer.dispose(); },
   };
   return api;

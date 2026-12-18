@@ -2,26 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Payments, Saarthi</title>
-<meta name="theme-color" content="#060606">
+<meta name="theme-color" content="#04060B">
 <link rel="stylesheet" href="v2.css">
 </head>
 <body class="v2">
 <a class="skip" href="#main">Skip to content</a>
 <header class="hdr"><div class="wrap2 hdr-row">
-  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#A9B6F0"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#A9B6F0" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
-  <nav aria-label="Main"><a href="home.html">Family</a><a href="reads.html">What it read</a><a href="wallet.html">Wallet</a><a href="transactions.html" aria-current="page">Payments</a></nav>
-  <div class="hdr-end"><span class="tag" data-plan-tag>Free plan</span><span class="who" role="img" aria-label="Signed in as Alex">A</span></div>
+  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#F4B860"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#F4B860" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav aria-label="Main"><a href="home.html">Family</a><a href="papers.html">Papers</a><a href="brain.html">Money map</a><a href="reads.html">Mail</a><a href="ask.html">Ask</a></nav>
+  <div class="hdr-end"><span class="tag" data-plan-tag>Free plan</span><span class="who" role="img" aria-label="Signed in as Arjun">A</span></div>
 </div></header>
 <main id="main" class="wrap2 fam">
-  <div class="fam-hello"><div><p class="eyebrow2">Read live from Stripe · test mode</p><h1 class="h1v" style="margin-top:10px">Payments</h1><p class="lead" style="margin-top:10px">Every top-up, plan and family bill, with the signed Stripe webhooks that confirmed it.</p></div></div>
+  <div class="fam-hello"><div><p class="eyebrow2">Synced live</p><h1 class="h1v" style="margin-top:10px">Payments</h1><p class="lead" style="margin-top:10px">Every top-up, plan and bill payment, with the signed confirmations that confirmed it.</p></div></div>
   <div class="cols2">
     <section class="panel pad" aria-labelledby="tx-h">
       <h2 id="tx-h" class="sec-title">All transactions</h2>
-      <ul class="rows" style="margin-top:8px" data-tx-list aria-live="polite"><li><div class="row-m"><span class="row-t">Loading from Stripe</span><span class="row-s">One moment</span></div></li></ul>
+      <ul class="rows" style="margin-top:8px" data-tx-list aria-live="polite"><li><div class="row-m"><span class="row-t">Loading</span><span class="row-s">One moment</span></div></li></ul>
       <p class="row-s" data-tx-scope style="margin-top:10px"></p>
     </section>
     <aside class="panel pad" aria-labelledby="acct-h">
@@ -34,10 +32,11 @@
   </div>
 </main>
 <footer class="ftr"><div class="wrap2 ftr-row">
-  <span>Saarthi, the family CFO for families living apart</span>
-  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="../index.html#pay">Pay from abroad</a><a href="start.html">Set up your family</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
-  <span class="mono" style="font-size:12px">Stripe test mode. Sample family data.</span>
+  <span>Saarthi AI CFO · For individuals &amp; families, together or apart</span>
+  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="papers.html">Papers</a><a href="start.html">Set up workspace</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
+  <span class="mono" style="font-size:12px">Private by design</span>
 </div></footer>
 <script type="module" src="v2.js"></script>
+<script type="module" src="voice.ts"></script>
 </body>
 </html>

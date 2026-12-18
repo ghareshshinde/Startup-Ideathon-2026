@@ -1,5 +1,6 @@
 import { GoogleGenAI, type LiveServerMessage } from '@google/genai';
 import { maskSensitiveData } from '../engine/masker';
+import { authFetch } from '../../saarthi/app/firebase-client.ts';
 import type { HouseholdSnapshot, Language } from '../types/money';
 
 export interface BrowserSpeechRecognitionEvent {
@@ -195,6 +196,10 @@ export interface EphemeralLiveCallbacks {
 export interface EphemeralLiveHandle {
   model: string;
   sendAudio16kBase64: (base64: string) => void;
+  /** One JPEG camera frame, at most one a second. */
+  sendVideoFrame: (base64Jpeg: string) => void;
+  /** A finished turn of text for the model to act on. */
+  sendText: (text: string) => void;
   sendBriefing: (language: Language) => void;
   sendLanguageHint: (language: Language) => void;
   close: () => void;
@@ -228,7 +233,7 @@ function buildClientBriefingPrompt(language: Language): string {
 export async function connectEphemeralLiveSession(params: {
   snapshot: HouseholdSnapshot;
   language: Language;
-  mode: 'chat' | 'briefing';
+  mode: 'chat' | 'briefing' | 'papers';
   getLatestSnapshot: () => HouseholdSnapshot;
   getLatestLanguage: () => Language;
   callbacks: EphemeralLiveCallbacks;
@@ -236,7 +241,7 @@ export async function connectEphemeralLiveSession(params: {
   // 1. Mint short-lived ephemeral token + scoped tool token from server
   let tokenData: LiveTokenResponse;
   try {
-    const tokenRes = await fetch('/api/live-token', {
+    const tokenRes = await authFetch('/api/live-token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -244,6 +249,7 @@ export async function connectEphemeralLiveSession(params: {
         language: params.language,
         mode: params.mode,
       }),
+      ensureAuth: true,
     });
 
     tokenData = (await tokenRes.json().catch(() => ({}))) as LiveTokenResponse;
@@ -319,8 +325,13 @@ export async function connectEphemeralLiveSession(params: {
       const functionResponses = await Promise.all(
         calls.map(async (call) => {
           const name = call.name ?? '';
+          if (name === 'show_on_map') {
+            // Handled on the screen itself: the map page moves and says so by cancelling the event.
+            const shown = !window.dispatchEvent(new CustomEvent('saarthi:show', { detail: call.args?.view, cancelable: true }));
+            return { id: call.id, name, response: { result: shown ? 'Shown on the screen.' : 'The map is not open on this page.' } };
+          }
           try {
-            const res = await fetch('/api/live-tool', {
+            const res = await authFetch('/api/live-tool', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -509,6 +520,22 @@ export async function connectEphemeralLiveSession(params: {
           });
         } catch {
           // ignore transient send errors during teardown
+        }
+      },
+      sendVideoFrame: (base64Jpeg: string) => {
+        if (!session || isClosedIntentionally || !setupReady) return;
+        try {
+          session.sendRealtimeInput({ video: { data: base64Jpeg, mimeType: 'image/jpeg' } });
+        } catch {
+          // a dropped frame is fine, the next one follows in a second
+        }
+      },
+      sendText: (text: string) => {
+        if (!session || isClosedIntentionally || !setupReady) return;
+        try {
+          session.sendRealtimeInput({ text });
+        } catch (err) {
+          logVoiceFailure('Live text', err);
         }
       },
       sendBriefing: (lang: Language) => {

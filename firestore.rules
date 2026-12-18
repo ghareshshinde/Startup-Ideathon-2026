@@ -1,0 +1,256 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerPath(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'plan', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'displayName', 'plan', 'stripeCustomerId',
+          'whatsappEnabled', 'sampleLoaded', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.plan is string &&
+        data.plan in ['free', 'payg', 'plus', 'family'] &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 60)) &&
+        (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 64 && data.stripeCustomerId.matches('^cus_[a-zA-Z0-9_]+$'))) &&
+        (!('whatsappEnabled' in data) || data.whatsappEnabled is bool) &&
+        (!('sampleLoaded' in data) || data.sampleLoaded is bool) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyMember(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'rel', 'city', 'lang', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'rel', 'city', 'lang', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.rel is string && data.rel.size() <= 40 &&
+        data.city is string && data.city.size() <= 60 &&
+        data.lang is string && data.lang in ['en', 'hi'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaperRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'bucket', 'say', 'next', 'readBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'kind', 'title', 'bucket', 'holder', 'issuer',
+          'amount', 'worth', 'keyDate', 'nominee', 'refTail',
+          'say', 'sayHi', 'next', 'nextHi', 'readBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.kind is string &&
+        data.kind in ['fixed_deposit', 'insurance_policy', 'share_certificate', 'passbook', 'money_lent', 'bill', 'receipt', 'other'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.bucket is string && data.bucket in ['in', 'out', 'held', 'check', 'ask'] &&
+        data.say is string && data.say.size() <= 400 &&
+        data.next is string && data.next.size() <= 240 &&
+        data.readBy is string && data.readBy in ['gemini', 'sample', 'manual'] &&
+        (!('holder' in data) || (data.holder is string && data.holder.size() <= 80)) &&
+        (!('issuer' in data) || (data.issuer is string && data.issuer.size() <= 100)) &&
+        (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 10000000000)) &&
+        (!('worth' in data) || (data.worth is number && data.worth >= -10000000000 && data.worth <= 10000000000)) &&
+        (!('keyDate' in data) || (data.keyDate is string && data.keyDate.size() <= 20)) &&
+        (!('nominee' in data) || (data.nominee is string && data.nominee in ['named', 'blank', 'not_shown'])) &&
+        (!('refTail' in data) || (data.refTail is string && data.refTail.size() <= 8)) &&
+        (!('sayHi' in data) || (data.sayHi is string && data.sayHi.size() <= 400)) &&
+        (!('nextHi' in data) || (data.nextHi is string && data.nextHi.size() <= 240)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMoneyEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'category', 'name', 'provider', 'amount', 'date', 'dir', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'category', 'name', 'provider', 'amount', 'date',
+          'dir', 'status', 'owner', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.category is string && data.category in ['Income', 'Due', 'Investment', 'Asset', 'Liability', 'Insurance'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 100 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 10000000000 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.dir is string && data.dir in ['in', 'out'] &&
+        data.status is string && data.status in ['paid', 'due', 'at_risk', 'expected'] &&
+        (!('owner' in data) || (data.owner is string && data.owner.size() <= 40)) &&
+        (!('source' in data) || (data.source is string && data.source in ['gmail', 'upload', 'manual'])) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBillingRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'plan', 'tasksUsed', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'plan', 'stripeCustomerId', 'lastSessionId', 'tasksUsed', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.plan is string && data.plan in ['free', 'payg', 'plus', 'family'] &&
+        data.tasksUsed is number && data.tasksUsed >= 0 && data.tasksUsed <= 1000000 &&
+        (!('stripeCustomerId' in data) || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 64 && data.stripeCustomerId.matches('^cus_[a-zA-Z0-9_]+$'))) &&
+        (!('lastSessionId' in data) || (data.lastSessionId is string && data.lastSessionId.size() <= 96 && data.lastSessionId.matches('^cs_[a-zA-Z0-9_]+$'))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Connectivity probe document
+    match /test/{docId} {
+      allow get: if isSignedIn() && docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerPath(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isOwnerPath(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isOwnerPath(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'plan', 'stripeCustomerId', 'whatsappEnabled', 'sampleLoaded', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedUser() && isOwnerPath(userId);
+
+      match /members/{memberId} {
+        allow get: if isValidId(userId) && isValidId(memberId) && isOwnerPath(userId);
+        allow list: if isValidId(userId) && isOwnerPath(userId);
+        allow create: if isValidId(userId) && isValidId(memberId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidFamilyMember(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(memberId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidFamilyMember(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'rel', 'city', 'lang', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(memberId) && isVerifiedUser() && isOwnerPath(userId);
+      }
+
+      match /papers/{paperId} {
+        allow get: if isValidId(userId) && isValidId(paperId) && isOwnerPath(userId);
+        allow list: if isValidId(userId) && isOwnerPath(userId);
+        allow create: if isValidId(userId) && isValidId(paperId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidPaperRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(paperId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidPaperRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'kind', 'title', 'bucket', 'holder', 'issuer', 'amount', 'worth',
+            'keyDate', 'nominee', 'refTail', 'say', 'sayHi', 'next', 'nextHi', 'readBy', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(paperId) && isVerifiedUser() && isOwnerPath(userId);
+      }
+
+      match /items/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwnerPath(userId);
+        allow list: if isValidId(userId) && isOwnerPath(userId);
+        allow create: if isValidId(userId) && isValidId(itemId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidMoneyEntry(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(itemId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidMoneyEntry(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'name', 'provider', 'amount', 'date', 'dir', 'status', 'owner', 'source', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isVerifiedUser() && isOwnerPath(userId);
+      }
+
+      match /billing/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwnerPath(userId);
+        allow list: if isValidId(userId) && isOwnerPath(userId);
+        allow create: if isValidId(userId) && isValidId(recordId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidBillingRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+        allow update: if isValidId(userId) && isValidId(recordId) &&
+          isVerifiedUser() &&
+          isOwnerPath(userId) &&
+          isValidBillingRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'plan', 'stripeCustomerId', 'lastSessionId', 'tasksUsed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(recordId) && isVerifiedUser() && isOwnerPath(userId);
+      }
+    }
+  }
+}

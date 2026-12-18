@@ -11,7 +11,17 @@ import { readMoneyMailByRules } from './server/ruleReader.ts';
 import { evaluateHouseholdMoney } from './src/engine/moneyBrain.ts';
 import { runSaarthiAsk } from './server/saarthiAgent.ts';
 import { registerBillingRoutes, registerBillingWebhook } from './server/billing.ts';
+import { registerPaperDrawer } from './server/paperReader.ts';
 import { registerFamilyAI } from './server/familyAgent.ts';
+import { askLive, firstOf } from './server/geminiJson.ts';
+import { requireAuth } from './server/firebaseAuth.ts';
+import {
+  assertFreeTierModel,
+  getQuotaStatus,
+  isAllowedLiveModelId,
+  isZeroCostMode,
+  tryConsumeAiQuota,
+} from './server/quotaGuard.ts';
 import {
   attachLiveVoiceServer,
   createLiveEphemeralSession,
@@ -26,6 +36,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const MODEL_NAME = 'gemini-4-hydrogen';
+assertFreeTierModel(MODEL_NAME);
 
 const VALID_CATEGORIES = new Set([
   'Income',
@@ -455,22 +466,37 @@ function respondWithRuleReads(
   res.setHeader('x-saarthi-read-by', 'rules'); res.json({ results, readBy: 'rules' });
 }
 
-async function startServer() {
+export function createSaarthiApp(options: { authMiddleware?: express.RequestHandler } = {}) {
   const app = express();
+  const authGuard = options.authMiddleware ?? requireAuth;
+
+  app.set('trust proxy', 1);
   app.use(securityHeaders);
-  // Stripe signs the raw body, so the webhook goes before the JSON parser.
+  // The payment provider signs the raw body, so the webhook goes before the JSON parser.
   registerBillingWebhook(app);
-  app.use(express.json({ limit: '200kb' }));
   app.use('/api', apiRateLimit);
 
-  registerBillingRoutes(app);
-  registerFamilyAI(app, () => createGeminiClient(), MODEL_NAME);
+  const liveModel = async () => {
+    const s = await getLiveVoiceStatus().catch(() => null);
+    return s?.ok && s.model && isAllowedLiveModelId(s.model) ? s.model : undefined;
+  };
+
+  registerPaperDrawer(app, createGeminiClient, MODEL_NAME, liveModel, authGuard);
+  app.use(express.json({ limit: '200kb' }));
+
+  registerBillingRoutes(app, authGuard);
+  registerFamilyAI(app, createGeminiClient, MODEL_NAME, liveModel, authGuard);
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    res.json({ ok: true, zeroCostMode: isZeroCostMode() });
   });
 
-  app.post('/api/read', async (req, res) => {
+  app.get('/api/quota', authGuard, (req, res) => {
+    const uid = req.user?.uid || req.ip || 'anonymous';
+    res.json(getQuotaStatus(uid));
+  });
+
+  app.post('/api/read', authGuard, async (req, res) => {
     const sessionKey =
       (typeof req.headers['x-saarthi-session'] === 'string' &&
         req.headers['x-saarthi-session'].trim().slice(0, 64)) ||
@@ -556,6 +582,13 @@ async function startServer() {
           ),
         }));
 
+        const uid = req.user?.uid || req.ip || 'anonymous';
+        const quota = tryConsumeAiQuota(uid, 'ai');
+        if (!quota.ok) {
+          respondWithRuleReads(res, safeMessages, referenceDate);
+          return;
+        }
+
         const batchPrompt = safeMessages
           .map(
             (m, i) =>
@@ -563,36 +596,24 @@ async function startServer() {
           )
           .join('\n\n');
 
-        const ai = createGeminiClient();
-        const response = await ai.models.generateContent({
-          model: MODEL_NAME,
-          contents: guardEgress(batchPrompt, '/api/read batch'),
-          config: {
-            systemInstruction: buildReadSystemInstruction(referenceDate, true),
-            responseMimeType: 'application/json',
-            responseSchema: BATCH_RESPONSE_SCHEMA,
-          },
-        });
-
+        // Hydrogen first; Live free-tier fallback on transient failure.
+        const contents = guardEgress(batchPrompt, '/api/read batch'), system = buildReadSystemInstruction(referenceDate, true);
+        const { value: parsed, by } = await firstOf<{ results?: unknown[] }>([
+          ['Gemini 4 Hydrogen', async () => {
+            const r = await createGeminiClient().models.generateContent({ model: MODEL_NAME, contents, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: BATCH_RESPONSE_SCHEMA } });
+            const out = JSON.parse((r.text ?? '').trim()) as { results?: unknown[] };
+            if (!Array.isArray(out.results)) throw new Error('Empty reading');
+            return out;
+          }],
+          ['Gemini 4 Live', async () => {
+            const m = await liveModel();
+            if (!m) throw new Error('No free-tier Live model');
+            const out = (await askLive(createGeminiClient('v1beta'), { model: m, system, text: contents, schema: BATCH_RESPONSE_SCHEMA, timeoutMs: 40_000 })) as { results?: unknown[] };
+            if (!Array.isArray(out.results)) throw new Error('Empty reading');
+            return out;
+          }],
+        ]);
         consecutiveReadQuotaErrors = 0;
-
-        const rawJson = (response.text ?? '').trim();
-        if (!rawJson) {
-          console.error('[Saarthi /api/read] HTTP 502: Empty Gemini batch response');
-          res.status(502).json({ error: 'Gemini returned an empty response.' });
-          return;
-        }
-
-        let parsed: { results?: unknown[] };
-        try {
-          parsed = JSON.parse(rawJson);
-        } catch (parseErr) {
-          console.error(
-            `[Saarthi /api/read] HTTP 502: Invalid batch JSON (${sanitizeServerErrorOneLine(parseErr)})`
-          );
-          res.status(502).json({ error: 'Gemini returned invalid JSON.' });
-          return;
-        }
 
         const resultMap = new Map<string, Record<string, unknown>[]>();
         for (const m of safeMessages) {
@@ -621,6 +642,7 @@ async function startServer() {
         }
 
         res.json({
+          by,
           results: safeMessages.map((m) => ({
             messageId: m.id,
             items: resultMap.get(m.id) ?? [],
@@ -630,21 +652,10 @@ async function startServer() {
         const cleanMsg = sanitizeServerErrorOneLine(err);
         if (isQuotaServerError(err)) {
           consecutiveReadQuotaErrors += 1;
-          let retryAfterSeconds = extractRetryAfterSeconds(err, 30);
           if (consecutiveReadQuotaErrors >= CIRCUIT_BREAKER_THRESHOLD) {
             readCircuitOpenUntilMs = Date.now() + CIRCUIT_BREAKER_MS;
-            retryAfterSeconds = Math.max(retryAfterSeconds, 60);
           }
-          // Gemini is out of quota: read the same masked messages with deterministic rules
-          void retryAfterSeconds;
           respondWithRuleReads(res, validBatch, referenceDate);
-          return;
-          res.setHeader('Retry-After', String(retryAfterSeconds));
-          res.status(429).json({
-            error: 'Gemini limit reached.',
-            retryAfterSeconds,
-            quota: true,
-          });
           return;
         }
 
@@ -652,14 +663,6 @@ async function startServer() {
         console.error(`[Saarthi /api/read] Gemini batch failed: ${cleanMsg}`);
         respondWithRuleReads(res, validBatch, referenceDate);
         return;
-        const status =
-          cleanMsg.includes('API_KEY') || cleanMsg.includes('PERMISSION_DENIED')
-            ? 403
-            : 500;
-        if (status >= 500) {
-          console.error(`[Saarthi /api/read] HTTP ${status}: ${cleanMsg}`);
-        }
-        res.status(status).json({ error: cleanMsg });
       } finally {
         inFlightReadSessions.delete(sessionKey);
       }
@@ -678,6 +681,18 @@ async function startServer() {
     try {
       // Defense-in-depth: mask again server-side so unmasked PII can never reach Gemini
       const safeReceipt = maskSensitiveData(rawInput);
+
+      const uid = req.user?.uid || req.ip || 'anonymous';
+      const quota = tryConsumeAiQuota(uid, 'ai');
+      if (!quota.ok) {
+        const ruleItems = readMoneyMailByRules(safeReceipt.maskedText, referenceDate).map(
+          (it, idx) => ({ ...sanitizeExtractedItem(it as unknown as Record<string, unknown>, idx, referenceDate), readBy: 'rules' })
+        );
+        res.setHeader('x-saarthi-read-by', 'rules');
+        res.json({ items: ruleItems, readBy: 'rules', quotaReached: true });
+        return;
+      }
+
       const ai = createGeminiClient();
 
       const response = await ai.models.generateContent({
@@ -762,7 +777,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ask', async (req, res) => {
+  app.post('/api/ask', authGuard, async (req, res) => {
     try {
       const question =
         typeof req.body?.question === 'string' ? req.body.question.trim() : '';
@@ -793,8 +808,14 @@ async function startServer() {
             .slice(-6)
         : [];
 
+      const uid = req.user?.uid || req.ip || 'anonymous';
+      const quota = tryConsumeAiQuota(uid, 'ai');
+      if (!quota.ok) {
+        throw new Error(`RESOURCE_EXHAUSTED: ${quota.message}`);
+      }
+
       const result = await runSaarthiAsk(
-        { question, history, snapshot, language },
+        { question, history, snapshot, language, uid },
         MODEL_NAME,
         createGeminiClient
       );
@@ -803,7 +824,7 @@ async function startServer() {
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Unexpected error while asking Saarthi.';
-      // Gemini unavailable (quota, key, outage): answer from the money engine in code
+      // Gemini unavailable or daily free cap hit: answer from the money engine in code
       const snap = req.body?.snapshot as HouseholdSnapshot | undefined;
       if (snap && Array.isArray(snap.items) && Array.isArray(snap.members) && Array.isArray(snap.accounts)) {
         try {
@@ -819,7 +840,6 @@ async function startServer() {
               (!member || e.item.ownerMemberId === member.id ||
                 snap.accounts.some((a) => a.id === e.item.accountId && a.holderId === member.id))
           );
-          // A question that names a specific due (LIC, home loan, card...) gets that due's own answer
           const STOPW = new Set(['the', 'this', 'that', 'week', 'month', 'pay', 'can', 'his', 'her', 'my', 'is', 'will', 'when', 'what', 'premium', 'bill', 'due', 'for', 'and', 'next', 'does', 'have', 'enough']);
           const qWords = (q.match(/[a-z\u0900-\u097f]{3,}/g) ?? []).filter((w) => !STOPW.has(w) && !['needs', 'before', 'monday', 'tuesday', 'today', 'money', 'short'].includes(w));
           const scored = evaluated
@@ -856,7 +876,6 @@ async function startServer() {
               : lang === 'hi'
               ? `${urgent.length} चीज़ों पर ध्यान चाहिए। पहले: ${urgent[0].actionLine}।`
               : `${urgent.length} ${urgent.length === 1 ? 'thing needs' : 'things need'} attention. First: ${urgent[0].actionLine}.`);
-          console.warn(`[Saarthi /api/ask] Gemini unavailable, answered from the engine`);
           res.json({
             answer,
             agentName: 'Saarthi engine',
@@ -890,7 +909,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/live-token', async (req, res) => {
+  app.post('/api/live-token', authGuard, async (req, res) => {
     try {
       const snapshot = req.body?.snapshot as HouseholdSnapshot | undefined;
       if (
@@ -903,10 +922,13 @@ async function startServer() {
       }
 
       const language: Language = req.body?.language === 'hi' ? 'hi' : 'en';
+      const uid = req.user?.uid || req.ip || 'anonymous';
       const tokenPayload = await createLiveEphemeralSession(
         createGeminiClient,
         snapshot,
-        language
+        language,
+        req.body?.mode === 'papers' ? 'papers' : 'chat',
+        uid
       );
       res.json(tokenPayload);
     } catch (err: unknown) {
@@ -924,7 +946,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/live-tool', (req, res) => {
+  app.post('/api/live-tool', authGuard, (req, res) => {
     const toolToken =
       typeof req.body?.toolToken === 'string' ? req.body.toolToken.trim() : '';
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
@@ -951,6 +973,7 @@ async function startServer() {
       args,
       snapshot,
       language,
+      callerUid: req.user?.uid,
     });
 
     if (!outcome.ok) {
@@ -961,9 +984,12 @@ async function startServer() {
     res.json({ result: outcome.result });
   });
 
-  // The Saarthi family product is the front door, in dev and in the deployed build.
   app.get('/', (_req, res) => res.redirect(302, '/saarthi/'));
+  return app;
+}
 
+async function startServer() {
+  const app = createSaarthiApp();
   const isProd = process.env.NODE_ENV === 'production';
   const distDir = path.resolve(__dirname, 'dist');
 
@@ -990,4 +1016,6 @@ async function startServer() {
   });
 }
 
-startServer();
+if (process.env.SAARTHI_NO_LISTEN !== '1') {
+  void startServer();
+}

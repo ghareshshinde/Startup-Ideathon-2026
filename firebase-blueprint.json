@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Saarthi workspace root profile for a user and their household.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "payg", "plus", "family"]
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^cus_[a-zA-Z0-9_]+$"
+        },
+        "whatsappEnabled": {
+          "type": "boolean"
+        },
+        "sampleLoaded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "plan", "createdAt", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "A family member tracked in the user's Saarthi workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "rel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "rel", "city", "lang", "createdAt", "updatedAt"]
+    },
+    "PaperRecord": {
+      "title": "PaperRecord",
+      "description": "Extracted financial summary of a scanned physical cupboard paper (never stores raw images or full ID numbers).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fixed_deposit",
+            "insurance_policy",
+            "share_certificate",
+            "passbook",
+            "money_lent",
+            "bill",
+            "receipt",
+            "other"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bucket": {
+          "type": "string",
+          "enum": ["in", "out", "held", "check", "ask"]
+        },
+        "holder": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "issuer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number"
+        },
+        "worth": {
+          "type": "number"
+        },
+        "keyDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nominee": {
+          "type": "string",
+          "enum": ["named", "blank", "not_shown"]
+        },
+        "refTail": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "say": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "sayHi": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "next": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "nextHi": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "readBy": {
+          "type": "string",
+          "enum": ["gemini", "sample", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "kind", "title", "bucket", "say", "next", "readBy", "createdAt", "updatedAt"]
+    },
+    "MoneyEntry": {
+      "title": "MoneyEntry",
+      "description": "Masked email or manual household financial item (dues, income, investments, insurance).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Income", "Due", "Investment", "Asset", "Liability", "Insurance"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "dir": {
+          "type": "string",
+          "enum": ["in", "out"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid", "due", "at_risk", "expected"]
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "source": {
+          "type": "string",
+          "enum": ["gmail", "upload", "manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "category", "name", "provider", "amount", "date", "dir", "status", "createdAt", "updatedAt"]
+    },
+    "BillingRecord": {
+      "title": "BillingRecord",
+      "description": "User-scoped Stripe sandbox billing linkage and task meter summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "payg", "plus", "family"]
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^cus_[a-zA-Z0-9_]+$"
+        },
+        "lastSessionId": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^cs_[a-zA-Z0-9_]+$"
+        },
+        "tasksUsed": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "plan", "tasksUsed", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Workspace root document for the authenticated user."
+    },
+    "/users/{userId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMember" },
+      "description": "Family members in the user's household."
+    },
+    "/users/{userId}/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/PaperRecord" },
+      "description": "Cupboard papers scanned and verified by the user."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MoneyEntry" },
+      "description": "Masked money items extracted from emails or uploaded statements."
+    },
+    "/users/{userId}/billing/{recordId}": {
+      "schema": { "$ref": "#/entities/BillingRecord" },
+      "description": "User's Stripe sandbox customer ID and plan summary."
+    }
+  }
+}

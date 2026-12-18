@@ -2,19 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pay for Mom, Saarthi</title>
-<meta name="theme-color" content="#060606">
+<meta name="theme-color" content="#04060B">
 <link rel="stylesheet" href="v2.css">
 </head>
 <body class="v2">
 <a class="skip" href="#main">Skip to content</a>
 <header class="hdr"><div class="wrap2 hdr-row">
-  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#A9B6F0"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#A9B6F0" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
-  <nav aria-label="Main"><a href="home.html" aria-current="page">Family</a><a href="reads.html">What it read</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
-  <div class="hdr-end"><span class="tag" data-plan-tag>Free plan</span><span class="who" role="img" aria-label="Signed in as Alex">A</span></div>
+  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#F4B860"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#F4B860" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav aria-label="Main"><a href="home.html">Family</a><a href="papers.html">Papers</a><a href="brain.html">Money map</a><a href="reads.html">Mail</a><a href="ask.html">Ask</a></nav>
+  <div class="hdr-end"><span class="tag" data-plan-tag>Free plan</span><span class="who" role="img" aria-label="Signed in as Arjun">A</span></div>
 </div></header>
 <main id="main" class="narrow onb">
   <a class="b b-text b-sm" href="home.html" style="align-self:flex-start;padding-left:0"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back to family</a>
@@ -29,18 +27,19 @@
       <div class="bill-line"><span class="muted">Found in</span><span>Insurer email, 9 Dec</span></div>
       <div class="bill-line bill-total"><span>You pay today</span><span class="mono">$289.00 USD</span></div>
     </div>
-    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#globe"/></svg><span>Stripe Adaptive Pricing can show and charge this in your own currency, such as GBP or AED, at a rate locked for 24 hours. Needs an account set up for international payments.</span></p>
+    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#globe"/></svg><span>Checkout can show and charge this in your own currency, such as GBP or AED, at a rate locked for 24 hours. Needs an account set up for international payments.</span></p>
   </section>
-  <div class="field" style="max-width:280px"><label for="payer">Test checkout as a payer in</label><select id="payer" class="inp" data-payer><option value="">Your real location</option><option value="GB">United Kingdom (GBP)</option><option value="AE">UAE (AED)</option><option value="DE">Germany (EUR)</option><option value="CA">Canada (CAD)</option><option value="SG">Singapore (SGD)</option></select></div>
+  <div class="field" style="max-width:280px"><label for="payer">Pay in currency</label><select id="payer" class="inp" data-payer><option value="">Auto-detect location</option><option value="GB">United Kingdom (GBP)</option><option value="AE">UAE (AED)</option><option value="DE">Germany (EUR)</option><option value="CA">Canada (CAD)</option><option value="SG">Singapore (SGD)</option></select></div>
   <p class="status-msg" data-pay-msg role="status"></p>
   <div class="acts"><a class="b b-text" href="home.html">Not now</a><button class="b b-main" type="button" data-pay-due><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg>Pay $289 securely</button></div>
-  <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>You pay on Stripe's own page. Saarthi never sees your card. Test mode for the demo.</span></p>
+  <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>You pay on a secure checkout page. Saarthi never sees your card.</span></p>
 </main>
 <footer class="ftr"><div class="wrap2 ftr-row">
-  <span>Saarthi, the family CFO for families living apart</span>
-  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="../index.html#pay">Pay from abroad</a><a href="start.html">Set up your family</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
-  <span class="mono" style="font-size:12px">Stripe test mode. Sample family data.</span>
+  <span>Saarthi AI CFO · For individuals &amp; families, together or apart</span>
+  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="papers.html">Papers</a><a href="start.html">Set up workspace</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
+  <span class="mono" style="font-size:12px">Private by design</span>
 </div></footer>
 <script type="module" src="v2.js"></script>
+<script type="module" src="voice.ts"></script>
 </body>
 </html>

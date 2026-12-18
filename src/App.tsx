@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearVault, vaultSensitiveValues } from './services/piiVault';
+import { authFetch } from '../saarthi/app/firebase-client.ts';
 import { Plus, X } from 'lucide-react';
 import { AskTab } from './components/AskTab';
 import { HomeHero } from './components/HomeHero';
@@ -791,7 +792,7 @@ export default function App() {
       }
       const res = ruleItem
         ? new Response(JSON.stringify({ items: [ruleItem], readBy: 'rule' }), { status: 200 })
-        : await fetch('/api/read', {
+        : await authFetch('/api/read', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -801,6 +802,7 @@ export default function App() {
               maskedText: receipt.maskedText,
               referenceDate: todayISO,
             }),
+            ensureAuth: true,
           });
 
       const payload = await res.json().catch(() => ({}));
@@ -974,7 +976,7 @@ export default function App() {
       setIsAsking(true);
 
       try {
-        const res = await fetch('/api/ask', {
+        const res = await authFetch('/api/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -983,6 +985,7 @@ export default function App() {
             snapshot: householdSnapshot,
             language,
           }),
+          ensureAuth: true,
         });
 
         const payload = await res.json().catch(() => ({}));

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print the six papers, Saarthi</title>
+<style>
+body{margin:0;padding:20px;background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif}
+img{display:block;width:100%;max-width:190mm;margin:0 auto 14mm;border:1px solid #ccc}
+button,a{font:600 16px system-ui;min-height:44px;padding:10px 18px;margin-right:8px}
+figure{margin:0;break-inside:avoid}
+@media print{.no{display:none}body{padding:0}figure:nth-of-type(2n){break-after:page}img{max-height:122mm;width:auto;max-width:100%}}
+</style>
+</head>
+<body>
+<p class="no"><button type="button" id="p">Print</button><a href="papers.html">Back to papers</a> Made-up names and banks. Two to a page, A4.</p>
+<div id="o"></div>
+<script type="module">
+import { SAMPLE_PAPERS } from '../../src/engine/samplePapers.ts';
+import { paperUrl } from '../../src/engine/samplePaperArt.ts';
+document.getElementById('o').innerHTML = SAMPLE_PAPERS.map((s) => `<figure><img alt="${s.label}" src="${paperUrl(s.id)}"></figure>`).join('');
+document.getElementById('p').addEventListener('click', () => print());
+</script>
+</body>
+</html>

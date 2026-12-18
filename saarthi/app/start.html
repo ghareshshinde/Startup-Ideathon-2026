@@ -2,18 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f2b65c'/%3E%3Cellipse cx='16' cy='16' rx='12.5' ry='4.6' fill='none' stroke='%23f2b65c' stroke-width='1.6' transform='rotate%28-24 16 16%29'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0b1020">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Set up your family, Saarthi</title>
-<meta name="theme-color" content="#060606">
+<title>Get started, Saarthi</title>
+<meta name="theme-color" content="#04060B">
 <link rel="stylesheet" href="v2.css">
 </head>
 <body class="v2">
 <a class="skip" href="#main">Skip to content</a>
 <header class="hdr"><div class="wrap2 hdr-row">
-  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#A9B6F0"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#A9B6F0" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
-  
+  <a class="logo" href="../index.html" aria-label="Saarthi home"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="#F4B860"/><ellipse cx="16" cy="16" rx="14" ry="5.2" fill="none" stroke="#F4B860" stroke-width="1.4" transform="rotate(-24 16 16)"/></svg><span>Saarthi</span></a>
+  <nav aria-label="Main"><a href="home.html">Family</a><a href="papers.html">Papers</a><a href="brain.html">Money map</a><a href="reads.html">Mail</a><a href="ask.html">Ask</a></nav>
   <div class="hdr-end"><a class="b b-text b-sm" href="../index.html"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back to home</a></div>
 </div></header>
 <main id="main" class="narrow onb">
@@ -24,11 +22,11 @@
   </ol>
 
   <section class="step" data-step="1" aria-labelledby="s1h">
-    <div><p class="eyebrow2">Step 1 of 3</p><h1 id="s1h" class="h1v" style="margin-top:10px">Where do your family's papers arrive?</h1>
-    <p class="lead" style="margin-top:12px">Saarthi reads bank mail, insurance letters and bills, then tells each person the one thing to do. Pick what you're comfortable with. You can change it later.</p></div>
+    <div><p class="eyebrow2">Step 1 of 3</p><h1 id="s1h" class="h1v" style="margin-top:10px">Where do your bills and papers arrive?</h1>
+    <p class="lead" style="margin-top:12px">Saarthi reads bank mail, insurance letters and bills, then gives you, and anyone you add, one clear next step. Pick what you're comfortable with. You can change it later.</p></div>
     <div class="panel">
       <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-m"><span class="row-t">Gmail</span><span class="row-s">Read only. Saarthi looks for bank, insurance and bill senders, nothing else.</span></div><button class="b b-line b-sm" type="button" data-connect="gmail">Connect Gmail</button></div>
-      <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-m"><span class="row-t">Outlook</span><span class="row-s">Same rules as Gmail.</span></div><button class="b b-line b-sm" type="button" data-connect="outlook">Connect Outlook</button></div>
+      <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#mail"/></svg></span><div class="row-m"><span class="row-t">Outlook or Apple Mail</span><span class="row-s">Export or forward any bill or letter as an .eml email file.</span></div><label class="b b-line b-sm" style="cursor:pointer">Upload .eml<input type="file" accept=".eml,.txt,text/plain,message/rfc822" data-outlook-eml hidden></label></div>
       <div class="src"><span class="src-ico"><svg class="ico" aria-hidden="true"><use href="../saarthi-ui/icons.svg#message"/></svg></span><div class="row-m"><span class="row-t">WhatsApp for parents</span><span class="row-s">Parents get their one step on WhatsApp, in their own language.</span></div><button class="b b-line b-sm" type="button" data-connect="whatsapp">Turn on</button></div>
     </div>
     <p class="or">Or, without giving inbox access</p>
@@ -39,13 +37,13 @@
       <span class="row-s">A premium notice, a bank letter, a bill. Saarthi reads just that file.</span>
       <span class="status-msg" data-upload-msg role="status"></span>
     </label>
-    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>Demo build: connections here are simulated and no mail is read. Uploads stay in your browser.</span></p>
+    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#shield"/></svg><span>Read-only access. Sensitive account details are masked locally in your browser before anything is processed.</span></p>
     <div class="acts"><a class="b b-text" href="../index.html">Cancel</a><button class="b b-main" type="button" data-next="2">Continue <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></div>
   </section>
 
   <section class="step" data-step="2" aria-labelledby="s2h" hidden>
-    <div><p class="eyebrow2">Step 2 of 3</p><h1 id="s2h" class="h1v" style="margin-top:10px">Who's in the family?</h1>
-    <p class="lead" style="margin-top:12px">Add the people Saarthi should look after, wherever they live.</p></div>
+    <div><p class="eyebrow2">Step 2 of 3</p><h1 id="s2h" class="h1v" style="margin-top:10px">Who is Saarthi looking after?</h1>
+    <p class="lead" style="margin-top:12px">Use Saarthi just for yourself, or add family members, under one roof or in another city.</p></div>
     <div class="panel pad"><ul class="rows" data-fam-list></ul></div>
     <form class="panel pad" data-fam-form novalidate>
       <p class="sec-title" style="margin-bottom:14px">Add a person</p>
@@ -60,23 +58,35 @@
   </section>
 
   <section class="step" data-step="3" aria-labelledby="s3h" hidden>
-    <div><p class="eyebrow2">Step 3 of 3</p><h1 id="s3h" class="h1v" style="margin-top:10px">Start free. Pay only for what Saarthi does.</h1>
-    <p class="lead" style="margin-top:12px">Free shows you what Saarthi saves on real tasks. Top up a family wallet when you want more, or cover everyone with Family.</p></div>
-    <fieldset class="plans2" style="border:0;padding:0"><legend class="sr">Choose a plan</legend>
-      <label class="plan2"><input type="radio" name="plan2" value="free" checked><span class="eyebrow2">Free</span><span class="price">$0</span><ul><li>One person, 3 tasks a month</li><li>See what each task saved you</li><li>Upload letters, no inbox needed</li></ul></label>
-      <label class="plan2"><input type="radio" name="plan2" value="payg"><span class="eyebrow2">Pay as you go</span><span class="price">$0.10<span class="muted" style="font-size:15px;font-weight:400"> /task</span></span><ul><li>Top up a family wallet, $10 or $25</li><li>Each completed task draws $0.10</li><li>No subscription, credit never auto-renews</li></ul></label>
-      <label class="plan2"><input type="radio" name="plan2" value="family"><span class="eyebrow2">Family</span><span class="price">$9.99<span class="muted" style="font-size:15px;font-weight:400"> /month</span></span><ul><li>Up to 8 people, any country</li><li>Pay family bills from abroad</li><li>Tasks metered at $0.10, billed monthly</li></ul></label>
+    <div><p class="eyebrow2">Step 3 of 3</p><h1 id="s3h" class="h1v" style="margin-top:10px">Free for lifetime to view everything in one place.</h1>
+    <p class="lead" style="margin-top:12px">Keeping every family account, policy, nominee, and cupboard paper together costs nothing forever. Optional specialist actions like tax filing use pay per service only when you ask.</p></div>
+    <fieldset class="plans2" style="border:0;padding:0"><legend class="sr">Choose how you use Saarthi</legend>
+      <label class="plan2"><input type="radio" name="plan2" value="free" checked><span class="eyebrow2">Free for lifetime</span><span class="price">$0</span><ul><li>View every family policy, account, nominee &amp; paper in one place</li><li>Include your household, together or in another city</li><li>Upload letters anytime with zero monthly fee</li></ul></label>
+      <label class="plan2"><input type="radio" name="plan2" value="payg"><span class="eyebrow2">Pay per service</span><span class="price">On demand<span class="muted" style="font-size:15px;font-weight:400"> /optional</span></span><ul><li>For specialist services like ITR tax filing, claim drafting &amp; assistance</li><li>Load a refundable wallet ($10 or $25) only when needed</li><li>No monthly fee and no recurring subscription</li></ul></label>
     </fieldset>
-    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Top-ups and Family open Stripe's own checkout, shown in your local currency. Saarthi never sees your card. Test mode.</span></p>
+    <div class="panel pad" data-payg-pick hidden>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <p class="row-t">Optional service credit via Stripe</p>
+          <p class="row-s">Preload credit only if you plan to order paid concierge services like tax filing.</p>
+        </div>
+        <div style="display:flex;gap:10px">
+          <label class="b b-line b-sm" style="gap:6px;cursor:pointer"><input type="radio" name="topup_amt" value="10" checked> $10</label>
+          <label class="b b-line b-sm" style="gap:6px;cursor:pointer"><input type="radio" name="topup_amt" value="25"> $25</label>
+        </div>
+      </div>
+    </div>
+    <p class="note"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#lock"/></svg><span>Viewing your family’s complete picture is free forever. Optional paid service credits confirm via Stripe Checkout.</span></p>
     <p class="status-msg" data-plan-msg role="status"></p>
-    <div class="acts"><button class="b b-text" type="button" data-next="2"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</button><button class="b b-main" type="button" data-plan-go>Start free <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></div>
+    <div class="acts"><button class="b b-text" type="button" data-next="2"><svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-left"/></svg>Back</button><button class="b b-main" type="button" data-plan-go>Continue free <svg class="ico ico-sm" aria-hidden="true"><use href="../saarthi-ui/icons.svg#arrow-right"/></svg></button></div>
   </section>
 </main>
 <footer class="ftr"><div class="wrap2 ftr-row">
-  <span>Saarthi, the family CFO for families living apart</span>
-  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="../index.html#pay">Pay from abroad</a><a href="start.html">Set up your family</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
-  <span class="mono" style="font-size:12px">Stripe test mode. Sample family data.</span>
+  <span>Saarthi AI CFO · For individuals &amp; families, together or apart</span>
+  <nav aria-label="Footer"><a href="../index.html#how">How it works</a><a href="papers.html">Papers</a><a href="start.html">Set up workspace</a><a href="wallet.html">Wallet</a><a href="transactions.html">Payments</a></nav>
+  <span class="mono" style="font-size:12px">Private by design</span>
 </div></footer>
 <script type="module" src="v2.js"></script>
+<script type="module" src="voice.ts"></script>
 </body>
 </html>

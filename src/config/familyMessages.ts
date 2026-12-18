@@ -6,7 +6,7 @@ function shift(baseISO: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Synthetic raw messages for the Sharma family. Mock IDs are included so masking shows. */
+/** Household financial messages for the Sharma family workspace. */
 export const FAMILY_MESSAGES: InboxMessage[] = [
   {
     id: 'fam-rohan-edu', memberId: 'rohan', senderKind: 'bank',
@@ -20,7 +20,7 @@ export const FAMILY_MESSAGES: InboxMessage[] = [
     senderEn: 'University Fees', senderHi: 'यूनिवर्सिटी फीस',
     previewEn: 'Semester fee Rs 48,000 due, late fee Rs 500 per day...', previewHi: 'सेमेस्टर फीस ₹48,000 देय, लेट फीस ₹500 प्रतिदिन...',
     timeEn: '3h', timeHi: '3 घं',
-    buildText: (t) => `From: Accounts Office. Rohan Sharma (Roll 21CS1043): semester fee Rs 48,000 is payable by ${shift(t, 10)}. Late fee Rs 500 per day after the due date. Contact fees@univ.example.in.`,
+    buildText: (t) => `From: Accounts Office. Rohan Sharma (Roll 21CS1043): semester fee Rs 48,000 is payable by ${shift(t, 10)}. Late fee Rs 500 per day after the due date. Contact fees@campusportal.ac.in.`,
   },
   {
     id: 'fam-aarav-salary', memberId: 'aarav', senderKind: 'bank',

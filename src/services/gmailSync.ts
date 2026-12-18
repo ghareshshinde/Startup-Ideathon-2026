@@ -2,6 +2,7 @@ import { recordUsage } from './usage';
 import { maskSensitiveData } from '../engine/masker';
 import { vaultSensitiveValues } from './piiVault';
 import { matchExtractedItemToFamily } from '../engine/moneyBrain';
+import { authFetch } from '../../saarthi/app/firebase-client.ts';
 import type {
   FamilyAccount,
   FamilyMember,
@@ -206,13 +207,12 @@ export async function prepareGmailMoneyQueue(params: {
   todayISO: string;
   existingGmailMessageIds: Set<string>;
   signal?: AbortSignal;
+  query?: string;
   onProgress: (progress: GmailSyncProgress) => void;
 }): Promise<PreparedGmailQueue> {
-  const { accessToken, todayISO, existingGmailMessageIds, signal, onProgress } = params;
+  const { accessToken, todayISO, existingGmailMessageIds, signal, onProgress, query = GMAIL_RECENT_QUERY } = params;
 
-  const listUrl = `${GMAIL_API_BASE}/messages?q=${encodeURIComponent(
-    GMAIL_RECENT_QUERY
-  )}&maxResults=${MAX_GMAIL_MESSAGES}`;
+  const listUrl = `${GMAIL_API_BASE}/messages?q=${encodeURIComponent(query)}&maxResults=${MAX_GMAIL_MESSAGES}`;
 
   recordUsage('gmail');
   const listRes = await fetch(listUrl, {
@@ -436,7 +436,7 @@ export async function readGmailMoneyBatches(params: {
     }
 
     try {
-      const readRes = await fetch('/api/read', {
+      const readRes = await authFetch('/api/read', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -447,6 +447,7 @@ export async function readGmailMoneyBatches(params: {
           referenceDate: todayISO,
         }),
         signal,
+        ensureAuth: true,
       });
 
       if (readRes.ok) recordUsage(readRes.headers.get('x-saarthi-read-by') === 'rules' ? 'rules' : 'gemini');

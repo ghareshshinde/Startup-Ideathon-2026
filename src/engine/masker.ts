@@ -49,7 +49,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 3. Payment card numbers (grouped 13-19 digits or contiguous 15-16 digit card prefixes)
   text = text.replace(
-    /(?<![\d.,A-Za-z])(?:\d[\s-]?){12,18}\d(?![\d,A-Za-z]|\.\d)/g,
+    /(?<![\d.,A-Za-z])(?:\d[\s-]?){12,18}\d(?![\dA-Za-z]|,\d|\.\d)/g,
     (match) => {
       const digits = match.replace(/\D/g, '');
       if (digits.length < 13 || digits.length > 19) return match;
@@ -68,7 +68,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 4. Aadhaar numbers: grouped 4-4-4 (space or hyphen)
   text = text.replace(
-    /(?<![\d.,])(\d{4})[\s-](\d{4})[\s-](\d{4})(?![\d,]|\.\d)/g,
+    /(?<![\d.,])(\d{4})[\s-](\d{4})[\s-](\d{4})(?!\d|,\d|\.\d)/g,
     (_match, _g1, _g2, g3: string) => {
       breakdown.aadhaar += 1;
       return `XXXX${g3}`;
@@ -77,7 +77,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 4b. Aadhaar numbers: explicitly labeled contiguous 12 digits
   text = text.replace(
-    /(\b(?:aadhaar|aadhar|uidai|uid|आधार)\s*(?:no\.?|number|num|#|:|-)?\s*)(\d{12})(?![\d,]|\.\d)/gi,
+    /(\b(?:aadhaar|aadhar|uidai|uid|आधार)\s*(?:no\.?|number|num|#|:|-)?\s*)(\d{12})(?!\d|,\d|\.\d)/gi,
     (_match, prefix: string, digits: string) => {
       breakdown.aadhaar += 1;
       return `${prefix}XXXX${digits.slice(-4)}`;
@@ -86,7 +86,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 5. Phone numbers: Indian mobile (+91 / 91 / 0 optional, 10 digits starting 6-9)
   text = text.replace(
-    /(?<![\d.,])(?:\+91[\s-]?|91[\s-]|0)?([6-9]\d{4})[\s-]?(\d{5})(?![\d,]|\.\d)/g,
+    /(?<![\d.,])(?:\+91[\s-]?|91[\s-]|0)?([6-9]\d{4})[\s-]?(\d{5})(?!\d|,\d|\.\d)/g,
     (match) => {
       const digits = match.replace(/\D/g, '');
       if (digits.length < 10) return match;
@@ -97,7 +97,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 5b. Indian landline numbers with STD code (e.g., 022-26541234, +91-22-26541234)
   text = text.replace(
-    /(?<![\d.,])(?:\+91[\s-]?|0)\d{2,4}[\s-]\d{6,8}(?![\d,]|\.\d)/g,
+    /(?<![\d.,])(?:\+91[\s-]?|0)\d{2,4}[\s-]\d{6,8}(?!\d|,\d|\.\d)/g,
     (match) => {
       const digits = match.replace(/\D/g, '');
       if (digits.length < 9) return match;
@@ -108,7 +108,7 @@ export function maskSensitiveData(input: string): PrivacyReceipt {
 
   // 6. Any remaining 9+ digit number (contiguous or space/hyphen grouped, excluding dates & comma currency)
   text = text.replace(
-    /(?<![\d.,])\d(?:[\s-]?\d){8,}(?![\d,]|\.\d)/g,
+    /(?<![\d.,])\d(?:[\s-]?\d){8,}(?!\d|,\d|\.\d)/g,
     (match) => {
       const digits = match.replace(/\D/g, '');
       if (digits.length < 9) return match;
