@@ -1,0 +1,83 @@
+{
+  "brand": "Make it Count Saarthi",
+  "networks": [
+    {
+      "name": "saarthi_household",
+      "front_man": "saarthi_cfo",
+      "hocon": "./saarthi_household.network.json",
+      "description": "Ask Saarthi which bill is at risk, who runs short, and what a transfer between family accounts would fix.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which bills are at risk this month, and which account runs short?",
+        "What does Priya have coming up, and is her account enough?",
+        "If we move 9,000 rupees from Rajesh's SBI to Aarav's HDFC, does that fix the shortfall?",
+        "Do any of our accounts have a nominee problem?",
+        "Show me the family screen.",
+        "Can you pay the HDFC credit card bill for me now?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Page-local actions only. Other sites may call the shared demo-family reads through the bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "saarthi_household",
+    "front_man": "saarthi_cfo",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#15803d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "saarthi_household",
+        "front_man": "saarthi_cfo",
+        "aliases": [
+          "saarthi_household",
+          "saarthi_cfo"
+        ],
+        "url": "saarthi_household"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_overview",
+      "get_member",
+      "get_account",
+      "list_items",
+      "simulate_transfer",
+      "check_nominees",
+      "show_view"
+    ]
+  }
+}
