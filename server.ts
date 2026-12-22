@@ -29,6 +29,7 @@ import {
   getLiveVoiceStatus,
   initLiveVoiceDiscovery,
 } from './server/liveVoiceBridge.ts';
+import { attachTwilioVoice } from './server/twilio/mediaStreamBridge.ts';
 import type { HouseholdSnapshot, Language } from './src/types/money.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1009,6 +1010,8 @@ async function startServer() {
 
   const httpServer = http.createServer(app);
   attachLiveVoiceServer(httpServer, createGeminiClient);
+  // Saarthi hotline (Twilio Voice AI hackathon). Off unless TWILIO_VOICE_ENABLED=1.
+  attachTwilioVoice(app, httpServer, createGeminiClient);
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Saarthi server running on http://0.0.0.0:${PORT}`);
