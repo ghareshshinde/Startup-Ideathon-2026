@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "saarthi_household"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
