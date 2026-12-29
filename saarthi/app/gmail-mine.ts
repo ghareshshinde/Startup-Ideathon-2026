@@ -46,9 +46,9 @@ export async function readMyGmail(todayISO: string, say: (t: string) => void): P
     throw new Error(m.includes('403') ? 'Google did not give permission to read mail. Tap again and tick the Gmail box.' : m.includes('401') ? 'The Google sign-in ran out. Tap again.' : 'Gmail did not answer. Try again.');
   }
   const queue = prepared.queue.slice(0, MAX_MAILS), got: MoneyItem[] = [];
-  say(`${queue.length} money emails. Hiding account numbers, then Gemini 4 reads them`);
+  say(`${queue.length} money emails. Hiding account numbers, then the AI reads them`);
   for (let left = queue, tries = 0; left.length && tries < 3; tries += 1) {
-    const r = await readGmailMoneyBatches({ accessToken: token, queue: left, initialProgress: { ...prepared.progress, scanned: 0, total: left.length }, members: [], accounts: [], todayISO, onProgress: (p) => say(`Gemini 4 has read ${p.scanned} of ${p.total} money emails`), onItemsBatch: (n) => got.push(...n) });
+    const r = await readGmailMoneyBatches({ accessToken: token, queue: left, initialProgress: { ...prepared.progress, scanned: 0, total: left.length }, members: [], accounts: [], todayISO, onProgress: (p) => say(`The AI has read ${p.scanned} of ${p.total} money emails`), onItemsBatch: (n) => got.push(...n) });
     left = r.remainingQueue;
     if (r.outcome === 'paused_quota') await new Promise((ok) => setTimeout(ok, Math.min(r.retryAfterSeconds, 8) * 1000));
   }

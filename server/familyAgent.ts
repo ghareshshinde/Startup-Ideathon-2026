@@ -18,6 +18,7 @@ import type {
 } from '../src/types/money.ts';
 import { guardEgress } from './security.ts';
 import { askLive, firstOf } from './geminiJson.ts';
+import { nebiusEnabled, nebiusLabel } from './nebius.ts';
 import { registerLetterWriter } from './letterWriter.ts';
 import { runSaarthiAsk } from './saarthiAgent.ts';
 import { assertFreeTierModel, isAllowedLiveModelId, tryConsumeAiQuota } from './quotaGuard.ts';
@@ -438,12 +439,12 @@ export function registerFamilyAI(
 ): void {
   assertFreeTierModel(model);
   const ask = async (contents: string, system: string, schema: object) => (await firstOf<Record<string, unknown>>([
-    ['Gemini 4 Live', async () => {
+    ...(nebiusEnabled() ? [] : [['Gemini 4 Live', async () => {
       const m = await liveModel();
       if (!m || !isAllowedLiveModelId(m)) throw new Error('No free-tier Live model');
       return askLive(createClient('v1beta'), { model: m, system, text: contents, schema, timeoutMs: 15_000 });
-    }],
-    ['Gemini 4 Hydrogen', async () => {
+    }] as [string, () => Promise<Record<string, unknown>>]]),
+    [nebiusEnabled() ? nebiusLabel() : 'Gemini 4 Hydrogen', async () => {
       const r = await createClient().models.generateContent({ model, contents, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: schema } });
       return JSON.parse((r.text ?? '{}').trim());
     }],
@@ -538,14 +539,14 @@ export function registerFamilyAI(
         () => createClient()
       );
       const sourceLabel = adkResult.toolsUsed.length
-        ? `Saarthi ADK (${adkResult.toolsUsed.join(', ')})`
-        : 'Saarthi ADK · family records';
+        ? `${nebiusEnabled() ? 'Saarthi CFO agent' : 'Saarthi ADK'} (${adkResult.toolsUsed.join(', ')})`
+        : `${nebiusEnabled() ? 'Saarthi CFO agent' : 'Saarthi ADK'} · family records`;
       res.json({
         answer: adkResult.answer,
         answerEn: langCode === 'en' ? adkResult.answer : undefined,
         source: sourceLabel,
         readBy: adkResult.engine === 'rules' ? 'local' : 'gemini',
-        by: adkResult.engine === 'adk' ? 'Gemini 4 · ADK' : 'Gemini 4',
+        by: adkResult.engine === 'nebius' ? nebiusLabel() : adkResult.engine === 'adk' ? 'Gemini 4 · ADK' : 'Gemini 4',
         agentName: adkResult.agentName,
         toolsUsed: adkResult.toolsUsed,
         verified: adkResult.verified,

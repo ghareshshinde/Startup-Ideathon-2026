@@ -9,6 +9,8 @@
  *   4. Search grounding gated off by default unless ENABLE_SEARCH_GROUNDING=true.
  */
 
+import { nebiusEnabled, nebiusModel } from './nebius.ts';
+
 export const FREE_TIER_MODELS = new Set([
   'gemini-4-hydrogen',
   'gemini-4-live',
@@ -37,6 +39,8 @@ export function isSearchGroundingEnabled(): boolean {
 }
 
 export function assertFreeTierModel(modelName: string): void {
+  // Token Factory runs on prepaid hackathon credits. The daily caps below still apply to every call.
+  if (nebiusEnabled() && modelName === nebiusModel()) return;
   const clean = modelName.trim().toLowerCase().replace(/^models\//, '');
   if (PAID_ONLY_MODELS.has(clean)) {
     throw new Error(`Model "${clean}" is blocked in $0 hard-stop mode.`);

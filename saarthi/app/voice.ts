@@ -110,7 +110,7 @@ function openPanel() {
         <ul><li>Show me what we owe</li><li>What needs me this week?</li><li>What did we find in the cupboard?</li><li>मम्मी का अगला पेमेंट कब है?</li></ul></div>
     </div>
     <form class="sv-type" data-sv-type><input name="t" autocomplete="off" maxlength="300" aria-label="Type to Saarthi" placeholder="Too noisy? Type here"><button type="submit">Send</button></form>
-    <div class="sv-foot"><span>Gemini Live · masked before AI</span><button type="button" data-sv-end>End</button></div>`;
+    <div class="sv-foot"><span>Live voice · masked before AI</span><button type="button" data-sv-end>End</button></div>`;
   document.body.appendChild(panel);
   log = panel.querySelector('[data-sv-log]');
   stateEl = panel.querySelector('[data-sv-state]');
@@ -147,7 +147,7 @@ async function start() {
   live = true;
   player = player ?? new GaplessPcmPlayer((speaking) => { if (live && handle) setState(speaking ? 'Speaking' : stream ? 'Listening' : 'Type to ask'); });
   player.prime();
-  setState('Connecting to Gemini Live');
+  setState('Connecting to live voice');
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -159,7 +159,7 @@ async function start() {
   const status = await fetchLiveServerStatus().catch(() => null);
   if (!status?.ok) {
     setState('Voice unavailable');
-    add('sv-hint', 'Gemini Live is not reachable on this server right now. Typed questions still work on the Ask page.');
+    add('sv-hint', 'Live voice is off on this server. Typed questions still work on the Ask page.');
     return stop(false);
   }
 
@@ -191,7 +191,7 @@ async function start() {
   });
   if (!outcome.ok) {
     setState('Could not connect');
-    add('sv-hint', esc(outcome.reason || 'Gemini Live did not connect. Try again.'));
+    add('sv-hint', esc(outcome.reason || 'Live voice did not connect. Try again.'));
     return stop(false);
   }
   handle = outcome.handle;

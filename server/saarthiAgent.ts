@@ -16,6 +16,7 @@ import {
 } from '../src/engine/householdTools.ts';
 import { maskSensitiveData } from '../src/engine/masker.ts';
 import { guardEgress } from './security.ts';
+import { nebiusEnabled } from './nebius.ts';
 import { assertFreeTierModel, isSearchGroundingEnabled } from './quotaGuard.ts';
 import type {
   AskSourceLink,
@@ -38,7 +39,7 @@ export interface AskTurnResult {
   usedGoogleSearch: boolean;
   sources: AskSourceLink[];
   verified: boolean;
-  engine: 'adk' | 'genai-fallback' | 'rules';
+  engine: 'adk' | 'genai-fallback' | 'nebius' | 'rules';
 }
 
 const MAX_SENTENCES = 2;
@@ -577,7 +578,7 @@ export async function runSaarthiAsk(
 ): Promise<AskTurnResult> {
   assertFreeTierModel(modelName);
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!apiKey && !nebiusEnabled()) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
 
@@ -593,14 +594,15 @@ export async function runSaarthiAsk(
     : safeQuestion;
 
   const uid = input.uid || 'anonymous_user';
-  let engine: 'adk' | 'genai-fallback' = 'adk';
+  // ADK talks to Gemini only. On Nebius the same six tools run through Token Factory function calling.
+  let engine: 'adk' | 'genai-fallback' | 'nebius' = nebiusEnabled() ? 'nebius' : 'adk';
 
   const executeAttempt = async (retryNote?: string) => {
     if (engine === 'adk') {
       try {
         return await runSingleAttemptWithAdk(
           modelName,
-          apiKey,
+          apiKey ?? '',
           promptText,
           input.snapshot,
           input.language,

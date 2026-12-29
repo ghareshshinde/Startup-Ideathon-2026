@@ -476,7 +476,7 @@ function renderCfoBrief() {
           <p>Code checks balance vs debit (<span class="mono">${esc(inr(harbourBal))} − ${esc(inr(emiAmt))} = −${esc(inr(shortfall || 250))}</span>), counts down the 3-day grace window, and flags 90+ day idle subscriptions.</p>
         </div>
         <div class="trace-step">
-          <h3>3. Gemini 4 + @google/adk</h3>
+          <h3>3. Nemotron 3.5 Super VL on Nebius</h3>
           <p><span class="mono">saarthi_cfo</span> grounds explanations and cross-border payer steps against verified tool outputs, rejecting ungrounded numbers.</p>
         </div>
       </div>

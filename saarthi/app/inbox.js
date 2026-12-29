@@ -31,7 +31,7 @@ if (list && head && paper && found) {
     <button class="btn btn-solid btn-sm" type="button" data-mine>${ICON('mail')}Connect my Gmail</button>
     <button class="btn btn-ghost btn-sm" type="button" data-gmail>${ICON('family')}Try sample inbox</button>
     <label class="btn btn-ghost btn-sm" style="cursor:pointer">${ICON('doc')}Upload an email<input type="file" accept=".eml,.txt,text/plain,message/rfc822" data-eml hidden></label>
-    <p class="hint" data-inbox-msg role="status" style="margin:10px 0 0">Read only. Names of banks stay; account, PAN, Aadhaar, card and phone numbers are masked in your browser before Gemini sees anything.</p>
+    <p class="hint" data-inbox-msg role="status" style="margin:10px 0 0">Read only. Names of banks stay; account, PAN, Aadhaar, card and phone numbers are masked in your browser before the AI sees anything.</p>
     <div class="mine-a" data-mine-a hidden><a class="btn btn-solid btn-sm" href="brain.html?me=1" data-mine-map>Put these on my money map</a><button class="btn btn-ghost btn-sm" type="button" data-mine-off>Disconnect and forget</button></div>`;
   head.insertAdjacentElement('afterend', tool);
   const style = document.createElement('style');
@@ -84,13 +84,13 @@ if (list && head && paper && found) {
     paper.innerHTML = `<h4>${esc(m.from.replace(/<.*>/, '').trim())}</h4><div class="rule" style="width:40%"></div><pre>${masked}</pre>`;
     $('#dd-h').textContent = it ? `${it.name}` : (m.id === 'm2' ? 'Dad needs to add a nominee' : 'Action item detected');
     const engineChip = lastEngine === 'gemini'
-      ? `<span class="chip chip-gold">Gemini 4 extraction</span>`
+      ? `<span class="chip chip-gold">AI extraction</span>`
       : `<span class="chip">Deterministic rules engine</span>`;
     const ruleChip = rv
       ? `<span class="chip">${ICON('shield')}Rules math: ${esc(rv.tag)}</span>`
       : '';
     if (readTag) {
-      readTag.textContent = lastEngine === 'gemini' ? ' · Gemini 4 + deterministic rules' : ' · Deterministic rules';
+      readTag.textContent = lastEngine === 'gemini' ? ' · AI + deterministic rules' : ' · Deterministic rules';
     }
     let prov = found.parentElement?.querySelector('[data-prov-row]');
     if (!prov) {
@@ -197,7 +197,7 @@ if (list && head && paper && found) {
       (d.results || []).forEach((x) => results.set(x.messageId, x.items || []));
       const isRules = d.readBy === 'rules' || r.headers.get('x-saarthi-read-by') === 'rules';
       lastEngine = isRules ? 'rules' : 'gemini';
-      lastEngineLabel = isRules ? 'Deterministic rules engine (Gemini quota fallback)' : (d.by || 'Gemini 4');
+      lastEngineLabel = isRules ? 'Deterministic rules engine (AI quota fallback)' : (d.by || 'AI');
       return lastEngineLabel;
     } catch (err) {
       if (allowLocalFallback) return runLocalRules(mails);

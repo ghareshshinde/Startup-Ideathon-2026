@@ -32,8 +32,8 @@ let nextId = found.reduce((a, f) => Math.max(a, f.id), 0) + 1;
 let busy = false, muted = false;
 
 const COPY = {
-  en: { off: 'Camera is off', wait: 'Hold a paper in front of the camera', still: 'Hold it still', settling: 'Hold it there', same: 'Got this one. Show the next paper', reading: 'Reading paper with Gemini 4', blocked: 'Camera is blocked. Allow it in the browser, or use a photo.', none: 'No camera found. Use a photo instead.' },
-  hi: { off: 'कैमरा बंद है', wait: 'कागज़ कैमरे के सामने रखिए', still: 'थोड़ा स्थिर रखिए', settling: 'बस ऐसे ही', same: 'यह पढ़ लिया। अगला कागज़ दिखाइए', reading: 'Gemini 4 कागज़ पढ़ रहा है', blocked: 'कैमरा बंद है। ब्राउज़र में अनुमति दीजिए, या फ़ोटो चुनिए।', none: 'कैमरा नहीं मिला। फ़ोटो चुनिए।' },
+  en: { off: 'Camera is off', wait: 'Hold a paper in front of the camera', still: 'Hold it still', settling: 'Hold it there', same: 'Got this one. Show the next paper', reading: 'Reading the paper', blocked: 'Camera is blocked. Allow it in the browser, or use a photo.', none: 'No camera found. Use a photo instead.' },
+  hi: { off: 'कैमरा बंद है', wait: 'कागज़ कैमरे के सामने रखिए', still: 'थोड़ा स्थिर रखिए', settling: 'बस ऐसे ही', same: 'यह पढ़ लिया। अगला कागज़ दिखाइए', reading: 'कागज़ पढ़ रहे हैं', blocked: 'कैमरा बंद है। ब्राउज़र में अनुमति दीजिए, या फ़ोटो चुनिए।', none: 'कैमरा नहीं मिला। फ़ोटो चुनिए।' },
 };
 const setState = (t: string) => { if (stateEl.textContent !== t) stateEl.textContent = t; };
 const tagOf: Record<Verdict['bucket'], [string, string]> = { in: ['tag-ok', 'Coming in'], out: ['tag', 'Going out'], held: ['tag-info', 'Safe'], check: ['tag-warn', 'Check this'], ask: ['tag-warn', "Couldn't read it all"] };
@@ -72,7 +72,7 @@ function paint() {
     return `<li><span class="pp-t">${esc(v.title)}</span><span class="mono">${v.amount === null ? '' : esc(rupees(v.amount))}</span>
       <p class="pp-say" lang="${lang}">${esc(lang === 'hi' ? v.sayHi : v.say)}</p>
       ${v.missing ? fixForm(id, v.missing) : v.next === 'Nothing to do.' ? '' : `<p class="pp-next" lang="${lang}"><b>${lang === 'hi' ? 'अगला कदम:' : 'Next:'}</b> ${esc(lang === 'hi' ? v.nextHi ?? v.next : v.next)}</p>`}
-      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, Gemini not reached</span>' : ''}${readBy === 'gemini' && !paper.unsure.length ? `<span class="tag tag-ok">${readers?.[0] ? `${esc(readers[0])} extraction` : 'Gemini 4 extraction'}</span>` : ''}<span class="tag">Deterministic rules verdict</span>${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${calChip}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
+      <div class="pp-meta"><span class="tag ${tag[0]}">${esc(tag[1])}</span>${readBy === 'sample' ? '<span class="tag">Saved reading, AI not reached</span>' : ''}${readBy === 'gemini' && !paper.unsure.length ? `<span class="tag tag-ok">${readers?.[0] ? `${esc(readers[0])} extraction` : 'AI extraction'}</span>` : ''}<span class="tag">Deterministic rules verdict</span>${paper.typed?.length ? '<span class="tag">Typed in by you</span>' : ''}${calChip}${quotes ? `<details><summary>What the paper says</summary>${quotes}</details>` : ''}<button class="pp-x" type="button" data-x="${id}" aria-label="Remove ${esc(v.title)}">Remove</button></div></li>`;
   }).join('');
 }
 $('[data-list]').addEventListener('click', (e) => {

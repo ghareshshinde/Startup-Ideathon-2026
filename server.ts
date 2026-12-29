@@ -15,6 +15,7 @@ import { registerPaperDrawer } from './server/paperReader.ts';
 import { registerFamilyAI } from './server/familyAgent.ts';
 import { askLive, firstOf } from './server/geminiJson.ts';
 import { requireAuth } from './server/firebaseAuth.ts';
+import { createNebiusClient, nebiusEnabled, nebiusLabel, nebiusModel } from './server/nebius.ts';
 import {
   assertFreeTierModel,
   getQuotaStatus,
@@ -35,7 +36,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = nebiusEnabled() ? nebiusModel() : 'gemini-4-hydrogen';
 assertFreeTierModel(MODEL_NAME);
 
 const VALID_CATEGORIES = new Set([
@@ -424,6 +425,7 @@ function sanitizeExtractedItem(
 }
 
 function createGeminiClient(apiVersion?: string): GoogleGenAI {
+  if (nebiusEnabled()) return createNebiusClient();
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -488,7 +490,7 @@ export function createSaarthiApp(options: { authMiddleware?: express.RequestHand
   registerFamilyAI(app, createGeminiClient, MODEL_NAME, liveModel, authGuard);
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, zeroCostMode: isZeroCostMode() });
+    res.json({ ok: true, zeroCostMode: isZeroCostMode(), aiProvider: nebiusEnabled() ? 'nebius-token-factory' : 'gemini', model: MODEL_NAME });
   });
 
   app.get('/api/quota', authGuard, (req, res) => {
@@ -599,7 +601,7 @@ export function createSaarthiApp(options: { authMiddleware?: express.RequestHand
         // Hydrogen first; Live free-tier fallback on transient failure.
         const contents = guardEgress(batchPrompt, '/api/read batch'), system = buildReadSystemInstruction(referenceDate, true);
         const { value: parsed, by } = await firstOf<{ results?: unknown[] }>([
-          ['Gemini 4 Hydrogen', async () => {
+          [nebiusEnabled() ? nebiusLabel() : 'Gemini 4 Hydrogen', async () => {
             const r = await createGeminiClient().models.generateContent({ model: MODEL_NAME, contents, config: { systemInstruction: system, responseMimeType: 'application/json', responseSchema: BATCH_RESPONSE_SCHEMA } });
             const out = JSON.parse((r.text ?? '').trim()) as { results?: unknown[] };
             if (!Array.isArray(out.results)) throw new Error('Empty reading');
@@ -710,7 +712,7 @@ export function createSaarthiApp(options: { authMiddleware?: express.RequestHand
       const rawJson = (response.text ?? '').trim();
       if (!rawJson) {
         console.error('[Saarthi /api/read] HTTP 502: Empty Gemini response');
-        res.status(502).json({ error: 'Gemini returned an empty response.' });
+        res.status(502).json({ error: 'The model returned an empty response.' });
         return;
       }
 
@@ -721,7 +723,7 @@ export function createSaarthiApp(options: { authMiddleware?: express.RequestHand
         console.error(
           `[Saarthi /api/read] HTTP 502: Invalid JSON (${sanitizeServerErrorOneLine(parseErr)})`
         );
-        res.status(502).json({ error: 'Gemini returned invalid JSON.' });
+        res.status(502).json({ error: 'The model returned invalid JSON.' });
         return;
       }
 
@@ -757,7 +759,7 @@ export function createSaarthiApp(options: { authMiddleware?: express.RequestHand
         }
         res.setHeader('Retry-After', String(retryAfterSeconds));
         res.status(429).json({
-          error: 'Gemini limit reached.',
+          error: 'AI limit reached.',
           retryAfterSeconds,
           quota: true,
         });

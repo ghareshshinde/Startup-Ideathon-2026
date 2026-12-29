@@ -20,6 +20,7 @@ import {
   isAllowedLiveModelId,
   tryConsumeAiQuota,
 } from './quotaGuard.ts';
+import { nebiusEnabled } from './nebius.ts';
 
 const ALLOWED_LIVE_TOOLS = new Set([
   'get_overview',
@@ -231,6 +232,7 @@ async function probeLiveModelOnServer(
 export function initLiveVoiceDiscovery(
   createGeminiClient: (apiVersion?: string) => GoogleGenAI
 ): Promise<LiveVoiceStatus> {
+  if (nebiusEnabled()) return getLiveVoiceStatus();
   savedClientFactory = createGeminiClient;
   if (discoveryPromise) return discoveryPromise;
 
@@ -370,6 +372,8 @@ export function initLiveVoiceDiscovery(
 }
 
 export async function getLiveVoiceStatus(): Promise<LiveVoiceStatus> {
+  // Live voice needs a second hosted model provider, so it stays off when Nebius runs the AI.
+  if (nebiusEnabled()) return { model: null, ok: false, reason: 'Live voice is off in the Nebius build. Type your question instead.' };
   if (discoveryPromise) {
     const resolved = await discoveryPromise;
     if (

@@ -11,6 +11,7 @@ import { ThinkingLevel, Type, type GoogleGenAI } from '@google/genai';
 import { cleanFields, isISO, judgePaper, PAPER_KINDS, type KnownItem, type PaperFields } from '../src/engine/paperVerdict.ts';
 import { SAMPLE_PAPERS } from '../src/engine/samplePapers.ts';
 import { askLive, firstOf } from './geminiJson.ts';
+import { nebiusEnabled, nebiusLabel } from './nebius.ts';
 import { assertFreeTierModel, isAllowedLiveModelId, tryConsumeAiQuota } from './quotaGuard.ts';
 
 const MAX_IMAGE_CHARS = 4_000_000; // about 3 MB of JPEG
@@ -83,8 +84,9 @@ async function readWithGemini({ create, model, liveModel }: Clients, image: { da
 
   // $0 Hard-Stop: single sequential call (Hydrogen first, Live fallback only on error) instead of dual parallel reads.
   const result = await firstOf([
-    ['Gemini 4 Hydrogen', hydrogen],
-    ['Gemini 4 Live', live],
+    ...(nebiusEnabled()
+      ? [[nebiusLabel(), hydrogen] as [string, typeof hydrogen]]
+      : [['Gemini 4 Hydrogen', hydrogen], ['Gemini 4 Live', live]] as [string, typeof hydrogen][]),
   ]);
   return { paper: cleanFields(result.value), readers: [result.by] };
 }
@@ -120,9 +122,9 @@ export function registerPaperDrawer(
     const sample = SAMPLE_PAPERS.find((s) => s.id === req.body?.sampleId);
     if (!image) { res.status(400).json({ error: 'Send one photo as JPEG, PNG or WebP, under 3 MB.' }); return; }
 
-    if (!process.env.GEMINI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY && !nebiusEnabled()) {
       if (sample) { reply(cleanFields(sample.fields), 'sample'); return; }
-      res.status(503).json({ error: 'Gemini is not configured on this server, so only sample papers can be read.' });
+      res.status(503).json({ error: 'No AI model is configured on this server, so only sample papers can be read.' });
       return;
     }
 
@@ -157,7 +159,7 @@ export function registerPaperDrawer(
       const busy = /RESOURCE_EXHAUSTED|429|TIMEOUT|UNAVAILABLE|503/.test(m);
       console.warn(`[papers] read failed: ${/TIMEOUT/.test(m) ? 'timeout' : /per.?day|PerDay/i.test(m) ? 'daily limit' : /429|RESOURCE_EXHAUSTED/.test(m) ? 'minute limit' : /503|UNAVAILABLE/.test(m) ? 'overloaded' : 'error'}`);
       if (sample) { reply(cleanFields(sample.fields), 'sample'); return; }
-      res.status(busy ? 429 : 502).json({ error: busy ? 'Gemini is busy. Hold the paper still and I will try again.' : 'That photo could not be read. Try more light and less glare.' });
+      res.status(busy ? 429 : 502).json({ error: busy ? 'The reader is busy. Hold the paper still and I will try again.' : 'That photo could not be read. Try more light and less glare.' });
     }
   });
 }

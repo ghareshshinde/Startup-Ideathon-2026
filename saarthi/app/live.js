@@ -184,7 +184,7 @@ if (found) {
     void api('/api/family/read', { text: paper?.innerText || '' }).then(({ ok, data }) => {
       if (!ok) return;
       for (const k of ['owner', 'nextStep', 'dueBy', 'where']) { const el = $(`[data-k="${k}"]`, found); if (el && data[k]) el.textContent = data[k]; }
-      if (tag) tag.textContent = data.readBy === 'gemini' ? ' · Gemini 4 reasoning' : ' · Deterministic rules';
+      if (tag) tag.textContent = data.readBy === 'gemini' ? ` · ${data.by || 'AI'} reasoning` : ' · Deterministic rules';
     });
   };
   onAuthUserChanged((u) => { if (u) runRead(); });
@@ -217,7 +217,7 @@ if (thread) {
       ? `<span class="chip">${esc(data.toolsUsed.join(', '))}</span>`
       : '';
     const engineBadge = data.readBy === 'gemini'
-      ? `<span class="chip chip-gold">${esc(data.by || 'Gemini 4 · ADK')} reasoning</span>${toolInfo}`
+      ? `<span class="chip chip-gold">${esc(data.by || 'AI')} reasoning</span>${toolInfo}`
       : `<span class="chip">Deterministic rules engine</span>`;
     a.innerHTML = `<span class="ai-mark" aria-hidden="true"></span><div class="say"><span class="row-sub">Saarthi</span><p ${language === 'hi' ? 'lang="hi"' : ''}>${esc(data.answer || data.error || 'Sorry, try again.')}</p>${language === 'hi' && data.answerEn ? `<span class="en">${esc(data.answerEn)}</span>` : ''}${data.source ? `<span class="chip">${ICON('doc')}${esc(data.source)}</span>` : ''}${engineBadge}</div>`;
     orb()?.setMode('done');
