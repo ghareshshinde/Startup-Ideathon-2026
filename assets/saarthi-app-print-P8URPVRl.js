@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-P2Xu9kJm.js";import{n as e,t}from"./samplePaperArt-j6GxwqDc.js";document.getElementById(`o`).innerHTML=e.map(e=>`<figure><img alt="${e.label}" src="${t(e.id)}"></figure>`).join(``),document.getElementById(`p`).addEventListener(`click`,()=>print());

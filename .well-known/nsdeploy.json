@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "saarthi_household",
+      "front_man": "saarthi_cfo",
+      "aliases": [
+        "saarthi_household",
+        "saarthi_cfo"
+      ],
+      "url": "saarthi_household"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
