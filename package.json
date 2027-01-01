@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "SAARTHI_NO_LISTEN=1 tsx --test tests/*.test.ts"
+    "test": "SAARTHI_NO_LISTEN=1 tsx --test tests/*.test.ts",
+    "build:agentic": "esbuild src/agentic/householdEngine.ts --bundle --format=esm --target=es2020 --legal-comments=none --outfile=public/agentic/household-engine.js && node vendor/agentify-website/scripts/build_network.mjs public/saarthi_household.hocon --manifest public/agent-manifest.json",
+    "test:agentic": "node --test \"tests/agentic/*.test.mjs\"",
+    "build:pages": "npm run build:agentic && vite build --base ./"
   },
   "dependencies": {
     "@google/adk": "^2.5.0",

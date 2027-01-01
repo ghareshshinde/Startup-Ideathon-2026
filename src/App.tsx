@@ -40,6 +40,7 @@ import {
   getAccountLabel,
 } from './config/strings';
 import { maskSensitiveData } from './engine/masker';
+import { installAgentPage } from './agentic/pageApi';
 import {
   INITIAL_FAMILY_ACCOUNTS,
   INITIAL_FAMILY_MEMBERS,
@@ -307,6 +308,28 @@ export default function App() {
       todayISO,
     }),
     [members, accounts, items, language, todayISO]
+  );
+
+  // Open Agentic Web: let the page's assistant read this household and open a view.
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const snapshotRef = useRef(householdSnapshot);
+  snapshotRef.current = householdSnapshot;
+  useEffect(
+    () =>
+      installAgentPage({
+        snapshot: () => snapshotRef.current,
+        currentView: () => routeRef.current,
+        showView: (view: string) => {
+          const next = parseHashRoute(view);
+          if (next === 'landing' && view.replace(/[#/]/g, '') !== 'landing' && view.replace(/[#/]/g, '') !== '') {
+            return { ok: false, reason: `There is no ${view} view.` };
+          }
+          navigateTo(next);
+          return { ok: true, view: next };
+        },
+      }),
+    [navigateTo]
   );
 
   const memberScopedEvaluated = useMemo(() => {

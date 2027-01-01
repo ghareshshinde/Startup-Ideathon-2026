@@ -1,0 +1,1 @@
+Vendored from https://github.com/cognizant-ai-labs/agentic-web (skills/agentify-website), Apache License 2.0. Used to build and check public/saarthi_household.network.json. Do not edit; update by copying again.
